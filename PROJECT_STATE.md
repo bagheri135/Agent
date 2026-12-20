@@ -13,8 +13,8 @@ future implementation milestone must update this file before it can be accepted 
   validation are rejected instead of being treated as legacy data)
 - Status source: direct inspection of the local repository, remote GitHub state, GitHub API
   security settings, and GitHub Actions runs on 2026-12-20.
-- Verified parent baseline: commit `af1d1f23443657ba86d66dc97ec1156b687d805f`, CI run
-  https://github.com/bagheri135/Agent/actions/runs/50644761700 (success).
+- Verified parent baseline: commit `820b1447c7c75acf2373d517b83fc63113eefac4`, CI run
+  https://github.com/bagheri135/Agent/actions/runs/50677875373 (success).
 
 Status labels used in this file:
 
@@ -259,7 +259,7 @@ verification requirements of each phase.
 ## 15. Test and CI Results
 
 Local checks passed on 2026-12-20 on the working tree of this update (based on verified
-parent commit `af1d1f23443657ba86d66dc97ec1156b687d805f`; roadmap HTML inline script now
+parent commit `820b1447c7c75acf2373d517b83fc63113eefac4`; roadmap HTML inline script now
 enforces the v2 payload project identity validation; documentation, project state, and
 roadmap hash references updated; application code, tests, and roadmap checkbox
 attributes unchanged):
@@ -294,6 +294,7 @@ GitHub Actions (verified through `gh run list` on 2026-12-20):
 | Commit | Workflow | Result | Run |
 | --- | --- | --- | --- |
 | `af1d1f2` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50644761700 |
+| `820b144` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50677875373 |
 | `d467b77` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50605638088 |
 | `ef0af21` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50604477191 |
 | `d209fa1` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50601960786 |
@@ -304,7 +305,7 @@ GitHub Actions (verified through `gh run list` on 2026-12-20):
 | `ff59a8e` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50589491224 |
 | `ffcf3e2` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50588601611 |
 
-The last fully verified baseline is `af1d1f2`, which is also the latest completed CI run
+The last fully verified baseline is `820b144`, which is also the latest completed CI run
 listed here. The commit that updates this file contains documentation corrections, roadmap
 hash reference updates, and the roadmap v2 project identity validation records; a file
 cannot contain its own commit SHA, so that SHA and its CI run are recorded in PR #1 and in
@@ -315,15 +316,15 @@ the final report, and must be copied into this section at the next milestone upd
 Verified with Git and GitHub CLI on 2026-12-20; the pre-merge review edits advance the branch head, so these SHAs show the last fully verified baseline:
 
 - Working branch: `feature/initial-bootstrap`
-- Local HEAD: `af1d1f23443657ba86d66dc97ec1156b687d805f` (last fully verified baseline commit)
-- Remote `origin/feature/initial-bootstrap`: `af1d1f23443657ba86d66dc97ec1156b687d805f`
-- PR #1 head commit: `af1d1f23443657ba86d66dc97ec1156b687d805f` (matches local and remote)
+- Local HEAD: `820b1447c7c75acf2373d517b83fc63113eefac4` (last fully verified baseline commit)
+- Remote `origin/feature/initial-bootstrap`: `820b1447c7c75acf2373d517b83fc63113eefac4`
+- PR #1 head commit: `820b1447c7c75acf2373d517b83fc63113eefac4` (matches local and remote)
 - `main`: `5adc2eb4f75e030cca07f348cfbb043ab4a6cc16` (unchanged)
 - Working tree: clean
 
 Recent history on the branch (newest first):
 
-- `af1d1f2` Correct roadmap browser persistence with storage version 2
+- `820b144` Correct roadmap v2 payload project identity validation and update project state
 - `d467b77` Synchronize approved p1-security-setting checkbox and update Phase 1 records
 - `ef0af21` Finalize Phase 1 verification, enable private reporting, and sync p1-pr-head
 - `d209fa1` Synchronize approved p0-state-file checkbox and finalize Phase 0 state
@@ -346,7 +347,7 @@ is presented as the current latest SHA after that commit is pushed.
   - Verified with `gh pr view 1` on 2026-12-20: OPEN, Draft, base `main`, head
     `feature/initial-bootstrap`, merge state CLEAN, not merged.
   - Head commit verified before the pre-merge review edits:
-    `af1d1f23443657ba86d66dc97ec1156b687d805f` (equal to local and remote branch head).
+    `820b1447c7c75acf2373d517b83fc63113eefac4` (equal to local and remote branch head).
   - This pre-merge review commit advances the PR head; its actual SHA and CI result are
     shown in PR #1 and in the final report.
   - Draft status is not changed; PR #1 must stay OPEN and Draft and must not be merged
