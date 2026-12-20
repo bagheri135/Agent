@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101426">
+  <title>نقشه راه پروژه Agent</title>
+  <style>
+    :root{
+      --bg:#0b1020;--panel:#131b30;--panel2:#18223b;--line:rgba(185,202,255,.13);
+      --text:#edf2ff;--muted:#a5b1cc;--soft:#7e8ba9;--accent:#9b8cff;--accent2:#63d8c5;
+      --good:#52d6a2;--warn:#f4c66b;--blue:#7eb8ff;--shadow:0 22px 60px rgba(0,0,0,.28);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:radial-gradient(900px 520px at 85% -8%,rgba(122,104,255,.18),transparent 60%),radial-gradient(700px 520px at 0% 35%,rgba(61,197,184,.10),transparent 58%),var(--bg);color:var(--text);font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.8}
+    button,input{font:inherit}
+    button{cursor:pointer}
+    .wrap{width:min(1160px,calc(100% - 34px));margin:0 auto;padding:34px 0 72px}
+    .topline{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px;color:var(--muted);font-size:13px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:#fff;letter-spacing:.2px}
+    .brand-mark{width:34px;height:34px;border-radius:12px;background:linear-gradient(135deg,#8e7bff,#53d6c4);display:grid;place-items:center;color:#0c1326;font-weight:900;box-shadow:0 8px 24px rgba(126,116,255,.27)}
+    .tag{border:1px solid var(--line);background:rgba(255,255,255,.035);padding:5px 11px;border-radius:999px;white-space:nowrap}
+    .hero{position:relative;overflow:hidden;border:1px solid rgba(174,166,255,.22);border-radius:30px;padding:36px;background:linear-gradient(120deg,rgba(37,44,79,.96),rgba(19,31,53,.96) 58%,rgba(18,55,61,.88));box-shadow:var(--shadow)}
+    .hero:after{content:"";position:absolute;width:360px;height:360px;border:1px solid rgba(255,255,255,.08);border-radius:50%;left:-105px;top:-185px;box-shadow:0 0 0 35px rgba(255,255,255,.025),0 0 0 75px rgba(255,255,255,.018)}
+    .hero-inner{position:relative;z-index:1;max-width:780px}
+    .eyebrow{color:#bcb4ff;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+    h1{font-size:clamp(32px,5vw,52px);line-height:1.25;margin:10px 0 12px;letter-spacing:-1px}
+    .hero p{color:#c4cce1;margin:0;max-width:740px;font-size:15px}
+    .hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+    .hero-meta span{font-size:12px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.06);padding:6px 11px;border-radius:999px;color:#e0e5f8}
+    .summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:18px 0}
+    .metric{border:1px solid var(--line);border-radius:18px;background:rgba(19,27,48,.83);padding:17px 18px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
+    .metric .label{font-size:12px;color:var(--muted)}
+    .metric .value{font-size:27px;font-weight:800;line-height:1.5;margin-top:2px}
+    .metric .sub{font-size:11px;color:var(--soft)}
+    .progress-panel{border:1px solid var(--line);background:rgba(19,27,48,.75);border-radius:20px;padding:18px 20px;margin-bottom:22px}
+    .progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
+    .progress-head strong{font-size:14px}
+    .progress-head span{color:var(--accent2);font-weight:700;font-size:13px}
+    .track{height:9px;background:#26314e;border-radius:99px;overflow:hidden}
+    .bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .25s ease}
+    .toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:24px 0 16px}
+    .toolbar h2{font-size:20px;margin:0}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{border:1px solid var(--line);border-radius:12px;padding:9px 13px;background:rgba(255,255,255,.045);color:var(--text);font-size:12px;transition:.2s}
+    .btn:hover{background:rgba(255,255,255,.09);transform:translateY(-1px)}
+    .btn.primary{background:linear-gradient(110deg,#8273e9,#4abdaE);border:0;color:#091323;font-weight:800}
+    .btn.danger{color:#ffb1b1}
+    .saved{font-size:11px;color:var(--soft);margin-top:8px}
+    .note{border:1px solid rgba(244,198,107,.22);background:rgba(244,198,107,.07);border-radius:16px;padding:13px 16px;color:#e5d7b2;font-size:12px;margin:18px 0 24px}
+    .note strong{color:#ffe1a0}
+    .phase-list{display:grid;gap:13px}
+    details.phase{border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(20,29,51,.96),rgba(16,24,43,.96));overflow:hidden;box-shadow:0 12px 34px rgba(0,0,0,.12)}
+    details.phase[open]{border-color:rgba(155,140,255,.34)}
+    summary{list-style:none;cursor:pointer;padding:17px 19px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;user-select:none}
+    summary::-webkit-details-marker{display:none}
+    .phase-num{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:rgba(155,140,255,.13);border:1px solid rgba(155,140,255,.20);color:#c7beff;font-weight:800;font-size:14px}
+    .phase-title{font-weight:800;font-size:15px;line-height:1.6}
+    .phase-desc{font-size:11px;color:var(--muted);margin-top:2px;font-weight:400}
+    .phase-right{display:flex;align-items:center;gap:10px}
+    .status{font-size:10px;padding:5px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;background:rgba(255,255,255,.025)}
+    .status.done{color:#8ce9c5;border-color:rgba(82,214,162,.28);background:rgba(82,214,162,.08)}
+    .status.progress{color:#ffe0a0;border-color:rgba(244,198,107,.26);background:rgba(244,198,107,.07)}
+    .chev{color:#93a0bd;transition:transform .2s;font-size:17px}
+    details[open] .chev{transform:rotate(180deg)}
+    .phase-body{padding:0 19px 18px 19px;border-top:1px solid rgba(185,202,255,.08)}
+    .phase-intro{font-size:12px;color:#b5c0d8;padding:13px 0 9px}
+    .tasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .task{display:flex;align-items:flex-start;gap:10px;padding:10px 11px;border:1px solid rgba(185,202,255,.09);border-radius:13px;background:rgba(255,255,255,.022);font-size:12px;color:#dce4f7;min-height:48px;transition:.18s}
+    .task:hover{background:rgba(255,255,255,.045);border-color:rgba(155,140,255,.24)}
+    .task input{appearance:none;flex:0 0 17px;width:17px;height:17px;margin:3px 0 0;cursor:pointer;border:1.5px solid #7180a3;border-radius:5px;background:#111a30;position:relative}
+    .task input:checked{border-color:var(--good);background:var(--good)}
+    .task input:checked:after{content:"";position:absolute;left:4px;top:1px;width:5px;height:9px;border:solid #092019;border-width:0 2px 2px 0;transform:rotate(45deg)}
+    .task:has(input:checked){color:#91a4b2;background:rgba(82,214,162,.035)}
+    .task:has(input:checked) .task-text{text-decoration:line-through;text-decoration-color:rgba(145,164,178,.5)}
+    .task small{display:block;color:var(--soft);font-size:10px;margin-top:2px;text-decoration:none}
+    .phase-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:13px;color:var(--soft);font-size:10px}
+    .phase-mini{height:4px;width:100px;background:#28334f;border-radius:20px;overflow:hidden}
+    .phase-mini span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0}
+    .principles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:28px}
+    .principle{border:1px solid var(--line);background:rgba(19,27,48,.7);border-radius:17px;padding:16px}
+    .principle .icon{font-size:22px;margin-bottom:5px}
+    .principle strong{font-size:13px}
+    .principle p{font-size:11px;color:var(--muted);margin:5px 0 0}
+    .footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:11px;color:var(--soft)}
+    .empty{display:none;text-align:center;color:var(--muted);padding:28px;border:1px dashed var(--line);border-radius:18px}
+    .hidden{display:none!important}
+    @media(max-width:760px){.summary-grid{grid-template-columns:repeat(2,1fr)}.tasks{grid-template-columns:1fr}.hero{padding:26px 22px}.principles{grid-template-columns:1fr}.phase-right .status{display:none}summary{grid-template-columns:auto 1fr auto;padding:14px}.phase-body{padding:0 14px 15px}.topline{align-items:flex-start}.topline .tag{font-size:10px}}
+    @media(max-width:420px){.wrap{width:min(100% - 22px,1160px);padding-top:20px}.summary-grid{gap:8px}.metric{padding:12px}.metric .value{font-size:23px}.hero-meta span{font-size:10px}.toolbar{align-items:flex-start}.actions{width:100%}.btn{flex:1}.phase-desc{max-width:220px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="topline">
+      <div class="brand"><span class="brand-mark">A</span><span>AGENT <span style="color:var(--soft);font-weight:400">/ ROADMAP</span></span></div>
+      <span class="tag">Public Open-Source Project · Apache 2.0</span>
+    </div>
+
+    <section class="hero">
+      <div class="hero-inner">
+        <div class="eyebrow">PROJECT MASTER PLAN · LIVING DOCUMENT</div>
+        <h1>نقشه راه توسعه <span style="color:#b6adff">Agent</span></h1>
+        <p>نقشه اجرایی ساخت یک پلتفرم مستقل، Local-first و توسعه‌پذیر برای ایجاد، زمان‌بندی، اجرا، مدیریت و هماهنگی ایجنت‌های هوشمند؛ با معماری Plugin-ready و قابلیت بازیابی کامل وضعیت پروژه.</p>
+        <div class="hero-meta">
+          <span>GitHub: bagheri135/Agent</span><span>License: Apache 2.0</span><span>Workspace: C:\Projects\Agent</span><span>نسخه نقشه: 1.0</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="summary-grid" aria-label="آمار پیشرفت">
+      <div class="metric"><div class="label">کارهای تکمیل‌شده</div><div class="value" id="doneCount">—</div><div class="sub">بر اساس تیک‌های ثبت‌شده</div></div>
+      <div class="metric"><div class="label">کل کارهای نقشه</div><div class="value" id="totalCount">—</div><div class="sub">تمام مراحل و خروجی‌ها</div></div>
+      <div class="metric"><div class="label">فازهای بسته‌شده</div><div class="value" id="phaseDoneCount">—</div><div class="sub">فقط با تکمیل همه موارد هر فاز</div></div>
+      <div class="metric"><div class="label">درصد پیشرفت</div><div class="value" id="percentCount">—</div><div class="sub">پیشرفت کل نقشه راه</div></div>
+    </section>
+
+    <section class="progress-panel">
+      <div class="progress-head"><strong>پیشرفت کلی پروژه</strong><span id="progressLabel">۰٪</span></div>
+      <div class="track"><div class="bar" id="progressBar"></div></div>
+      <div class="saved" id="saveStatus" aria-live="polite">ذخیره خودکار در همین مرورگر فعال است.</div>
+    </section>
+
+    <div class="note"><strong>قاعده وضعیت:</strong> فاز اول از نظر پیاده‌سازی، تست محلی و CI انجام شده است؛ اما چون PR شماره ۱ هنوز Draft و ادغام‌نشده است و تطبیق نهایی وضعیت شاخه‌ها باقی مانده، خود فاز هنوز «بسته‌شده» محسوب نمی‌شود. موارد تأییدشده تیک خورده‌اند؛ کارهای ناتمام باز مانده‌اند.</div>
+
+    <div class="toolbar">
+      <h2>فازها و خروجی‌های قابل پیگیری</h2>
+      <div class="actions">
+        <button class="btn primary" id="exportBtn" type="button">خروجی پشتیبان پیشرفت</button>
+        <button class="btn" id="importBtn" type="button">بازیابی پشتیبان</button>
+        <button class="btn danger" id="resetBtn" type="button">بازنشانی تیک‌ها</button>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </div>
+    </div>
+
+    <section class="phase-list" id="phaseList">
+      <details class="phase" data-phase="0" open>
+        <summary>
+          <span class="phase-num">۰۰</span>
+          <span><span class="phase-title">تثبیت محصول و معماری</span><span class="phase-desc">تعریف اصول، دامنه محصول و تصمیمات معماری پیش از توسعه هسته</span></span>
+          <span class="phase-right"><span class="status progress">در حال تکمیل</span><span class="chev">⌄</span></span>
+        </summary>
+        <div class="phase-body">
+          <div class="phase-intro">هدف: تبدیل ایده محصول به قراردادهای معماری روشن و قابل اجرا. بخشی از تصمیمات محصول توافق شده؛ مستندسازی رسمی و ثبت وضعیت اولیه هنوز باقی است.</div>
+          <div class="tasks">
+            <label class="task"><input type="checkbox" data-task="p0-vision" checked><span class="task-text">توافق بر هدف محصول: پلتفرم مستقل مدیریت و ارکستراسیون ایجنت‌ها</span></label>
+            <label class="task"><input type="checkbox" data-task="p0-scope" checked><span class="task-text">تعیین Local-first، اجرای رایگان تا حد امکان و عدم وابستگی اجباری به API پولی</span></label>
+            <label class="task"><input type="checkbox" data-task="p0-public" checked><span class="task-text">تعیین انتشار عمومی GitHub و مجوز Apache 2.0</span></label>
+            <label class="task"><input type="checkbox" data-task="p0-modular" checked><span class="task-text">توافق اولیه بر معماری Modular Monolith و پرهیز از پیچیدگی زودهنگام</span></label>
+            <label class="task"><input type="checkbox" data-task="p0-plugin" checked><span class="task-text">تصویب Plugin-ready بودن معماری به‌عنوان الزام اصلی محصول</span></label>
+            <label class="task"><input type="checkbox" data-task="p0-state-rule" checked><span class="task-text">تصویب PROJECT_STATE.md به‌عنوان مرجع الزامی وضعیت پروژه</span></label>
+            <label class="task"><input type="checkbox" data-task="p0-state-file"><span class="task-text">ایجاد PROJECT_STATE.md در ریشه مخزن و ثبت وضعیت واقعی فعلی</span></label>
+            <label class="task"><input type="checkbox" data-task="p0-domain"><span class="task-text">تعریف مرزهای Agent، Task، Schedule، Execution، Worker و Plugin</span></label>
+            <label class="task"><input type="checkbox" data-task="p0-security"><span class="task-text">تدوین اصول امنیت، مجوزها، اجرای ایزوله و عملیات نیازمند تأیید انسانی</span></label>
+            <label class="task"><input type="checkbox" data-task="p0-adr"><span class="task-text">ثبت تصمیمات اصلی در Architecture Decision Records (ADR)</span></label>
+            <label class="task"><input type="checkbox" data-task="p0-acceptance"><span class="task-text">تعریف معیار پذیرش، شواهد لازم و شرط بسته‌شدن هر فاز</span></label>
+            <label class="task"><input type="checkbox" data-task="p0-recovery"><span class="task-text">تعریف سیاست حفظ تاریخچه، انتقال محیط و بازیابی کامل پروژه</span></label>
+          </div>
+          <div class="phase-foot"><span>خروجی: سند معماری مبنا، ADRها و PROJECT_STATE.md اولیه</span><span class="phase-mini"><span></span></span></div>
+        </div>
+      </details>
+
+      <details class="phase" data-phase="1" open>
+        <summary>
+          <span class="phase-num">۰۱</span>
+          <span><span class="phase-title">Foundation — زیرساخت اولیه</span><span class="phase-desc">مخزن عمومی، FastAPI، تنظیمات، تست، CI و مستندات پایه</span></span>
+          <span class="phase-right"><span class="status progress">پیاده‌سازی انجام شده · بستن PR باقی است</span><span class="chev">⌄</span></span>
+        </summary>
+        <div class="phase-body">
+          <div class="phase-intro">خروجی اجرایی این فاز روی شاخه <b dir="ltr">feature/initial-bootstrap</b> و در PR شماره ۱ قرار دارد. موارد زیر بر اساس گزارش اجرا و نتایج CI ارائه‌شده علامت‌گذاری شده‌اند؛ ادغام PR هنوز انجام نشده است.</div>
+          <div class="tasks">
+            <label class="task"><input type="checkbox" data-task="p1-public-repo" checked><span class="task-text">ایجاد مخزن عمومی bagheri135/Agent با ریشه کاری C:\Projects\Agent</span></label>
+            <label class="task"><input type="checkbox" data-task="p1-license" checked><span class="task-text">افزودن متن رسمی Apache License 2.0 و SPDX</span></label>
+            <label class="task"><input type="checkbox" data-task="p1-python" checked><span class="task-text">پایه Python 3.12، uv و ساختار src-layout</span></label>
+            <label class="task"><input type="checkbox" data-task="p1-fastapi" checked><span class="task-text">ساخت برنامه FastAPI و endpoint سلامت GET /health</span></label>
+            <label class="task"><input type="checkbox" data-task="p1-config" checked><span class="task-text">تنظیمات پایه با Pydantic Settings و متغیرهای محیطی</span></label>
+            <label class="task"><input type="checkbox" data-task="p1-tests" checked><span class="task-text">تست سلامت و اجرای موفق Pytest</span></label>
+            <label class="task"><input type="checkbox" data-task="p1-ruff" checked><span class="task-text">تنظیم Ruff و عبور از Lint و Format Check</span></label>
+            <label class="task"><input type="checkbox" data-task="p1-ci" checked><span class="task-text">راه‌اندازی GitHub Actions با Actionهای SHA-pinned و Python 3.12</span></label>
+            <label class="task"><input type="checkbox" data-task="p1-build" checked><span class="task-text">افزودن و اجرای موفق uv build برای Wheel و sdist</span></label>
+            <label class="task"><input type="checkbox" data-task="p1-docs" checked><span class="task-text">README، CONTRIBUTING، SECURITY و CODE_OF_CONDUCT</span></label>
+            <label class="task"><input type="checkbox" data-task="p1-line-endings" checked><span class="task-text">افزودن .gitattributes و سیاست LF یکسان</span></label>
+            <label class="task"><input type="checkbox" data-task="p1-httpx2" checked><span class="task-text">جایگزینی HTTPX با HTTPX2 در تست و رفع هشدار گزارش‌شده</span></label>
+            <label class="task"><input type="checkbox" data-task="p1-pr-desc" checked><span class="task-text">به‌روزرسانی README، SECURITY و توضیحات PR طبق وضعیت نهایی</span></label>
+            <label class="task"><input type="checkbox" data-task="p1-pr-head"><span class="task-text">تطبیق نهایی SHA شاخه Remote با Head و Commitهای PR #1</span></label>
+            <label class="task"><input type="checkbox" data-task="p1-security-setting"><span class="task-text">فعال‌سازی Private Vulnerability Reporting در تنظیمات GitHub</span><small>اقدام مالک مخزن؛ طبق آخرین گزارش غیرفعال بوده است.</small></label>
+            <label class="task"><input type="checkbox" data-task="p1-merge"><span class="task-text">بازبینی نهایی و ادغام PR شماره ۱ در main</span></label>
+          </div>
+          <div class="phase-foot"><span>خروجی: پایه قابل نصب، تست‌پذیر و قابل توسعه</span><span class="phase-mini"><span></span></span></div>
+        </div>
+      </details>
+
+      <details class="phase" data-phase="2">
+        <summary><span class="phase-num">۰۲</span><span><span class="phase-title">Core Architecture & Domain Model</span><span class="phase-desc">مدل مفهومی، چرخه عمر و قراردادهای داخلی سیستم</span></span><span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span></summary>
+        <div class="phase-body"><div class="phase-intro">هدف: تثبیت مدل دامنه قبل از پیاده‌سازی دیتابیس و Registry.</div><div class="tasks">
+          <label class="task"><input type="checkbox" data-task="p2-agent"><span class="task-text">تعریف موجودیت Agent، هویت، پیکربندی و وضعیت‌ها</span></label>
+          <label class="task"><input type="checkbox" data-task="p2-task"><span class="task-text">تعریف Task، ورودی، خروجی، اولویت و سیاست تکرار</span></label>
+          <label class="task"><input type="checkbox" data-task="p2-execution"><span class="task-text">تعریف Execution، نتیجه، لاگ، خطا و زمان‌بندی اجرا</span></label>
+          <label class="task"><input type="checkbox" data-task="p2-worker"><span class="task-text">تعریف Worker، ظرفیت، سلامت و چرخه عمر</span></label>
+          <label class="task"><input type="checkbox" data-task="p2-events"><span class="task-text">تعریف Event، پیام‌ها و ارتباط میان اجزا</span></label>
+          <label class="task"><input type="checkbox" data-task="p2-plugin-contract"><span class="task-text">تعریف مفاهیم Plugin، Extension Point و Permission</span></label>
+          <label class="task"><input type="checkbox" data-task="p2-lifecycle"><span class="task-text">طراحی State Machine و انتقال‌های مجاز وضعیت</span></label>
+          <label class="task"><input type="checkbox" data-task="p2-adr"><span class="task-text">ثبت مدل دامنه و تصمیمات در مستندات و ADR</span></label>
+          <label class="task"><input type="checkbox" data-task="p2-review"><span class="task-text">بازبینی معماری و تأیید معیارهای پذیرش</span></label>
+        </div><div class="phase-foot"><span>خروجی: Domain Model و قراردادهای پایدار</span><span class="phase-mini"><span></span></span></div></div>
+      </details>
+
+      <details class="phase" data-phase="3">
+        <summary><span class="phase-num">۰۳</span><span><span class="phase-title">Database & Agent Registry</span><span class="phase-desc">ذخیره‌سازی پایدار و مدیریت چرخه عمر ایجنت‌ها</span></span><span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span></summary>
+        <div class="phase-body"><div class="phase-intro">هدف: ثبت و مدیریت واقعی ایجنت‌ها با مدل داده قابل مهاجرت از SQLite به PostgreSQL.</div><div class="tasks">
+          <label class="task"><input type="checkbox" data-task="p3-db-design"><span class="task-text">طراحی Schema و روابط دیتابیس</span></label>
+          <label class="task"><input type="checkbox" data-task="p3-sqlalchemy"><span class="task-text">پیاده‌سازی لایه SQLAlchemy و مدیریت Session</span></label>
+          <label class="task"><input type="checkbox" data-task="p3-alembic"><span class="task-text">راه‌اندازی Alembic و Migrationهای نسخه‌بندی‌شده</span></label>
+          <label class="task"><input type="checkbox" data-task="p3-registry"><span class="task-text">ساخت Agent Registry و عملیات CRUD</span></label>
+          <label class="task"><input type="checkbox" data-task="p3-config"><span class="task-text">ذخیره و اعتبارسنجی تنظیمات مستقل هر ایجنت</span></label>
+          <label class="task"><input type="checkbox" data-task="p3-lifecycle"><span class="task-text">فعال‌سازی، توقف، غیرفعال‌سازی و آرشیو ایجنت</span></label>
+          <label class="task"><input type="checkbox" data-task="p3-tests"><span class="task-text">تست یکپارچه دیتابیس، Migration و Registry</span></label>
+          <label class="task"><input type="checkbox" data-task="p3-postgres"><span class="task-text">آزمایش سازگاری و مستندسازی مسیر PostgreSQL</span></label>
+        </div><div class="phase-foot"><span>خروجی: Registry پایدار و قابل مدیریت</span><span class="phase-mini"><span></span></span></div></div>
+      </details>
+
+      <details class="phase" data-phase="4">
+        <summary><span class="phase-num">۰۴</span><span><span class="phase-title">Scheduler & Durable Task Queue</span><span class="phase-desc">زمان‌بندی، صف پایدار و مدیریت اجرای تکرارشونده</span></span><span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span></summary>
+        <div class="phase-body"><div class="phase-intro">هدف: پشتیبانی قابل اعتماد از اجراهای دقیقه‌ای و زمان‌بندی‌های متنوع؛ بدون گم‌شدن Task در خاموشی یا Crash.</div><div class="tasks">
+          <label class="task"><input type="checkbox" data-task="p4-scheduler"><span class="task-text">طراحی Scheduler مستقل از چرخه درخواست‌های API</span></label>
+          <label class="task"><input type="checkbox" data-task="p4-dispatch"><span class="task-text">ساخت Dispatch Layer و صف پایدار مبتنی بر دیتابیس</span></label>
+          <label class="task"><input type="checkbox" data-task="p4-intervals"><span class="task-text">پشتیبانی از Interval، Cron و اجرای یک‌باره</span></label>
+          <label class="task"><input type="checkbox" data-task="p4-minute"><span class="task-text">اجرای زمان‌بندی دقیقه‌ای و تعریف رفتار تأخیر</span></label>
+          <label class="task"><input type="checkbox" data-task="p4-idempotency"><span class="task-text">جلوگیری از اجرای تکراری و طراحی Idempotency</span></label>
+          <label class="task"><input type="checkbox" data-task="p4-concurrency"><span class="task-text">کنترل هم‌زمانی، قفل و سیاست جلوگیری از تداخل</span></label>
+          <label class="task"><input type="checkbox" data-task="p4-recovery"><span class="task-text">بازیابی Jobهای ازدست‌رفته پس از Restart یا Crash</span></label>
+          <label class="task"><input type="checkbox" data-task="p4-tests"><span class="task-text">تست زمان‌بندی، فشار، هم‌زمانی و بازیابی</span></label>
+        </div><div class="phase-foot"><span>خروجی: Scheduler و صف پایدار</span><span class="phase-mini"><span></span></span></div></div>
+      </details>
+
+      <details class="phase" data-phase="5">
+        <summary><span class="phase-num">۰۵</span><span><span class="phase-title">Agent Runtime & Worker Engine</span><span class="phase-desc">موتور اجرای وظایف و مدیریت Workerها</span></span><span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span></summary>
+        <div class="phase-body"><div class="phase-intro">هدف: اجرای کنترل‌شده Taskها، ثبت نتایج و بازیابی امن پس از خطا.</div><div class="tasks">
+          <label class="task"><input type="checkbox" data-task="p5-runtime"><span class="task-text">ساخت Agent Runtime و قرارداد اجرای Task</span></label>
+          <label class="task"><input type="checkbox" data-task="p5-workers"><span class="task-text">مدیریت Worker، ظرفیت و چرخه عمر پردازش</span></label>
+          <label class="task"><input type="checkbox" data-task="p5-timeout"><span class="task-text">Timeout، Cancellation و محدودیت مدت اجرا</span></label>
+          <label class="task"><input type="checkbox" data-task="p5-retry"><span class="task-text">Retry Policy، Backoff و طبقه‌بندی خطاها</span></label>
+          <label class="task"><input type="checkbox" data-task="p5-results"><span class="task-text">ذخیره ورودی، خروجی، نتیجه و زمان اجرای هر Task</span></label>
+          <label class="task"><input type="checkbox" data-task="p5-crash"><span class="task-text">بازیابی Worker و رفتار پس از Crash</span></label>
+          <label class="task"><input type="checkbox" data-task="p5-shutdown"><span class="task-text">خاموش‌سازی ایمن و Drain کردن صف اجرا</span></label>
+          <label class="task"><input type="checkbox" data-task="p5-tests"><span class="task-text">تست‌های Runtime، شکست، Retry و بازیابی</span></label>
+        </div><div class="phase-foot"><span>خروجی: موتور اجرای قابل اتکا</span><span class="phase-mini"><span></span></span></div></div>
+      </details>
+
+      <details class="phase" data-phase="6">
+        <summary><span class="phase-num">۰۶</span><span><span class="phase-title">Security & Tool System</span><span class="phase-desc">مجوزها، ابزارها، Secrets و اجرای کنترل‌شده</span></span><span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span></summary>
+        <div class="phase-body"><div class="phase-intro">هدف: جلوگیری از دسترسی نامحدود ایجنت‌ها و افزونه‌ها به سیستم، فایل‌ها، شبکه و اطلاعات حساس.</div><div class="tasks">
+          <label class="task"><input type="checkbox" data-task="p6-tools"><span class="task-text">تعریف Tool Registry و قرارداد ابزارهای مجاز</span></label>
+          <label class="task"><input type="checkbox" data-task="p6-permissions"><span class="task-text">طراحی Permission Model با اصل حداقل دسترسی</span></label>
+          <label class="task"><input type="checkbox" data-task="p6-secrets"><span class="task-text">مدیریت امن Secrets و جلوگیری از ثبت آن‌ها در Log</span></label>
+          <label class="task"><input type="checkbox" data-task="p6-filesystem"><span class="task-text">محدودسازی دسترسی فایل و مسیرهای مجاز</span></label>
+          <label class="task"><input type="checkbox" data-task="p6-network"><span class="task-text">سیاست کنترل دسترسی شبکه و مقصدهای مجاز</span></label>
+          <label class="task"><input type="checkbox" data-task="p6-sandbox"><span class="task-text">طراحی Sandbox واقعی برای کد و افزونه غیرقابل اعتماد</span></label>
+          <label class="task"><input type="checkbox" data-task="p6-approval"><span class="task-text">تأیید انسانی برای عملیات حساس و پرخطر</span></label>
+          <label class="task"><input type="checkbox" data-task="p6-audit"><span class="task-text">ثبت Audit Log و تست مرزهای امنیتی</span></label>
+        </div><div class="phase-foot"><span>خروجی: محیط اجرای کنترل‌شده و امن</span><span class="phase-mini"><span></span></span></div></div>
+      </details>
+
+      <details class="phase" data-phase="7">
+        <summary><span class="phase-num">۰۷</span><span><span class="phase-title">Management API</span><span class="phase-desc">رابط برنامه‌نویسی کامل برای کنترل پلتفرم</span></span><span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span></summary>
+        <div class="phase-body"><div class="phase-intro">هدف: ارائه API پایدار و نسخه‌بندی‌شده برای مدیریت Agent، Task، ابزارها و وضعیت اجرا.</div><div class="tasks">
+          <label class="task"><input type="checkbox" data-task="p7-api-design"><span class="task-text">طراحی قرارداد API و سیاست Versioning</span></label>
+          <label class="task"><input type="checkbox" data-task="p7-agent-api"><span class="task-text">API مدیریت ایجنت‌ها و پیکربندی</span></label>
+          <label class="task"><input type="checkbox" data-task="p7-task-api"><span class="task-text">API زمان‌بندی، صف و کنترل Task</span></label>
+          <label class="task"><input type="checkbox" data-task="p7-execution-api"><span class="task-text">API تاریخچه، خروجی و وضعیت Execution</span></label>
+          <label class="task"><input type="checkbox" data-task="p7-auth"><span class="task-text">Authentication و Authorization متناسب با مدل استقرار</span></label>
+          <label class="task"><input type="checkbox" data-task="p7-docs"><span class="task-text">مستندات OpenAPI و مثال‌های استفاده</span></label>
+          <label class="task"><input type="checkbox" data-task="p7-tests"><span class="task-text">تست قرارداد API، مجوزها و سازگاری نسخه‌ها</span></label>
+        </div><div class="phase-foot"><span>خروجی: API پایدار و مستند</span><span class="phase-mini"><span></span></span></div></div>
+      </details>
+
+      <details class="phase" data-phase="8">
+        <summary><span class="phase-num">۰۸</span><span><span class="phase-title">Monitoring & Observability</span><span class="phase-desc">وضعیت زنده، لاگ، شاخص‌ها و هشدارها</span></span><span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span></summary>
+        <div class="phase-body"><div class="phase-intro">هدف: قابل مشاهده‌کردن رفتار کل سیستم و تشخیص سریع خطاها و گلوگاه‌ها.</div><div class="tasks">
+          <label class="task"><input type="checkbox" data-task="p8-logs"><span class="task-text">ساخت Logging ساختاریافته و Correlation ID</span></label>
+          <label class="task"><input type="checkbox" data-task="p8-metrics"><span class="task-text">شاخص‌های اجرا، صف، Worker و سلامت سیستم</span></label>
+          <label class="task"><input type="checkbox" data-task="p8-agent-status"><span class="task-text">نمایش وضعیت لحظه‌ای ایجنت‌ها و Executionها</span></label>
+          <label class="task"><input type="checkbox" data-task="p8-failures"><span class="task-text">گزارش خطا، Retry، شکست و زمان اجرای طولانی</span></label>
+          <label class="task"><input type="checkbox" data-task="p8-alerts"><span class="task-text">چارچوب هشدار و Notification Event</span></label>
+          <label class="task"><input type="checkbox" data-task="p8-resource"><span class="task-text">پایش مصرف CPU، RAM، دیسک و منابع مدل‌ها</span></label>
+          <label class="task"><input type="checkbox" data-task="p8-tests"><span class="task-text">تست صحت شاخص‌ها، هشدارها و عدم افشای اطلاعات حساس</span></label>
+        </div><div class="phase-foot"><span>خروجی: مشاهده‌پذیری عملیاتی</span><span class="phase-mini"><span></span></span></div></div>
+      </details>
+
+      <details class="phase" data-phase="9">
+        <summary><span class="phase-num">۰۹</span><span><span class="phase-title">AI Model Integration</span><span class="phase-desc">اتصال مدل‌های محلی و ارائه‌دهندگان اختیاری</span></span><span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span></summary>
+        <div class="phase-body"><div class="phase-intro">هدف: افزودن قابلیت تحلیل و استدلال به ایجنت‌ها؛ بدون وابستگی اجباری سیستم به LLM.</div><div class="tasks">
+          <label class="task"><input type="checkbox" data-task="p9-provider-api"><span class="task-text">تعریف Model Provider Interface مستقل از فروشنده</span></label>
+          <label class="task"><input type="checkbox" data-task="p9-ollama"><span class="task-text">افزودن Provider محلی Ollama</span></label>
+          <label class="task"><input type="checkbox" data-task="p9-models"><span class="task-text">انتخاب مدل و تنظیمات مجزا برای هر ایجنت</span></label>
+          <label class="task"><input type="checkbox" data-task="p9-context"><span class="task-text">مدیریت Context، حافظه و محدودیت ورودی/خروجی</span></label>
+          <label class="task"><input type="checkbox" data-task="p9-fallback"><span class="task-text">مدیریت خطای مدل، Timeout و Provider Fallback</span></label>
+          <label class="task"><input type="checkbox" data-task="p9-cost"><span class="task-text">کنترل مصرف منابع و بودجه درخواست‌های پولی اختیاری</span></label>
+          <label class="task"><input type="checkbox" data-task="p9-tests"><span class="task-text">تست محلی، Mock Provider و سازگاری مدل‌ها</span></label>
+        </div><div class="phase-foot"><span>خروجی: لایه هوش مصنوعی اختیاری و قابل تعویض</span><span class="phase-mini"><span></span></span></div></div>
+      </details>
+
+      <details class="phase" data-phase="10">
+        <summary><span class="phase-num">۱۰</span><span><span class="phase-title">Multi-Agent Orchestration</span><span class="phase-desc">تقسیم مأموریت، ارتباط و همکاری بین ایجنت‌ها</span></span><span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span></summary>
+        <div class="phase-body"><div class="phase-intro">هدف: ایجاد همکاری کنترل‌شده بین ایجنت‌های مستقل؛ با محدودیت حلقه، هزینه، زمان و سطح دسترسی.</div><div class="tasks">
+          <label class="task"><input type="checkbox" data-task="p10-messaging"><span class="task-text">تعریف قرارداد پیام‌رسانی و ارتباط بین ایجنت‌ها</span></label>
+          <label class="task"><input type="checkbox" data-task="p10-delegation"><span class="task-text">واگذاری Task و تحویل نتیجه بین ایجنت‌ها</span></label>
+          <label class="task"><input type="checkbox" data-task="p10-planning"><span class="task-text">تقسیم مأموریت بزرگ به زیرمأموریت‌های قابل پیگیری</span></label>
+          <label class="task"><input type="checkbox" data-task="p10-groups"><span class="task-text">تعریف گروه‌ها و نقش‌های تخصصی ایجنت‌ها</span></label>
+          <label class="task"><input type="checkbox" data-task="p10-coordination"><span class="task-text">هماهنگی، وابستگی و ترتیب اجرای زیرمأموریت‌ها</span></label>
+          <label class="task"><input type="checkbox" data-task="p10-guardrails"><span class="task-text">محدودیت عمق واگذاری، حلقه، زمان و مصرف منابع</span></label>
+          <label class="task"><input type="checkbox" data-task="p10-audit"><span class="task-text">ثبت زنجیره تصمیم و ممیزی همکاری ایجنت‌ها</span></label>
+          <label class="task"><input type="checkbox" data-task="p10-tests"><span class="task-text">تست سناریوهای چندایجنتی و شکست ارتباط</span></label>
+        </div><div class="phase-foot"><span>خروجی: موتور هماهنگی چندایجنتی</span><span class="phase-mini"><span></span></span></div></div>
+      </details>
+
+      <details class="phase" data-phase="11">
+        <summary><span class="phase-num">۱۱</span><span><span class="phase-title">Plugin Platform & SDK</span><span class="phase-desc">سیستم افزونه‌پذیر، میزبان، مجوزها و SDK توسعه‌دهندگان</span></span><span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span></summary>
+        <div class="phase-body"><div class="phase-intro">هدف: توسعه قابلیت‌های Agent بدون تغییر هسته؛ شبیه اکوسیستم افزونه‌های VS Code، با مرزبندی امنیتی سخت‌گیرانه‌تر.</div><div class="tasks">
+          <label class="task"><input type="checkbox" data-task="p11-extension-api"><span class="task-text">تعریف Extension API و نقاط توسعه رسمی</span></label>
+          <label class="task"><input type="checkbox" data-task="p11-manifest"><span class="task-text">تعریف Plugin Manifest، شناسه، نسخه و سازگاری</span></label>
+          <label class="task"><input type="checkbox" data-task="p11-manager"><span class="task-text">پیاده‌سازی Plugin Manager و چرخه نصب/حذف/به‌روزرسانی</span></label>
+          <label class="task"><input type="checkbox" data-task="p11-host"><span class="task-text">ساخت Plugin Host و مدل ارتباط با Core</span></label>
+          <label class="task"><input type="checkbox" data-task="p11-permissions"><span class="task-text">Permission Broker و رضایت صریح برای دسترسی‌ها</span></label>
+          <label class="task"><input type="checkbox" data-task="p11-isolation"><span class="task-text">اجرای جداگانه و Sandbox واقعی برای افزونه‌های غیرقابل اعتماد</span></label>
+          <label class="task"><input type="checkbox" data-task="p11-sdk"><span class="task-text">انتشار Plugin SDK، نمونه رسمی و ابزار توسعه</span></label>
+          <label class="task"><input type="checkbox" data-task="p11-types"><span class="task-text">پشتیبانی از AI Provider، Tool، Connector، Trigger و UI Extension</span></label>
+          <label class="task"><input type="checkbox" data-task="p11-tests"><span class="task-text">تست سازگاری نسخه، مجوز، شکست و به‌روزرسانی افزونه</span></label>
+        </div><div class="phase-foot"><span>خروجی: پلتفرم افزونه‌پذیر و SDK عمومی</span><span class="phase-mini"><span></span></span></div></div>
+      </details>
+
+      <details class="phase" data-phase="12">
+        <summary><span class="phase-num">۱۲</span><span><span class="phase-title">Dashboard & User Interface</span><span class="phase-desc">پنل مدیریتی و تجربه کاربری کامل</span></span><span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span></summary>
+        <div class="phase-body"><div class="phase-intro">هدف: مدیریت دیداری همه قابلیت‌ها و اجرای عملیات از طریق رابط کاربری.</div><div class="tasks">
+          <label class="task"><input type="checkbox" data-task="p12-frontend"><span class="task-text">انتخاب و راه‌اندازی Frontend مستقل</span></label>
+          <label class="task"><input type="checkbox" data-task="p12-dashboard"><span class="task-text">Dashboard وضعیت کلی و شاخص‌های کلیدی</span></label>
+          <label class="task"><input type="checkbox" data-task="p12-agents"><span class="task-text">فهرست، ساخت، ویرایش و کنترل ایجنت‌ها</span></label>
+          <label class="task"><input type="checkbox" data-task="p12-tasks"><span class="task-text">مدیریت Task، Schedule و Executionهای زنده</span></label>
+          <label class="task"><input type="checkbox" data-task="p12-logs"><span class="task-text">مشاهده لاگ، تاریخچه، خطا و گزارش‌ها</span></label>
+          <label class="task"><input type="checkbox" data-task="p12-models"><span class="task-text">مدیریت مدل‌ها، ابزارها و تنظیمات</span></label>
+          <label class="task"><input type="checkbox" data-task="p12-plugins"><span class="task-text">مدیریت افزونه‌های نصب‌شده و مجوزهای آن‌ها</span></label>
+          <label class="task"><input type="checkbox" data-task="p12-accessibility"><span class="task-text">طراحی واکنش‌گرا، دسترس‌پذیری و چندزبانه‌سازی</span></label>
+        </div><div class="phase-foot"><span>خروجی: پنل مدیریتی کامل</span><span class="phase-mini"><span></span></span></div></div>
+      </details>
+
+      <details class="phase" data-phase="13">
+        <summary><span class="phase-num">۱۳</span><span><span class="phase-title">Reliability, Backup & Portability</span><span class="phase-desc">بازیابی، انتقال سیستم، مقیاس‌پذیری و تاب‌آوری</span></span><span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span></summary>
+        <div class="phase-body"><div class="phase-intro">هدف: حفظ وضعیت کامل سیستم هنگام خرابی، تعویض دستگاه، مهاجرت سیستم‌عامل یا ارتقا.</div><div class="tasks">
+          <label class="task"><input type="checkbox" data-task="p13-backup"><span class="task-text">Backup خودکار دیتابیس، تنظیمات و داده‌های ضروری</span></label>
+          <label class="task"><input type="checkbox" data-task="p13-restore"><span class="task-text">Restore تست‌شده و اعتبارسنجی صحت نسخه پشتیبان</span></label>
+          <label class="task"><input type="checkbox" data-task="p13-portability"><span class="task-text">انتقال کامل بین Windows، WSL، Ubuntu و دستگاه دیگر</span></label>
+          <label class="task"><input type="checkbox" data-task="p13-migration"><span class="task-text">مهاجرت داده و تنظیمات بین نسخه‌ها و دیتابیس‌ها</span></label>
+          <label class="task"><input type="checkbox" data-task="p13-upgrade"><span class="task-text">ارتقای امن و Rollback بدون ازدست‌رفتن داده</span></label>
+          <label class="task"><input type="checkbox" data-task="p13-scale"><span class="task-text">تست فشار، ظرفیت Worker و معیارهای مقیاس‌پذیری</span></label>
+          <label class="task"><input type="checkbox" data-task="p13-dr"><span class="task-text">مستندسازی Disaster Recovery و سناریوهای خرابی</span></label>
+        </div><div class="phase-foot"><span>خروجی: سیستم قابل انتقال و بازیابی</span><span class="phase-mini"><span></span></span></div></div>
+      </details>
+
+      <details class="phase" data-phase="14">
+        <summary><span class="phase-num">۱۴</span><span><span class="phase-title">Release & Open-Source Ecosystem</span><span class="phase-desc">انتشار عمومی، نسخه پایدار و Marketplace افزونه‌ها</span></span><span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span></summary>
+        <div class="phase-body"><div class="phase-intro">هدف: آماده‌سازی Agent برای نصب، استفاده، توسعه و مشارکت جامعه جهانی.</div><div class="tasks">
+          <label class="task"><input type="checkbox" data-task="p14-install"><span class="task-text">راهنمای نصب و اجرا برای Windows و Linux</span></label>
+          <label class="task"><input type="checkbox" data-task="p14-docs"><span class="task-text">مستندات کاربر، توسعه‌دهنده، API و Plugin SDK</span></label>
+          <label class="task"><input type="checkbox" data-task="p14-examples"><span class="task-text">نمونه ایجنت‌ها، Templateها و پروژه‌های آموزشی</span></label>
+          <label class="task"><input type="checkbox" data-task="p14-marketplace"><span class="task-text">راه‌اندازی Plugin Marketplace و فهرست عمومی افزونه‌ها</span></label>
+          <label class="task"><input type="checkbox" data-task="p14-publishing"><span class="task-text">فرایند انتشار، امضای بسته، بررسی ناشر و مدیریت نسخه Plugin</span></label>
+          <label class="task"><input type="checkbox" data-task="p14-release"><span class="task-text">Semantic Versioning، Release Notes و بسته‌بندی نسخه‌ها</span></label>
+          <label class="task"><input type="checkbox" data-task="p14-security"><span class="task-text">بررسی وابستگی‌ها، مجوزها، آسیب‌پذیری و زنجیره تأمین</span></label>
+          <label class="task"><input type="checkbox" data-task="p14-community"><span class="task-text">راهنمای مشارکت، Code of Conduct و فرایند نگهداری جامعه</span></label>
+          <label class="task"><input type="checkbox" data-task="p14-v1"><span class="task-text">تست پذیرش نهایی و انتشار نسخه پایدار 1.0</span></label>
+        </div><div class="phase-foot"><span>خروجی: محصول متن‌باز پایدار و اکوسیستم افزونه</span><span class="phase-mini"><span></span></span></div></div>
+      </details>
+    </section>
+
+    <div class="empty" id="emptyState">موردی برای نمایش در این فیلتر وجود ندارد.</div>
+
+    <section class="principles">
+      <div class="principle"><div class="icon">🧭</div><strong>PROJECT_STATE.md اجباری</strong><p>در پایان هر مرحله باید وضعیت واقعی، تصمیمات، تست‌ها، Commit/PR، ریسک‌ها و گام مجاز بعدی به‌روزرسانی شود.</p></div>
+      <div class="principle"><div class="icon">🧱</div><strong>بدون پرش بین مراحل</strong><p>هر مرحله پس از بررسی کد، شواهد تست و تأیید نهایی بسته می‌شود؛ سپس مرحله بعد آغاز خواهد شد.</p></div>
+      <div class="principle"><div class="icon">🔐</div><strong>امنیت از ابتدا</strong><p>افزونه و ایجنت غیرقابل اعتماد بدون مجوز محدود و ایزوله‌سازی واقعی اجازه اجرای آزاد ندارند.</p></div>
+    </section>
+
+    <div class="footer">
+      <span>Agent · نقشه راه زنده پروژه · Apache 2.0</span>
+      <span>تیک‌ها در مرورگر ذخیره می‌شوند؛ برای انتقال، فایل پشتیبان JSON بگیر.</span>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'agent-roadmap-progress-v1';
+      const boxes = [...document.querySelectorAll('input[data-task]')];
+      const defaults = Object.fromEntries(boxes.map(box => [box.dataset.task, box.checked]));
+      const saveStatus = document.getElementById('saveStatus');
+      const toFa = value => new Intl.NumberFormat('fa-IR').format(value);
+
+      function loadSaved() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (!parsed || parsed.version !== 1 || !parsed.checks) return;
+          boxes.forEach(box => {
+            if (Object.prototype.hasOwnProperty.call(parsed.checks, box.dataset.task)) {
+              box.checked = Boolean(parsed.checks[box.dataset.task]);
+            }
+          });
+          saveStatus.textContent = parsed.updatedAt
+            ? `آخرین وضعیت ذخیره‌شده: ${new Date(parsed.updatedAt).toLocaleString('fa-IR')}`
+            : 'وضعیت ذخیره‌شده از مرورگر بازیابی شد.';
+        } catch (error) {
+          saveStatus.textContent = 'خواندن ذخیره قبلی ممکن نشد؛ تغییرات فعلی در حافظه همین صفحه نگهداری می‌شوند.';
+        }
+      }
+
+      function persist() {
+        const checks = Object.fromEntries(boxes.map(box => [box.dataset.task, box.checked]));
+        const payload = { version: 1, project: 'Agent', updatedAt: new Date().toISOString(), checks };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          saveStatus.textContent = `ذخیره شد · ${new Date(payload.updatedAt).toLocaleTimeString('fa-IR')}`;
+        } catch (error) {
+          saveStatus.textContent = 'ذخیره خودکار در این مرورگر در دسترس نیست؛ از «خروجی پشتیبان پیشرفت» استفاده کن.';
+        }
+        updateStats();
+      }
+
+      function updateStats() {
+        const done = boxes.filter(box => box.checked).length;
+        const total = boxes.length;
+        const pct = total ? Math.round(done / total * 100) : 0;
+        const phases = [...document.querySelectorAll('details.phase')];
+        const closed = phases.filter(phase => {
+          const phaseBoxes = [...phase.querySelectorAll('input[data-task]')];
+          return phaseBoxes.length > 0 && phaseBoxes.every(box => box.checked);
+        }).length;
+        document.getElementById('doneCount').textContent = toFa(done);
+        document.getElementById('totalCount').textContent = toFa(total);
+        document.getElementById('phaseDoneCount').textContent = `${toFa(closed)} / ${toFa(phases.length)}`;
+        document.getElementById('percentCount').textContent = `${toFa(pct)}٪`;
+        document.getElementById('progressLabel').textContent = `${toFa(pct)}٪`;
+        document.getElementById('progressBar').style.width = `${pct}%`;
+
+        phases.forEach(phase => {
+          const phaseBoxes = [...phase.querySelectorAll('input[data-task]')];
+          const phaseDone = phaseBoxes.filter(box => box.checked).length;
+          const phasePct = phaseBoxes.length ? phaseDone / phaseBoxes.length * 100 : 0;
+          const status = phase.querySelector('.status');
+          const mini = phase.querySelector('.phase-mini span');
+          if (mini) mini.style.width = `${phasePct}%`;
+          if (phaseDone === phaseBoxes.length && phaseBoxes.length) {
+            status.textContent = 'تکمیل‌شده'; status.className = 'status done';
+          } else if (phaseDone > 0) {
+            status.textContent = `در حال انجام · ${toFa(phaseDone)}/${toFa(phaseBoxes.length)}`;
+            status.className = 'status progress';
+          } else {
+            status.textContent = 'برنامه‌ریزی‌شده'; status.className = 'status';
+          }
+        });
+      }
+
+      boxes.forEach(box => box.addEventListener('change', persist));
+      document.getElementById('exportBtn').addEventListener('click', () => {
+        const checks = Object.fromEntries(boxes.map(box => [box.dataset.task, box.checked]));
+        const payload = { version: 1, project: 'Agent', exportedAt: new Date().toISOString(), checks };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url; anchor.download = `Agent_Roadmap_Progress_${new Date().toISOString().slice(0,10)}.json`;
+        document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+        saveStatus.textContent = 'فایل پشتیبان پیشرفت دانلود شد.';
+      });
+      document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+      document.getElementById('importFile').addEventListener('change', async event => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (!parsed || parsed.version !== 1 || !parsed.checks || typeof parsed.checks !== 'object') throw new Error('Invalid backup');
+          boxes.forEach(box => {
+            if (Object.prototype.hasOwnProperty.call(parsed.checks, box.dataset.task)) box.checked = Boolean(parsed.checks[box.dataset.task]);
+          });
+          persist();
+          saveStatus.textContent = 'پیشرفت از فایل پشتیبان بازیابی شد.';
+        } catch (error) {
+          alert('فایل پشتیبان معتبر نیست یا قابل خواندن نیست.');
+        }
+        event.target.value = '';
+      });
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        if (!confirm('همه تیک‌ها به وضعیت اولیه این نسخه از نقشه راه برگردند؟')) return;
+        boxes.forEach(box => box.checked = Boolean(defaults[box.dataset.task]));
+        persist();
+        saveStatus.textContent = 'تیک‌ها به وضعیت اولیه نقشه راه بازگشتند.';
+      });
+
+      loadSaved();
+      updateStats();
+    })();
+  </script>
+</body>
+</html>

@@ -88,6 +88,7 @@ New components are added as new packages under `src/agent/` when their design is
 
 ## Related documents
 
+- [Approved Roadmap](../roadmap/Agent_Roadmap.html): source of project scope.
 - [PROJECT_STATE.md](../../PROJECT_STATE.md): authoritative current project state.
 - [ADR 0001: Initial architecture](../decisions/0001-initial-architecture.md)
 - [Domain Model](domain-model.md)
