@@ -9,11 +9,12 @@ The sole source of scope is the approved HTML roadmap stored at
 [`docs/roadmap/Agent_Roadmap.html`](../roadmap/Agent_Roadmap.html).
 
 - Roadmap title: نقشه راه توسعه Agent, version 1.0.
-- SHA-256 verified on 2026-12-20 after approved Phase 0 checkbox synchronization:
-  `e360ff5b6370c6e83593465a691b7f10496536dc079f01ee5b4270ee6bf87e1e`.
+- SHA-256 verified on 2026-12-20 after the final approved Phase 0 checkbox synchronization:
+  `5e098e2a12d890e2f4de365da08323e5751962e61e783ebd806739f0fb587f68`.
 - Structure: 15 phases (Phase 0 to Phase 14) and 131 tracked tasks.
-- Checkbox states at verification: 24 checked (Phase 0: 11 of 12; Phase 1: 13 of 16;
-  Phases 2-14: 0 checked). `p0-state-file` remains unchecked.
+- Checkbox states at verification: 25 checked (Phase 0: 12 of 12; Phase 1: 13 of 16;
+  Phases 2-14: 0 checked). All Phase 0 tasks are checked; Phase 0 is still not formally
+  closed.
 
 The roadmap scope is unmodified: phases, tasks, labels, identifiers, descriptions, and
 ordering are immutable. Checkbox synchronization process:
@@ -123,7 +124,8 @@ Supporting deliverables:
 
 - All six work items have a document in the repository. Work items 2, 3, 4, 6 were approved
   by the user. Work item 5 is complete and approved for checklist synchronization. Work item
-  1 is implemented and awaits independent review; `p0-state-file` remains unchecked.
+  1 was independently reviewed and approved for checklist synchronization; all 12 Phase 0
+  roadmap checkboxes are checked. Phase 0 closure still needs explicit user approval.
 - `PROJECT_STATE.md` lists all 15 roadmap phase identifiers and titles exactly as in the
   roadmap, and records Phase 0 as in review, not complete.
 - Domain boundaries are unambiguous and distinguish definitions, scheduled work, execution
@@ -151,7 +153,7 @@ package build), because Markdown and HTML additions must not break repository ch
 - Confirm `docs/roadmap/Agent_Roadmap.html` scope and structure are unmodified: SHA-256
   matches the value above, and the only changes against the originally uploaded copy are the
   approved checkbox attributes (`p0-domain`, `p0-security`, `p0-adr`, `p0-acceptance`,
-  `p0-recovery`).
+  `p0-recovery`, `p0-state-file`).
 - Confirm PR #1 stays OPEN and Draft and `main` is unchanged.
 
 ### 6. Required evidence
@@ -173,8 +175,8 @@ package build), because Markdown and HTML additions must not break repository ch
 ### 8. Conditions required to close the phase
 
 All closure policy items, plus explicit user approval after reviewing PR #1. Until then the
-status stays "in review". Checklist status at the time of this document: items 2, 3, 4, 5, 6
-approved for checklist synchronization; item 1 implemented and awaiting independent review;
+status stays "in review". Checklist status at the time of this document: all six items
+reviewed and approved for checklist synchronization; 12 of 12 Phase 0 roadmap tasks checked;
 Phase 0 not closed.
 
 ---
