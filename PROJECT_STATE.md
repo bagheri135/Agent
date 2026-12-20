@@ -4,13 +4,13 @@ This file is the single authoritative record of the actual state of the Agent pr
 future implementation milestone must update this file before it can be accepted for review.
 
 - Last updated: 2026-12-20
-- Updated during: Phase 1 finalization, mission 1 (Phase 0 closure recorded; approved
-  `p1-pr-head` checkbox synchronized; GitHub Private Vulnerability Reporting enabled;
-  `p1-security-setting` implementation complete but checkbox not yet approved)
+- Updated during: Phase 1 security checklist synchronization (approved `p1-security-setting`
+  checkbox synchronized; Phase 0 remains closed; Phase 1 remains open with only `p1-merge`
+  outstanding)
 - Status source: direct inspection of the local repository, remote GitHub state, GitHub API
   security settings, and GitHub Actions runs on 2026-12-20.
-- Verified parent baseline: commit `d209fa18ce4318300e0612f0802d50fdd639a3a5`, CI run
-  https://github.com/bagheri135/Agent/actions/runs/50601960786 (success).
+- Verified parent baseline: commit `ef0af2198ae630c6074fc7cc6da2dd1412e3f64e`, CI run
+  https://github.com/bagheri135/Agent/actions/runs/50604477191 (success).
 
 Status labels used in this file:
 
@@ -46,22 +46,22 @@ only explicitly approved checkbox states are synchronized there.
 - Python package name: `agent`, version `0.1.0`
 - License file: `LICENSE` (Apache-2.0)
 - Approved roadmap: `docs/roadmap/Agent_Roadmap.html` (version 1.0, 15 phases, 131 tasks;
-  SHA-256 `a1ba070142137994a0e098de176dfec005e51b097db11db63214eae06b79d40e`)
+  SHA-256 `a5abc8dd516e753ba30ec14b74698aff51a11d600314d9208bd153258b4a973b`)
 
 ## 4. Current Project Status
 
 - Phase 0 (product definition and architecture foundation): **Completed and closed**. The
   independent architectural reviewer formally approved and closed Phase 0 on 2026-12-20; all
   12 of 12 Phase 0 roadmap tasks are checked.
-- Phase 1 (Foundation) is the current active phase. Its roadmap shows 14 of 16 tasks checked.
+- Phase 1 (Foundation) is the current active phase. Its roadmap shows 15 of 16 tasks checked.
   The code is implemented and passes local checks and CI, but Phase 1 is **not formally
-  closed** because PR #1 is still open, Draft, and unmerged.
-- Phase 1 remaining tasks:
+  closed** because `p1-merge` is incomplete and PR #1 is still open, Draft, and unmerged.
+- Phase 1 task status:
   - `p1-pr-head`: verified (local HEAD, remote branch HEAD, and PR #1 head all equal) and
-    checked in the repository roadmap in this mission.
-  - `p1-security-setting`: implementation complete. GitHub Private Vulnerability Reporting
-    was enabled on 2026-12-20 and verified as enabled. The roadmap checkbox is **not marked**
-    yet; it awaits independent review.
+    checked in the repository roadmap.
+  - `p1-security-setting`: implemented, independently reviewed and approved on 2026-12-20,
+    and checked in the repository roadmap in this mission. GitHub Private Vulnerability
+    Reporting is enabled and was verified as enabled.
   - `p1-merge`: not started. PR #1 must not be merged until the reviewer authorizes the
     separate merge mission. The checkbox is **not marked**.
 - No application feature from the roadmap exists beyond the Phase 1 foundation.
@@ -70,7 +70,7 @@ only explicitly approved checkbox states are synchronized there.
 ## 5. Current Approved Phase
 
 - Active phase: **Phase 1 — Foundation — زیرساخت اولیه** (implemented; PR #1 open Draft;
-  finalization in review).
+  only `p1-merge` outstanding; not closed).
 - Closed phase: **Phase 0 — تثبیت محصول و معماری** (closed by the independent architectural
   reviewer on 2026-12-20).
 - Next phase in roadmap order: **Phase 2 — Core Architecture & Domain Model** (not started;
@@ -83,7 +83,7 @@ All 15 phases from the approved roadmap, in roadmap order:
 | Phase | Title (from roadmap) | Roadmap tasks | Status | Evidence / note |
 | --- | --- | --- | --- | --- |
 | Phase 0 | تثبیت محصول و معماری | 12 | Completed and closed | Approved and closed by the independent architectural reviewer on 2026-12-20; roadmap shows 12/12 tasks checked |
-| Phase 1 | Foundation — زیرساخت اولیه | 16 | Active; implemented; PR #1 open Draft; not closed | `src/agent/`, `tests/`, CI workflow; roadmap shows 14/16 tasks checked; `p1-security-setting` and `p1-merge` remain unchecked |
+| Phase 1 | Foundation — زیرساخت اولیه | 16 | Active; implemented; PR #1 open Draft; not closed | `src/agent/`, `tests/`, CI workflow; roadmap shows 15/16 tasks checked; only `p1-merge` remains unchecked |
 | Phase 2 | Core Architecture & Domain Model | 9 | Not started | Roadmap only: `p2-*` |
 | Phase 3 | Database & Agent Registry | 8 | Not started | Roadmap only: `p3-*` |
 | Phase 4 | Scheduler & Durable Task Queue | 8 | Not started | Roadmap only: `p4-*` |
@@ -98,8 +98,8 @@ All 15 phases from the approved roadmap, in roadmap order:
 | Phase 13 | Reliability, Backup & Portability | 7 | Not started | Roadmap only: `p13-*` |
 | Phase 14 | Release & Open-Source Ecosystem | 9 | Not started | Roadmap only: `p14-*` |
 
-Total: 15 phases, 131 roadmap tasks; 26 tasks are checked in the repository roadmap (Phase 0:
-12 of 12; Phase 1: 14 of 16; Phases 2-14: 0). Roadmap checkbox process: the assistant reviews
+Total: 15 phases, 131 roadmap tasks; 27 tasks are checked in the repository roadmap (Phase 0:
+12 of 12; Phase 1: 15 of 16; Phases 2-14: 0). Roadmap checkbox process: the assistant reviews
 the evidence; Freebuff synchronizes only explicitly approved checkboxes in the repository
 copy (`docs/roadmap/Agent_Roadmap.html`); the user manually synchronizes the corresponding
 local HTML copy. No task, label, identifier, description, order, or scope change is
@@ -118,7 +118,7 @@ permitted. Verification requirements for every phase are in
 | 6 | Data retention, portability and recovery policy | `p0-recovery` | Approved; Phase 0 closed | `docs/architecture/data-retention-and-recovery.md` |
 
 The checkbox states in the repository HTML were synchronized by Freebuff only for the
-explicitly approved tasks (the six Phase 0 tasks and `p1-pr-head`). The user updates the
+explicitly approved tasks (the six Phase 0 tasks, `p1-pr-head`, and `p1-security-setting`). The user updates the
 local HTML copy manually. No claim is made that a local browser checkbox was changed by the
 user.
 
@@ -134,8 +134,9 @@ user.
 - GitHub Actions CI: lint, format check, tests, package build.
 - Repository documents: `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`,
   `LICENSE`, `.env.example`, `.gitattributes`.
-- Scope reference: `docs/roadmap/Agent_Roadmap.html` (scope and structure unchanged; seven
-  approved checkbox attributes synchronized: six Phase 0 and `p1-pr-head`).
+- Scope reference: `docs/roadmap/Agent_Roadmap.html` (scope and structure unchanged; eight
+  approved checkbox attributes synchronized: six Phase 0, `p1-pr-head`, and
+  `p1-security-setting`).
 - Architecture documents: overview, domain model, security model, phase acceptance criteria
   (all 15 phases), data retention and recovery, ADRs 0001-0012, and this file.
 - GitHub Private Vulnerability Reporting enabled on the repository (GitHub setting, not
@@ -219,8 +220,8 @@ verification requirements of each phase.
   GitHub API (`PUT /repos/bagheri135/Agent/private-vulnerability-reporting`). Verified with a
   fresh read-only request (`GET /repos/bagheri135/Agent/private-vulnerability-reporting`) on
   2026-12-20T08:46:40Z, which returned `{"enabled": true}`.
-  Roadmap task: `p1-security-setting`. Implementation is complete; the roadmap checkbox is
-  not yet marked because it awaits independent reviewer approval.
+  Roadmap task: `p1-security-setting`. Independently reviewed and approved on 2026-12-20;
+  the repository roadmap checkbox is checked.
 - No other repository security setting was changed. Current verified values on 2026-12-20:
   `secret_scanning` enabled, `secret_scanning_push_protection` enabled,
   `dependabot_security_updates` disabled, `secret_scanning_non_provider_patterns` disabled,
@@ -244,9 +245,10 @@ verification requirements of each phase.
 
 ## 15. Test and CI Results
 
-Local checks passed on 2026-12-20 on the working tree of this Phase 1 finalization commit
-(based on verified parent commit `d209fa18ce4318300e0612f0802d50fdd639a3a5`; documentation and
-one approved roadmap checkbox change only; application code unchanged):
+Local checks passed on 2026-12-20 on the working tree of this checklist synchronization
+commit (based on verified parent commit
+`ef0af2198ae630c6074fc7cc6da2dd1412e3f64e`; documentation and one approved roadmap checkbox
+change only; application code unchanged):
 
 | Check | Result |
 | --- | --- |
@@ -270,6 +272,7 @@ GitHub Actions (verified through `gh run list` on 2026-12-20):
 
 | Commit | Workflow | Result | Run |
 | --- | --- | --- | --- |
+| `ef0af21` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50604477191 |
 | `d209fa1` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50601960786 |
 | `215adb9` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50598478470 |
 | `e4c2bb8` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50596950015 |
@@ -278,26 +281,26 @@ GitHub Actions (verified through `gh run list` on 2026-12-20):
 | `ff59a8e` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50589491224 |
 | `ffcf3e2` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50588601611 |
 
-The last fully verified baseline is `d209fa1`, which is also the latest completed CI run
-listed here. The Phase 1 finalization commit that updates this file contains documentation
-and one approved roadmap checkbox change only (`p1-pr-head`); a file cannot contain its own
-commit SHA, so that SHA and its CI run are recorded in PR #1 and in the final report, and
-must be copied into this section at the next milestone update.
+The last fully verified baseline is `ef0af21`, which is also the latest completed CI run
+listed here. The checklist synchronization commit that updates this file contains
+documentation and one approved roadmap checkbox change only (`p1-security-setting`); a file
+cannot contain its own commit SHA, so that SHA and its CI run are recorded in PR #1 and in
+the final report, and must be copied into this section at the next milestone update.
 
 ## 16. Git Branch and Commit Information
 
-Verified with Git and GitHub CLI on 2026-12-20 before the Phase 1 finalization edits:
+Verified with Git and GitHub CLI on 2026-12-20 before the checklist synchronization edits:
 
 - Working branch: `feature/initial-bootstrap`
-- Local HEAD: `d209fa18ce4318300e0612f0802d50fdd639a3a5` (last fully verified baseline commit)
-- Remote `origin/feature/initial-bootstrap`: `d209fa18ce4318300e0612f0802d50fdd639a3a5`
-- PR #1 head commit: `d209fa18ce4318300e0612f0802d50fdd639a3a5` (matches local and remote;
-  `p1-pr-head` verified)
+- Local HEAD: `ef0af2198ae630c6074fc7cc6da2dd1412e3f64e` (last fully verified baseline commit)
+- Remote `origin/feature/initial-bootstrap`: `ef0af2198ae630c6074fc7cc6da2dd1412e3f64e`
+- PR #1 head commit: `ef0af2198ae630c6074fc7cc6da2dd1412e3f64e` (matches local and remote)
 - `main`: `5adc2eb4f75e030cca07f348cfbb043ab4a6cc16` (unchanged)
 - Working tree: clean
 
 Recent history on the branch (newest first):
 
+- `ef0af21` Finalize Phase 1 verification, enable private reporting, and sync p1-pr-head
 - `d209fa1` Synchronize approved p0-state-file checkbox and finalize Phase 0 state
 - `215adb9` Synchronize five approved Phase 0 checkboxes and update project state
 - `e4c2bb8` Finalize PROJECT_STATE.md and all-phase acceptance criteria; add roadmap
@@ -308,8 +311,8 @@ Recent history on the branch (newest first):
 - `5adc2eb` Initialize Agent repository with project identity and Apache-2.0 license
 
 Special case for this file: `PROJECT_STATE.md` cannot contain the SHA of the commit that
-adds it. The Phase 1 finalization commit created in this mission advances the branch head
-above; its SHA is available in PR #1 and in the final report. No earlier SHA in this section
+adds it. The checklist synchronization commit created in this mission advances the branch
+head above; its SHA is available in PR #1 and in the final report. No earlier SHA in this section
 is presented as the current latest SHA after that commit is pushed.
 
 ## 17. Open Pull Requests
@@ -317,10 +320,10 @@ is presented as the current latest SHA after that commit is pushed.
 - PR #1: https://github.com/bagheri135/Agent/pull/1
   - Verified with `gh pr view 1` on 2026-12-20: OPEN, Draft, base `main`, head
     `feature/initial-bootstrap`, merge state CLEAN, not merged.
-  - Head commit verified before the Phase 1 finalization edits:
-    `d209fa18ce4318300e0612f0802d50fdd639a3a5` (equal to local and remote branch head).
-  - The Phase 1 finalization commit advances the PR head; its actual SHA and CI result are
-    shown in PR #1 and in the final report.
+  - Head commit verified before the checklist synchronization edits:
+    `ef0af2198ae630c6074fc7cc6da2dd1412e3f64e` (equal to local and remote branch head).
+  - This checklist synchronization commit advances the PR head; its actual SHA and CI
+    result are shown in PR #1 and in the final report.
   - Draft status is not changed; PR #1 must stay OPEN and Draft and must not be merged
     without explicit approval.
 
@@ -350,8 +353,8 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
 ## 19. Known Issues and Risks
 
 - PR #1 remains Draft and unmerged; Phase 1 is not formally closed.
-- `p1-security-setting` implementation is complete (Private Vulnerability Reporting enabled)
-  but the roadmap checkbox is not yet marked; it awaits independent reviewer approval.
+- `p1-security-setting` is implemented, independently approved, and checked in the
+  repository roadmap.
 - `p1-merge` remains open and is an owner action after independent review.
 - Phase 0 is closed. Phase 2 must not start until the user gives explicit approval.
 - Repository security settings other than Private Vulnerability Reporting are unchanged;
@@ -384,11 +387,10 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 
 ## 21. Approved Next Step
 
-- Independent reviewer inspection of this Phase 1 finalization mission: verify the enabled
-  Private Vulnerability Reporting setting and the updated documents. After approval, the
-  reviewer may authorize synchronization of the `p1-security-setting` checkbox and, in a
-  separate mission, the final review and merge of PR #1 (`p1-merge`) through the normal
-  GitHub flow. Phase 2 must not start until the user gives explicit approval.
+- Independent reviewer inspection of this `p1-security-setting` checklist synchronization.
+  After approval, the reviewer may authorize a separate mission for the final review and
+  merge of PR #1 (`p1-merge`) through the normal GitHub flow. Do not mark `p1-merge`, do not
+  merge PR #1, and do not start Phase 2 until the user gives explicit approval.
 
 ## 22. Recovery and Portability Status
 

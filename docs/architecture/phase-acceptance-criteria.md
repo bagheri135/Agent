@@ -9,12 +9,13 @@ The sole source of scope is the approved HTML roadmap stored at
 [`docs/roadmap/Agent_Roadmap.html`](../roadmap/Agent_Roadmap.html).
 
 - Roadmap title: نقشه راه توسعه Agent, version 1.0.
-- SHA-256 verified on 2026-12-20 after the approved `p1-pr-head` checkbox synchronization:
-  `a1ba070142137994a0e098de176dfec005e51b097db11db63214eae06b79d40e`.
+- SHA-256 verified on 2026-12-20 after the approved `p1-security-setting` checkbox
+  synchronization:
+  `a5abc8dd516e753ba30ec14b74698aff51a11d600314d9208bd153258b4a973b`.
 - Structure: 15 phases (Phase 0 to Phase 14) and 131 tracked tasks.
-- Checkbox states at verification: 26 checked (Phase 0: 12 of 12; Phase 1: 14 of 16;
+- Checkbox states at verification: 27 checked (Phase 0: 12 of 12; Phase 1: 15 of 16;
   Phases 2-14: 0 checked). Phase 0 is completed and closed; Phase 1 is the current active
-  phase.
+  phase and remains open; only `p1-merge` is unchecked.
 
 The roadmap scope is unmodified: phases, tasks, labels, identifiers, descriptions, and
 ordering are immutable. Checkbox synchronization process:
@@ -154,7 +155,7 @@ package build), because Markdown and HTML additions must not break repository ch
 - Confirm `docs/roadmap/Agent_Roadmap.html` scope and structure are unmodified: SHA-256
   matches the value above, and the only changes against the originally uploaded copy are the
   approved checkbox attributes (`p0-domain`, `p0-security`, `p0-adr`, `p0-acceptance`,
-  `p0-recovery`, `p0-state-file`, `p1-pr-head`).
+  `p0-recovery`, `p0-state-file`, `p1-pr-head`, `p1-security-setting`).
 - Confirm PR #1 stays OPEN and Draft and `main` is unchanged.
 
 ### 6. Required evidence
@@ -187,10 +188,9 @@ roadmap tasks are checked.
 - **Roadmap identifier:** Phase 1 (`data-phase="1"`).
 - **Roadmap task count:** 16, from `p1-public-repo` to `p1-merge`.
 - **Roadmap output:** installable, testable, extensible base.
-- **Current roadmap state:** 14 of 16 tasks checked; `p1-pr-head` verified and checked.
-  `p1-security-setting` implementation is complete (Private Vulnerability Reporting enabled
-  on 2026-12-20) but its checkbox awaits independent review. `p1-merge` is open (owner
-  action).
+- **Current roadmap state:** 15 of 16 tasks checked; `p1-pr-head` verified and checked;
+  `p1-security-setting` implemented, independently reviewed and approved, and checked.
+  `p1-merge` is open (owner action); Phase 1 is not closed.
 
 ### 1. Intended outcome
 
@@ -211,8 +211,9 @@ documents.
   (`p1-pr-desc`).
 - Remote branch SHA checked against PR #1 head (`p1-pr-head`): verified equal and checked in
   the repository roadmap.
-- GitHub private vulnerability reporting (`p1-security-setting`): enabled on 2026-12-20 and
-  verified as enabled; checkbox awaits independent review.
+- GitHub private vulnerability reporting (`p1-security-setting`): enabled on 2026-12-20,
+  verified as enabled, independently reviewed and approved, and checked in the repository
+  roadmap.
 - Final review and merge of PR #1 into `main` (`p1-merge`): owner action; not started.
 
 ### 3. Measurable acceptance criteria
@@ -266,8 +267,8 @@ All closure policy items, all 16 roadmap tasks of Phase 1 exercised, and
 explicitly approved by the user, and merged only by the user's decision through the normal
 GitHub flow. Merging PR #1 closes Phase 1 only; it does not approve Phase 2. Current status:
 `p1-pr-head` verified and checked; `p1-security-setting` implemented (Private Vulnerability
-Reporting enabled on 2026-12-20) with its checkbox pending independent review; `p1-merge`
-not started.
+Reporting enabled on 2026-12-20), independently reviewed and approved, and checked;
+`p1-merge` not started. Phase 1 is not closed.
 
 ---
 
