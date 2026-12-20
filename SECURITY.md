@@ -10,19 +10,18 @@ branch only.
 Do not post security vulnerability details in public GitHub issues, discussions, or pull
 requests.
 
-### Current reporting channel
+### Reporting channel
 
-GitHub private vulnerability reporting is **not enabled** on this repository. Until it is
-enabled:
+GitHub **Private Vulnerability Reporting** is **enabled** on this repository (verified on
+2026-12-20).
 
-1. Open a public GitHub issue with the title `Security contact request`.
-2. Do not include any vulnerability details, reproduction steps, logs, or affected version
-   information in that issue.
-3. In the issue, ask the maintainers to provide a private channel for a security report.
-4. Send the full report through the private channel the maintainers give you.
+1. Open the repository **Security** tab:
+   https://github.com/bagheri135/Agent/security
+2. Select **Report a vulnerability**.
+3. Submit the report through the private advisory form.
 
-If the repository's **Security** tab offers **Report a vulnerability**, you can use it instead
-and send the details there.
+This channel is private: only the maintainers can see the report. Do not open a public issue
+with vulnerability details.
 
 Please include in your private report:
 
