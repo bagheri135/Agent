@@ -2,60 +2,174 @@
 
 <p align="center">
   <strong>An independent, local-first, extensible Agent Management Platform.</strong>
+  <br />
+  Build and manage autonomous agents on your own machine, with scheduled execution designed around reliable, model-independent workflows.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-Early%20Development-orange?style=flat-square" alt="Project status: Early Development" />
-  <img src="https://img.shields.io/badge/License-Apache--2.0-blue?style=flat-square" alt="Apache License 2.0" />
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12" /></a>
+  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-foundation-009688?logo=fastapi&logoColor=white" alt="FastAPI foundation" /></a>
+  <a href="https://docs.astral.sh/uv/"><img src="https://img.shields.io/badge/Package%20manager-uv-DE5FE9" alt="uv package manager" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="Apache License 2.0" /></a>
+  <img src="https://img.shields.io/badge/Development-Pre--Alpha-orange" alt="Pre-Alpha development status" />
 </p>
 
-Agent is an independent project exploring a local-first foundation for managing agent-based systems. Its direction is to make agent environments easier to organize, operate, and extend while keeping the platform modular and maintainable.
+Agent is designed to run on your own machine, manage multiple independent agents, and execute scheduled work without mandatory paid AI services. Deterministic, routine jobs will not require model calls. Local model providers such as Ollama will remain optional.
 
-> **Project status:** Agent is in its initial foundation phase. The repository currently contains project documentation and licensing; an installable application and production-ready features have not yet been published.
+> **Development status:** Phase 0 (product definition and architecture) is complete. Phase 1 (the initial application foundation) is implemented and validated, but remains open in [Draft PR #1](https://github.com/bagheri135/Agent/pull/1). The project is not yet at a feature-complete release stage. See [PROJECT_STATE.md](PROJECT_STATE.md) for the authoritative status.
 
-## Project Direction
+## Project principles
 
-The project is being shaped around the following design goals:
+- **Local-first:** core operation is designed for a user's own machine; cloud services are not mandatory.
+- **Model-independent execution:** deterministic routine work should run without an LLM call.
+- **Optional AI:** local model providers such as Ollama are intended to be optional integrations.
+- **Modular monolith:** begin with one application and explicit internal boundaries instead of premature distributed services.
+- **Extensibility with safeguards:** future tools and plugins must follow stable contracts and enforceable isolation policies.
+- **Recoverability:** data retention, backup, portability, and recovery are architectural requirements.
 
-- **Local-first:** Center the platform around operation in an environment controlled by its owner.
-- **Extensible:** Establish clear boundaries so capabilities and integrations can be added deliberately.
-- **Manageable:** Work toward a coherent way to organize and operate agents as the project evolves.
-- **Maintainable:** Favor understandable architecture, explicit decisions, and documentation that stays close to the implementation.
+These principles describe the approved direction of the project; they should not be read as a claim that all corresponding runtime capabilities already exist.
 
-These are project goals, not a claim that the corresponding features are already implemented.
+## Implementation status
 
-## Development Status
+Agent is in an early stage. This section separates what exists today from what is planned.
 
-The project is at the repository and identity setup stage.
+### Implemented — Phase 1 foundation
 
-| Area | Current status |
-| --- | --- |
-| Project identity and initial documentation | Available |
-| License | Apache-2.0 |
-| Application implementation | Not published yet |
-| Installation and usage instructions | Not available yet |
-| Automated test suite | Not established yet |
+- FastAPI application factory (`agent.main:create_app`) and runnable entry point (`agent`).
+- Environment-based configuration with Pydantic Settings (`AGENT_*` variables, optional `.env`).
+- Health-check endpoint: `GET /health`.
+- Pytest test suite covering the health check.
+- Ruff lint and format configuration.
+- GitHub Actions CI workflow: Ruff lint, Ruff format check, Pytest, and package build with `uv build`.
 
-## Roadmap
+### Architecture documentation — Phase 0, completed and closed
 
-Development will proceed incrementally:
+- [`PROJECT_STATE.md`](PROJECT_STATE.md): authoritative record of the actual project state.
+- [Approved roadmap](docs/roadmap/Agent_Roadmap.html): the source of project scope.
+- [`docs/architecture/`](docs/architecture/): overview, domain model, security model, phase acceptance criteria for all 15 roadmap phases, and data retention and recovery requirements.
+- [`docs/decisions/`](docs/decisions/): architecture decision records (ADRs).
 
-1. Define the product scope, requirements, and operating model.
-2. Document the architecture and extension boundaries.
-3. Establish the minimal application foundation.
-4. Implement and verify core agent-management capabilities.
-5. Expand integrations, documentation, and automated tests as the design matures.
+These are design documents, not runtime features. Phase 0 was approved and closed on 2026-12-20. Phase 1 remains active until its final task (`p1-merge`) is completed.
 
-The roadmap is intentionally high-level and may change as technical decisions are validated.
+### Planned — not implemented yet
 
-## Getting Started
+- Multiple independent agents and per-agent configuration.
+- Minute-level recurring schedules and a scheduler.
+- Task queues, execution workers, and persistent task history.
+- Agent lifecycle management and inter-agent communication.
+- Centralized orchestration and event-driven execution.
+- Tool registry and model provider abstraction.
+- Optional local LLM integration through Ollama.
+- Management API, dashboard, monitoring, logs, error handling, and recovery.
+- Backup, migration, and environment recovery.
+- SQLite persistence with a path to PostgreSQL.
 
-There is no install or run command yet because the application foundation has not been published. Setup instructions will be added when there is a runnable version.
+Nothing in the planned list exists in the code today. See [the architecture overview](docs/architecture/overview.md) for details.
+
+## Requirements
+
+- Python 3.12
+- [uv](https://docs.astral.sh/uv/) for dependency and environment management
+
+## Installation
+
+```bash
+git clone https://github.com/bagheri135/Agent.git
+cd Agent
+uv sync --locked
+```
+
+Copy the example environment file if you want to change local settings:
+
+```bash
+cp .env.example .env
+```
+
+## Running locally
+
+```bash
+uv run agent
+```
+
+Or run the ASGI app directly:
+
+```bash
+uv run uvicorn agent.main:app --host 127.0.0.1 --port 8000
+```
+
+The server listens on `http://127.0.0.1:8000` by default.
+
+Check the health endpoint:
+
+```bash
+curl http://127.0.0.1:8000/health
+```
+
+Expected response:
+
+```json
+{"status": "ok", "service": "Agent", "version": "0.1.0"}
+```
+
+## Development setup
+
+```bash
+uv sync
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest
+uv build
+```
+
+Apply formatting fixes with `uv run ruff format .`.
+
+## Testing
+
+```bash
+uv run pytest
+```
+
+Tests live in `tests/` and use Pytest with FastAPI's `TestClient`, which runs on `httpx2`.
+`httpx2` is a development-only dependency and is not part of the runtime package.
+
+## Configuration
+
+Settings are read from environment variables with the `AGENT_` prefix, or from a local `.env`
+file. See [`.env.example`](.env.example) for the available variables. Never commit `.env` files or secrets.
+
+## Documentation
+
+- [Approved roadmap](docs/roadmap/Agent_Roadmap.html): approved roadmap and single authoritative source of scope; approved checkbox states are recorded in this repository file.
+- [`PROJECT_STATE.md`](PROJECT_STATE.md): authoritative current project state.
+- [Architecture overview](docs/architecture/overview.md): architecture and component status.
+- [Domain model](docs/architecture/domain-model.md): domain boundaries.
+- [Security and permissions model](docs/architecture/security-model.md): security and permissions.
+- [Phase acceptance criteria](docs/architecture/phase-acceptance-criteria.md): phase acceptance gates.
+- [Data retention and recovery](docs/architecture/data-retention-and-recovery.md): retention, backup, and recovery requirements.
+- [Architecture Decision Records](docs/decisions/): recorded architecture decisions.
+
+## Project structure
+
+```text
+.github/workflows/ci.yml     GitHub Actions CI workflow
+PROJECT_STATE.md             Authoritative project state record
+docs/architecture/           Architecture documents
+docs/decisions/              Architecture decision records
+docs/roadmap/                Approved HTML roadmap (source of scope)
+src/agent/                   Application package
+  main.py                    Application factory and entry point
+  api/                       HTTP layer
+  core/                      Shared configuration
+tests/                       Automated tests
+```
 
 ## Contributing
 
-The project is in an early design and foundation stage. Contribution guidelines will be added when the development workflow and project conventions are established.
+Contributions are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before you open a pull
+request. All participants must follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+For security issues, follow [`SECURITY.md`](SECURITY.md) instead of opening a public issue.
 
 ## License
 
-Agent is licensed under the [Apache License 2.0](LICENSE).
+Apache License 2.0. See [`LICENSE`](LICENSE).
