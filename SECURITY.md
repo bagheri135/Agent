@@ -7,16 +7,27 @@ branch only.
 
 ## Reporting a vulnerability
 
-Do not report security vulnerabilities through public GitHub issues, discussions, or pull
+Do not post security vulnerability details in public GitHub issues, discussions, or pull
 requests.
 
-Instead, use GitHub's private vulnerability reporting on this repository:
+### Current reporting channel
+
+GitHub private vulnerability reporting is **not enabled** on this repository at this time.
+The maintainers plan to enable it. Until then:
+
+1. Open a public GitHub issue with the title `Security contact request`.
+2. Do not include any vulnerability details, reproduction steps, logs, or affected version
+   information in that issue.
+3. In the issue, ask the maintainers to provide a private channel for a security report.
+4. Send the full report through the private channel the maintainers give you.
+
+If private vulnerability reporting has been enabled by the time you read this, you can instead:
 
 1. Open the repository on GitHub.
 2. Go to the **Security** tab.
-3. Select **Report a vulnerability**.
+3. Select **Report a vulnerability** and send the details there.
 
-Please include:
+Please include in your private report:
 
 - A description of the issue and its impact.
 - Steps to reproduce it.
