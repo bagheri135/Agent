@@ -35,7 +35,7 @@ component.
 | Monitoring and Observability | Planned | Logs, metrics, and run history. |
 | Management API | Implemented (partial) | Only `GET /health` exists. All management endpoints are planned. |
 | Dashboard | Not yet designed | Web UI for management and monitoring. |
-| Backup and Recovery | Not yet designed | Backup, migration, and full environment restore. |
+| Backup and Recovery | Planned | Requirements defined in [data-retention-and-recovery.md](data-retention-and-recovery.md); no code yet. |
 
 ## Modular monolith
 
@@ -88,4 +88,10 @@ New components are added as new packages under `src/agent/` when their design is
 
 ## Related documents
 
+- [PROJECT_STATE.md](../../PROJECT_STATE.md): authoritative current project state.
 - [ADR 0001: Initial architecture](../decisions/0001-initial-architecture.md)
+- [Domain Model](domain-model.md)
+- [Security and Permissions Model](security-model.md)
+- [Phase Acceptance Criteria](phase-acceptance-criteria.md)
+- [Data Retention and Recovery](data-retention-and-recovery.md)
+- [Architecture Decision Records](../decisions/)
