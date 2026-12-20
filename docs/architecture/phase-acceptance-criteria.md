@@ -10,8 +10,9 @@ The sole source of scope is the approved HTML roadmap stored at
 
 - Roadmap title: نقشه راه توسعه Agent, version 1.0.
 - SHA-256 verified on 2026-12-20 after the approved `p1-security-setting` checkbox
-  synchronization and the roadmap browser persistence correction:
-  `735ec400b94913538f9f60fdda56c67c7df9eb83fb1b08caaa349848b57d8b45`.
+  synchronization, the roadmap browser persistence correction (storage version 2
+  with `sourceChecks`), and the v2 project identity validation:
+  `9a825bd060ea0f53361a2cdff3df1154088e6dee0037d4eef5988ddfb9146fdb`.
 - Structure: 15 phases (Phase 0 to Phase 14) and 131 tracked tasks.
 - Checkbox states at verification: 27 checked (Phase 0: 12 of 12; Phase 1: 15 of 16;
   Phases 2-14: 0 checked). Phase 0 is completed and closed; Phase 1 is the current active

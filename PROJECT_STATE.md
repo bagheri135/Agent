@@ -8,11 +8,13 @@ future implementation milestone must update this file before it can be accepted 
   the single authoritative repository roadmap; technical review completed; Phase 0 closed;
   Phase 1 active at 15/16 with only `p1-merge` outstanding) plus the roadmap browser
   persistence correction (storage version 2 with `sourceChecks`; legacy v1 browser state
-  ignored and re-saved as version 2)
+  ignored and re-saved as version 2) plus the v2 payload project identity validation
+  (version 2 payloads must have `project === "Agent"`; v2-shaped payloads that fail
+  validation are rejected instead of being treated as legacy data)
 - Status source: direct inspection of the local repository, remote GitHub state, GitHub API
   security settings, and GitHub Actions runs on 2026-12-20.
-- Verified parent baseline: commit `d467b7773fe0231aee821aa765cd777027ae3fcc`, CI run
-  https://github.com/bagheri135/Agent/actions/runs/50605638088 (success).
+- Verified parent baseline: commit `af1d1f23443657ba86d66dc97ec1156b687d805f`, CI run
+  https://github.com/bagheri135/Agent/actions/runs/50644761700 (success).
 
 Status labels used in this file:
 
@@ -48,10 +50,14 @@ only explicitly approved checkbox states are synchronized there.
 - Python package name: `agent`, version `0.1.0`
 - License file: `LICENSE` (Apache-2.0)
 - Approved roadmap: `docs/roadmap/Agent_Roadmap.html` (version 1.0, 15 phases, 131 tasks;
-  SHA-256 `735ec400b94913538f9f60fdda56c67c7df9eb83fb1b08caaa349848b57d8b45`)
+  SHA-256 `9a825bd060ea0f53361a2cdff3df1154088e6dee0037d4eef5988ddfb9146fdb`)
 - Roadmap browser persistence correction: the roadmap HTML persistence now uses storage
   version 2 with `sourceChecks`; legacy version 1 browser state is ignored and re-saved in
-  version 2. Checkbox attributes and counts are unchanged.
+  version 2. The version 2 payload validation requires the project identity
+  (`project === "Agent"`) plus plain-object `checks` and `sourceChecks`; a v2-shaped
+  payload that fails validation is rejected (not treated as legacy data), and backups
+  from another project are rejected on import. Checkbox attributes and counts are
+  unchanged.
 
 ## 4. Current Project Status
 
@@ -252,10 +258,11 @@ verification requirements of each phase.
 
 ## 15. Test and CI Results
 
-Local checks passed on 2026-12-20 on the working tree of this final pre-merge review commit
-(based on verified parent commit
-`d467b7773fe0231aee821aa765cd777027ae3fcc`; documentation corrections only; application code,
-tests, and roadmap checkboxes unchanged):
+Local checks passed on 2026-12-20 on the working tree of this update (based on verified
+parent commit `af1d1f23443657ba86d66dc97ec1156b687d805f`; roadmap HTML inline script now
+enforces the v2 payload project identity validation; documentation, project state, and
+roadmap hash references updated; application code, tests, and roadmap checkbox
+attributes unchanged):
 
 | Check | Result |
 | --- | --- |
@@ -274,11 +281,19 @@ Additional manual verification on 2026-12-20:
   `{"status":"ok","service":"Agent","version":"0.1.0"}` and `GET /openapi.json` returned
   HTTP 200 with title `Agent`, version `0.1.0`, and path `/health`.
 - All tracked files use LF line endings (`git ls-files --eol`: 38 files `i/lf w/lf`).
+- Roadmap v2 persistence implementation: storage version 2 with `sourceChecks`; v2 payload validation requires version 2, project `Agent`, plain-object `checks` and `sourceChecks`; v2-shaped payloads that fail validation are rejected (not treated as legacy data).
+- Project identity validation: added to `isValidV2Payload()` in the roadmap HTML inline script; backups from another project are rejected on import with a Persian status message.
+- Scenario results (jsdom harness; not real-browser testing): A legacy v1 migration, B local v2 override, C source change precedence, D new task default, E export/import round trip, F stale backup reconciliation, G reset to HTML defaults, H storage unavailable, I reject backup from another project; all pass.
+- Storage failure tests: getItem throws, setItem throws, removeItem throws; all pass (storage unavailable path, setItem failure status with box still usable, v2 state stored despite removeItem failure).
+- Verification method: jsdom harness (node + jsdom); no real browser test was performed.
+- Remaining risk: jsdom harness is not a real browser; real-browser behavior of the inline script (events, file import and export) was not exercised in a real browser.
+- New roadmap SHA-256: 9a825bd060ea0f53361a2cdff3df1154088e6dee0037d4eef5988ddfb9146fdb
 
 GitHub Actions (verified through `gh run list` on 2026-12-20):
 
 | Commit | Workflow | Result | Run |
 | --- | --- | --- | --- |
+| `af1d1f2` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50644761700 |
 | `d467b77` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50605638088 |
 | `ef0af21` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50604477191 |
 | `d209fa1` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50601960786 |
@@ -289,25 +304,26 @@ GitHub Actions (verified through `gh run list` on 2026-12-20):
 | `ff59a8e` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50589491224 |
 | `ffcf3e2` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50588601611 |
 
-The last fully verified baseline is `d467b77`, which is also the latest completed CI run
-listed here. The pre-merge review commit that updates this file contains documentation
-corrections only; a file cannot contain its own commit SHA, so that SHA and its CI run are
-recorded in PR #1 and in the final report, and must be copied into this section at the next
-milestone update.
+The last fully verified baseline is `af1d1f2`, which is also the latest completed CI run
+listed here. The commit that updates this file contains documentation corrections, roadmap
+hash reference updates, and the roadmap v2 project identity validation records; a file
+cannot contain its own commit SHA, so that SHA and its CI run are recorded in PR #1 and in
+the final report, and must be copied into this section at the next milestone update.
 
 ## 16. Git Branch and Commit Information
 
-Verified with Git and GitHub CLI on 2026-12-20 before the pre-merge review edits:
+Verified with Git and GitHub CLI on 2026-12-20; the pre-merge review edits advance the branch head, so these SHAs show the last fully verified baseline:
 
 - Working branch: `feature/initial-bootstrap`
-- Local HEAD: `d467b7773fe0231aee821aa765cd777027ae3fcc` (last fully verified baseline commit)
-- Remote `origin/feature/initial-bootstrap`: `d467b7773fe0231aee821aa765cd777027ae3fcc`
-- PR #1 head commit: `d467b7773fe0231aee821aa765cd777027ae3fcc` (matches local and remote)
+- Local HEAD: `af1d1f23443657ba86d66dc97ec1156b687d805f` (last fully verified baseline commit)
+- Remote `origin/feature/initial-bootstrap`: `af1d1f23443657ba86d66dc97ec1156b687d805f`
+- PR #1 head commit: `af1d1f23443657ba86d66dc97ec1156b687d805f` (matches local and remote)
 - `main`: `5adc2eb4f75e030cca07f348cfbb043ab4a6cc16` (unchanged)
 - Working tree: clean
 
 Recent history on the branch (newest first):
 
+- `af1d1f2` Correct roadmap browser persistence with storage version 2
 - `d467b77` Synchronize approved p1-security-setting checkbox and update Phase 1 records
 - `ef0af21` Finalize Phase 1 verification, enable private reporting, and sync p1-pr-head
 - `d209fa1` Synchronize approved p0-state-file checkbox and finalize Phase 0 state
@@ -330,7 +346,7 @@ is presented as the current latest SHA after that commit is pushed.
   - Verified with `gh pr view 1` on 2026-12-20: OPEN, Draft, base `main`, head
     `feature/initial-bootstrap`, merge state CLEAN, not merged.
   - Head commit verified before the pre-merge review edits:
-    `d467b7773fe0231aee821aa765cd777027ae3fcc` (equal to local and remote branch head).
+    `af1d1f23443657ba86d66dc97ec1156b687d805f` (equal to local and remote branch head).
   - This pre-merge review commit advances the PR head; its actual SHA and CI result are
     shown in PR #1 and in the final report.
   - Draft status is not changed; PR #1 must stay OPEN and Draft and must not be merged

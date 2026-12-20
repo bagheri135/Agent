@@ -405,7 +405,7 @@
       }
 
       function isValidV2Payload(payload) {
-        return isPlainObject(payload) && payload.version === 2 && isPlainObject(payload.checks) && isPlainObject(payload.sourceChecks);
+        return isPlainObject(payload) && payload.version === 2 && payload.project === 'Agent' && isPlainObject(payload.checks) && isPlainObject(payload.sourceChecks);
       }
 
       // Reconcile browser state with the committed HTML source.
@@ -458,6 +458,7 @@
         let saved = null;
         let raw = null;
         let hasRaw = false;
+        let rawRejectedV2 = false;
         try {
           raw = localStorage.getItem(STORAGE_KEY);
         } catch (error) {
@@ -469,12 +470,15 @@
             const parsed = JSON.parse(raw);
             if (isValidV2Payload(parsed)) {
               saved = parsed;
+            } else if (isPlainObject(parsed) && parsed.version === 2) {
+              // A v2-shaped payload that failed validation (wrong project or bad checks/sourceChecks) is rejected, not treated as legacy data.
+              rawRejectedV2 = true;
             }
           } catch (error) {
             // invalid JSON is treated like legacy data
           }
         }
-        const legacyFound = !saved && (hasV1 || hasRaw);
+        const legacyFound = !saved && (hasV1 || (hasRaw && !rawRejectedV2));
         if (legacyFound) {
           try {
             localStorage.removeItem(LEGACY_STORAGE_KEY);
@@ -562,7 +566,7 @@
           parsed = null;
         }
         if (!isValidV2Payload(parsed)) {
-          saveStatus.textContent = 'فایل پشتیبانه نامعتبر است؛ فقط نسخه ۲ با sourceChecks پشتیبان می‌شود.';
+          saveStatus.textContent = 'فایل پشتیبانه نامعتبر است؛ فقط نسخه ۲ برای پروژه Agent با sourceChecks پشتیبان می‌شود.';
           event.target.value = '';
           return;
         }
