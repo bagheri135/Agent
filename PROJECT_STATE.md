@@ -4,8 +4,8 @@ This file is the single authoritative record of the actual state of the Agent pr
 future implementation milestone must update this file before it can be accepted for review.
 
 - Last updated: 2026-12-20
-- Updated during: Phase 0 finalization (work items 1 and 5 completed for review; Phase 0 not
-  yet closed)
+- Updated during: Phase 0 checklist synchronization (five approved task checkboxes updated in
+  the repository roadmap; work item 1 remains under independent review; Phase 0 not closed)
 - Status source: direct inspection of the local repository, remote GitHub state, and GitHub
   Actions runs on 2026-12-20.
 
@@ -31,7 +31,8 @@ Status labels used in this file:
 Agent runs on the user's own machine, manages multiple independent agents, and executes
 scheduled work without mandatory paid AI services. Deterministic routine jobs must not need
 model calls. Local model providers such as Ollama are optional. Scope comes only from the
-approved HTML roadmap, stored unmodified at `docs/roadmap/Agent_Roadmap.html`.
+approved HTML roadmap, stored at `docs/roadmap/Agent_Roadmap.html` with immutable scope;
+only explicitly approved checkbox states are synchronized there.
 
 ## 3. Repository Information
 
@@ -42,7 +43,7 @@ approved HTML roadmap, stored unmodified at `docs/roadmap/Agent_Roadmap.html`.
 - Python package name: `agent`, version `0.1.0`
 - License file: `LICENSE` (Apache-2.0)
 - Approved roadmap: `docs/roadmap/Agent_Roadmap.html` (version 1.0, 15 phases, 131 tasks;
-  SHA-256 `2c6143e88a8ff648c94b058a5fe41685075c33abf66fd8e96e2c96be66f011c5`)
+  SHA-256 `e360ff5b6370c6e83593465a691b7f10496536dc079f01ee5b4270ee6bf87e1e`)
 
 ## 4. Current Project Status
 
@@ -50,9 +51,11 @@ approved HTML roadmap, stored unmodified at `docs/roadmap/Agent_Roadmap.html`.
   formally closed** because PR #1 is still open, Draft, and unmerged.
 - Phase 0 (product definition and architecture foundation): the user approved work items 2
   (domain boundaries), 3 (security and permission architecture), 4 (ADRs), and 6 (data
-  retention, portability and recovery). Work items 1 (`PROJECT_STATE.md`) and 5 (phase
-  acceptance criteria for all roadmap phases) are completed and await user review. Phase 0 is
-  **not closed**.
+  retention, portability and recovery). Work item 5 (phase acceptance criteria for all
+  roadmap phases) is complete and approved for checklist synchronization. Work item 1
+  (`PROJECT_STATE.md`) is implemented but awaits independent review because its Git and
+  PR metadata synchronization was just corrected. The repository roadmap now shows 11 of 12
+  Phase 0 tasks checked; `p0-state-file` stays unchecked. Phase 0 is **not closed**.
 - No application feature from the roadmap exists beyond the Phase 1 foundation.
 - Phase 2 has not started and needs explicit user approval.
 
@@ -69,7 +72,7 @@ All 15 phases from the approved roadmap, in roadmap order:
 
 | Phase | Title (from roadmap) | Roadmap tasks | Status | Evidence / note |
 | --- | --- | --- | --- | --- |
-| Phase 0 | تثبیت محصول و معماری | 12 | In review (not closed) | 4 work items approved by user; items 1 and 5 updated in the finalization commit; roadmap shows 6/12 tasks checked |
+| Phase 0 | تثبیت محصول و معماری | 12 | In review (not closed) | Work items 2-6 approved for checklist synchronization; work item 1 awaits independent review; roadmap shows 11/12 tasks checked (`p0-state-file` unchecked) |
 | Phase 1 | Foundation — زیرساخت اولیه | 16 | Implemented; PR #1 open Draft; not closed | `src/agent/`, `tests/`, CI workflow; roadmap shows 13/16 tasks checked |
 | Phase 2 | Core Architecture & Domain Model | 9 | Not started | Roadmap only: `p2-*` |
 | Phase 3 | Database & Agent Registry | 8 | Not started | Roadmap only: `p3-*` |
@@ -85,20 +88,28 @@ All 15 phases from the approved roadmap, in roadmap order:
 | Phase 13 | Reliability, Backup & Portability | 7 | Not started | Roadmap only: `p13-*` |
 | Phase 14 | Release & Open-Source Ecosystem | 9 | Not started | Roadmap only: `p14-*` |
 
-Total: 15 phases, 131 roadmap tasks. The roadmap checkbox states are maintained only by the
-user. Verification requirements for every phase are in
+Total: 15 phases, 131 roadmap tasks; 24 tasks are checked in the repository roadmap (Phase 0:
+11 of 12; Phase 1: 13 of 16; Phases 2-14: 0). Roadmap checkbox process: the assistant reviews
+the evidence; Freebuff synchronizes only explicitly approved checkboxes in the repository
+copy (`docs/roadmap/Agent_Roadmap.html`); the user manually synchronizes the corresponding
+local HTML copy. No task, label, identifier, description, order, or scope change is
+permitted. Verification requirements for every phase are in
 `docs/architecture/phase-acceptance-criteria.md`.
 
 ### Phase 0 work item status
 
-| # | Work item | User checklist status | Evidence |
-| --- | --- | --- | --- |
-| 1 | `PROJECT_STATE.md` in repository root, actual state recorded | Completed for review | This file |
-| 2 | Domain boundaries | Approved | `docs/architecture/domain-model.md` |
-| 3 | Security and permission architecture | Approved | `docs/architecture/security-model.md` |
-| 4 | Architecture Decision Records | Approved | `docs/decisions/0002`-`0012` |
-| 5 | Phase acceptance criteria for all roadmap phases | Completed for review | `docs/architecture/phase-acceptance-criteria.md` |
-| 6 | Data retention, portability and recovery policy | Approved | `docs/architecture/data-retention-and-recovery.md` |
+| # | Work item | Repository roadmap task | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| 1 | `PROJECT_STATE.md` in repository root, actual state recorded | `p0-state-file` | Implemented; awaits independent review (checkbox unchecked) | This file |
+| 2 | Domain boundaries | `p0-domain` | Reviewed and approved for checklist synchronization | `docs/architecture/domain-model.md` |
+| 3 | Security and permission architecture | `p0-security` | Reviewed and approved for checklist synchronization | `docs/architecture/security-model.md` |
+| 4 | Architecture Decision Records | `p0-adr` | Reviewed and approved for checklist synchronization | `docs/decisions/0002`-`0012` |
+| 5 | Phase acceptance criteria for all roadmap phases | `p0-acceptance` | Reviewed and approved for checklist synchronization | `docs/architecture/phase-acceptance-criteria.md` |
+| 6 | Data retention, portability and recovery policy | `p0-recovery` | Reviewed and approved for checklist synchronization | `docs/architecture/data-retention-and-recovery.md` |
+
+The checkbox states in the repository HTML were synchronized by Freebuff only for the five
+explicitly approved tasks above. The user updates the local HTML copy manually. No claim is
+made that a local browser checkbox was changed by the user.
 
 ## 7. Implemented Capabilities
 
@@ -112,7 +123,8 @@ user. Verification requirements for every phase are in
 - GitHub Actions CI: lint, format check, tests, package build.
 - Repository documents: `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`,
   `LICENSE`, `.env.example`, `.gitattributes`.
-- Scope reference: `docs/roadmap/Agent_Roadmap.html` (unmodified).
+- Scope reference: `docs/roadmap/Agent_Roadmap.html` (scope and structure unchanged; five
+  approved Phase 0 checkboxes synchronized).
 - Architecture documents: overview, domain model, security model, phase acceptance criteria
   (all 15 phases), data retention and recovery, ADRs 0001-0012, and this file.
 
@@ -212,8 +224,8 @@ verification requirements of each phase.
 
 ## 15. Test and CI Results
 
-Local checks passed on 2026-12-20 at Phase 0 commit `d9d81f06d5a58698f094a22e243c312e5c8b2286`
-(documentation-only changes, no code change):
+Local checks passed on 2026-12-20 at Phase 0 commit
+`e4c2bb8dad20fa829199a72e149a4a9c1cd8b9c7` (documentation-only changes, no code change):
 
 | Check | Result |
 | --- | --- |
@@ -227,46 +239,55 @@ GitHub Actions (verified through `gh run list` on 2026-12-20):
 
 | Commit | Workflow | Result | Run |
 | --- | --- | --- | --- |
+| `e4c2bb8` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50596950015 |
 | `d9d81f0` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50593762932 |
 | `964e118` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50589809121 |
 | `ff59a8e` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50589491224 |
 | `ffcf3e2` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50588601611 |
 
-The Phase 0 finalization commit contains documentation and roadmap-reference changes only. A
-file cannot contain its own commit SHA; that SHA and its CI run are recorded in PR #1 and must
-be copied into this section at the next milestone update.
+The local checks above were run at the fully verified baseline `e4c2bb8`, which is also the
+latest completed CI run listed here. The Phase 0 finalization commit `e4c2bb8` contains
+documentation and roadmap-reference changes only. The checklist synchronization commit that
+updates this file contains documentation and five approved roadmap checkbox changes only; a
+file cannot contain its own commit SHA, so that SHA and its CI run are recorded in PR #1 and
+in the final report, and must be copied into this section at the next milestone update.
 
 ## 16. Git Branch and Commit Information
 
-Verified on 2026-12-20 before the Phase 0 finalization edits:
+Verified with Git and GitHub CLI on 2026-12-20 before the checklist synchronization edits:
 
 - Working branch: `feature/initial-bootstrap`
-- Local HEAD: `d9d81f06d5a58698f094a22e243c312e5c8b2286`
-- Remote `origin/feature/initial-bootstrap`: `d9d81f06d5a58698f094a22e243c312e5c8b2286`
+- Local HEAD: `e4c2bb8dad20fa829199a72e149a4a9c1cd8b9c7` (last fully verified baseline commit)
+- Remote `origin/feature/initial-bootstrap`: `e4c2bb8dad20fa829199a72e149a4a9c1cd8b9c7`
+- PR #1 head commit: `e4c2bb8dad20fa829199a72e149a4a9c1cd8b9c7` (matches local and remote)
 - `main`: `5adc2eb4f75e030cca07f348cfbb043ab4a6cc16` (unchanged)
-- Working tree: clean, except untracked `docs/roadmap/Agent_Roadmap.html` (user-supplied
-  approved roadmap, added unmodified in the finalization commit)
+- Working tree: clean
 
-Recent history on the branch:
+Recent history on the branch (newest first):
 
+- `e4c2bb8` Finalize PROJECT_STATE.md and all-phase acceptance criteria; add roadmap
 - `d9d81f0` Add Phase 0 architecture foundation and project state record
 - `964e118` Align Phase 1 documentation with final CI and security state
 - `ff59a8e` Harden Phase 1 CI, line endings, security policy, and test client
 - `ffcf3e2` Bootstrap Phase 1 foundation for Agent platform
 - `5adc2eb` Initialize Agent repository with project identity and Apache-2.0 license
 
-The Phase 0 finalization commit advances local and remote branch heads; its SHA is recorded in
-PR #1.
+Special case for this file: `PROJECT_STATE.md` cannot contain the SHA of the commit that
+adds it. The documentation commit created in this checklist synchronization advances the
+branch head above; its SHA is available in PR #1 and in the final report. No earlier SHA in
+this section is presented as the current latest SHA after that commit is pushed.
 
 ## 17. Open Pull Requests
 
 - PR #1: https://github.com/bagheri135/Agent/pull/1
-  - State: OPEN, Draft
-  - Base: `main`; head: `feature/initial-bootstrap`
-  - Head commit verified on 2026-12-20 before the finalization edits:
-    `d9d81f06d5a58698f094a22e243c312e5c8b2286`
-  - The finalization commit updates the PR head; status and head SHA are shown in PR #1.
-  - Not merged; must not be merged without explicit approval.
+  - Verified with `gh pr view 1` on 2026-12-20: OPEN, Draft, base `main`, head
+    `feature/initial-bootstrap`, merge state CLEAN, not merged.
+  - Head commit verified before the checklist synchronization edits:
+    `e4c2bb8dad20fa829199a72e149a4a9c1cd8b9c7` (equal to local and remote branch head).
+  - The synchronization commit advances the PR head; its actual SHA and CI result are shown
+    in PR #1 and in the final report.
+  - Draft status is not changed; PR #1 must stay OPEN and Draft and must not be merged
+    without explicit approval.
 
 ## 18. Architecture Decision Records
 
@@ -296,7 +317,9 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
 - GitHub private vulnerability reporting is disabled. Enabling it is an owner action
   (`p1-security-setting`).
 - PR #1 remains Draft and unmerged; Phase 0 and Phase 1 are both not formally closed.
-- Phase 0 still needs explicit user approval. Roadmap checkboxes are updated only by the user.
+- Phase 0 still needs explicit user approval. Work item 1 (`PROJECT_STATE.md`) awaits
+  independent review. Repository roadmap checkboxes are synchronized only after explicit user
+  approval; the user updates the local HTML copy manually.
 - Acceptance criteria for Phases 2-14 are requirements that no test has verified yet; several
   numeric targets (timing tolerances, timeouts, guardrails, scalability metrics) are not set
   by the roadmap and must be recorded before the related tests are written.
@@ -307,8 +330,10 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   `127.0.0.1`.
 - The project has one test. Later phases must add automated coverage as listed in the phase
   acceptance criteria.
-- The roadmap is a local HTML file; its checkbox state is stored in the user's browser, not in
-  Git. Only the user changes it.
+- The roadmap is an HTML file. The repository copy is tracked in Git and its approved checkbox
+  states are synchronized through the documented process; the local browser copy keeps its
+  own state in browser storage, which the user synchronizes manually. Scope, labels,
+  identifiers, descriptions, and ordering stay immutable.
 
 ## 20. Deferred Ideas
 
@@ -322,9 +347,9 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 
 ## 21. Approved Next Step
 
-- User review of the updated Phase 0 documents (work items 1 and 5) and PR #1, then the user
-  decides whether to accept and close Phase 0 and whether to approve Phase 2. Phase 2 must not
-  start until the user gives explicit approval.
+- Independent review of Phase 0 work item 1 (`PROJECT_STATE.md`, including the reconciled
+  Git, PR, and CI metadata), then the user decides whether to accept and close Phase 0 and
+  whether to approve Phase 2. Phase 2 must not start until the user gives explicit approval.
 
 ## 22. Recovery and Portability Status
 

@@ -9,14 +9,24 @@ The sole source of scope is the approved HTML roadmap stored at
 [`docs/roadmap/Agent_Roadmap.html`](../roadmap/Agent_Roadmap.html).
 
 - Roadmap title: نقشه راه توسعه Agent, version 1.0.
-- SHA-256 verified on 2026-12-20: `2c6143e88a8ff648c94b058a5fe41685075c33abf66fd8e96e2c96be66f011c5`.
+- SHA-256 verified on 2026-12-20 after approved Phase 0 checkbox synchronization:
+  `e360ff5b6370c6e83593465a691b7f10496536dc079f01ee5b4270ee6bf87e1e`.
 - Structure: 15 phases (Phase 0 to Phase 14) and 131 tracked tasks.
-- Checkbox states at verification: 19 checked (Phase 0: 6 of 12; Phase 1: 13 of 16;
-  Phases 2-14: 0 checked).
+- Checkbox states at verification: 24 checked (Phase 0: 11 of 12; Phase 1: 13 of 16;
+  Phases 2-14: 0 checked). `p0-state-file` remains unchecked.
 
-The roadmap is unmodified. Only the user changes its checkbox states. The roadmap stays the
-source of scope; this document only explains how each roadmap item is verified. Nothing here
-adds, removes, renames, reorders, or expands a phase, task, or capability.
+The roadmap scope is unmodified: phases, tasks, labels, identifiers, descriptions, and
+ordering are immutable. Checkbox synchronization process:
+
+- The assistant reviews the evidence for each task.
+- Freebuff synchronizes only explicitly approved checkboxes in the repository copy
+  (`docs/roadmap/Agent_Roadmap.html`).
+- The user manually synchronizes the corresponding local HTML copy.
+- No task, label, description, identifier, or scope change is permitted.
+
+The roadmap stays the source of scope; this document only explains how each roadmap item is
+verified. Nothing here adds, removes, renames, reorders, or expands a phase, task, or
+capability.
 
 ### Responsibility of each document
 
@@ -50,9 +60,10 @@ A phase is not complete because implementation has finished. Closure requires al
 5. `PROJECT_STATE.md` is updated with verified facts, commit SHAs, and evidence.
 6. Evidence is available for review (commits, CI runs, command outputs).
 7. The user explicitly approves closure through the established workflow, and all roadmap
-   tasks of the phase are checked by the user.
+   tasks of the phase are checked through the approved synchronization process.
 
-The user makes the final acceptance decision and marks roadmap checkboxes. An agent or
+The user makes the final acceptance decision. Freebuff synchronizes only explicitly approved
+repository checkboxes; the user manually synchronizes the local HTML copy. An agent or
 contributor never marks a phase closed.
 
 ## Common gates for every phase
@@ -65,13 +76,13 @@ result for the head commit, the list of roadmap task IDs covered, test output, a
 `PROJECT_STATE.md` update.
 
 **Common blocking conditions**: any failing check or CI run; any task, feature, phase, or
-subphase not in the roadmap; a modified roadmap file or checkbox state changed by anyone
-other than the user; a claim in docs or PR text that code or tests do not support; missing
-`PROJECT_STATE.md` update; secrets or personal data committed; regression of an earlier
-phase's behavior or tests.
+subphase not in the roadmap; a modified roadmap scope, structure, label, identifier,
+description, or ordering; a checkbox state changed without explicit user approval; a claim
+in docs or PR text that code or tests do not support; missing `PROJECT_STATE.md` update;
+secrets or personal data committed; regression of an earlier phase's behavior or tests.
 
 **Common closure conditions**: all seven closure policy items, all roadmap tasks of the phase
-checked by the user, and no open blocking condition.
+checked through the approved synchronization process, and no open blocking condition.
 
 ---
 
@@ -105,12 +116,14 @@ The six Phase 0 work items from the user directive:
 Supporting deliverables:
 
 - Consistent links from `README.md` and `docs/architecture/overview.md`.
-- Approved roadmap stored unmodified at `docs/roadmap/Agent_Roadmap.html`.
+- Approved roadmap stored at `docs/roadmap/Agent_Roadmap.html` with unchanged scope and
+  structure; only explicitly approved checkbox states are synchronized.
 
 ### 3. Measurable acceptance criteria
 
 - All six work items have a document in the repository. Work items 2, 3, 4, 6 were approved
-  by the user. Work items 1 and 5 are completed and await user review.
+  by the user. Work item 5 is complete and approved for checklist synchronization. Work item
+  1 is implemented and awaits independent review; `p0-state-file` remains unchecked.
 - `PROJECT_STATE.md` lists all 15 roadmap phase identifiers and titles exactly as in the
   roadmap, and records Phase 0 as in review, not complete.
 - Domain boundaries are unambiguous and distinguish definitions, scheduled work, execution
@@ -135,8 +148,10 @@ package build), because Markdown and HTML additions must not break repository ch
 ### 5. Required manual verification
 
 - Review every new and changed document for consistency and accuracy.
-- Confirm `docs/roadmap/Agent_Roadmap.html` is unmodified: SHA-256 matches the value above
-  and `git diff` on that file shows no change against the uploaded copy.
+- Confirm `docs/roadmap/Agent_Roadmap.html` scope and structure are unmodified: SHA-256
+  matches the value above, and the only changes against the originally uploaded copy are the
+  approved checkbox attributes (`p0-domain`, `p0-security`, `p0-adr`, `p0-acceptance`,
+  `p0-recovery`).
 - Confirm PR #1 stays OPEN and Draft and `main` is unchanged.
 
 ### 6. Required evidence
@@ -158,8 +173,9 @@ package build), because Markdown and HTML additions must not break repository ch
 ### 8. Conditions required to close the phase
 
 All closure policy items, plus explicit user approval after reviewing PR #1. Until then the
-status stays "in review". User checklist status at the time of this document: items 2, 3, 4,
-6 approved; items 1 and 5 completed for review; Phase 0 not closed.
+status stays "in review". Checklist status at the time of this document: items 2, 3, 4, 5, 6
+approved for checklist synchronization; item 1 implemented and awaiting independent review;
+Phase 0 not closed.
 
 ---
 
