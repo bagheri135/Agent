@@ -15,7 +15,9 @@ The approved HTML roadmap is the single immutable source of scope:
 
 - Do not add, remove, rename, or reorder phases.
 - Do not add capabilities or development stages.
-- Do not modify the HTML roadmap.
+- Do not modify the scope, structure, or wording of the HTML roadmap. Only explicitly
+  approved checkbox states may be synchronized in the repository copy
+  (`docs/roadmap/Agent_Roadmap.html`).
 - Architectural recommendations do not become phases or capabilities.
 - New ideas outside the roadmap are recorded only as deferred ideas.
 - Implement one approved phase at a time. The next phase starts only with explicit approval.

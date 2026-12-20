@@ -21,9 +21,11 @@ The roadmap scope is unmodified: phases, tasks, labels, identifiers, description
 ordering are immutable. Checkbox synchronization process:
 
 - The assistant reviews the evidence for each task.
-- Freebuff synchronizes only explicitly approved checkboxes in the repository copy
-  (`docs/roadmap/Agent_Roadmap.html`).
-- The user manually synchronizes the corresponding local HTML copy.
+- After explicit approval, Freebuff updates the approved checkbox in the single authoritative
+  repository roadmap (`docs/roadmap/Agent_Roadmap.html`), then commits and pushes the updated
+  file.
+- The user observes the updated roadmap in the project workspace or repository. The user is
+  not required to maintain a second local copy of the roadmap.
 - No task, label, description, identifier, or scope change is permitted.
 
 The roadmap stays the source of scope; this document only explains how each roadmap item is
@@ -65,8 +67,8 @@ A phase is not complete because implementation has finished. Closure requires al
    tasks of the phase are checked through the approved synchronization process.
 
 The user makes the final acceptance decision. Freebuff synchronizes only explicitly approved
-repository checkboxes; the user manually synchronizes the local HTML copy. An agent or
-contributor never marks a phase closed.
+checkboxes in the single authoritative repository roadmap; the user is not required to
+maintain a second local copy. An agent or contributor never marks a phase closed.
 
 ## Common gates for every phase
 
