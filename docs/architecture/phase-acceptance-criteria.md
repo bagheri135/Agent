@@ -10,15 +10,17 @@ The sole source of scope is the approved HTML roadmap stored at
 
 - Roadmap title: نقشه راه توسعه Agent, version 1.0.
 - SHA-256 verified on 2026-12-20 after the approved `p1-security-setting` checkbox
-  synchronization:
-  `a5abc8dd516e753ba30ec14b74698aff51a11d600314d9208bd153258b4a973b`.
+  synchronization and the roadmap browser persistence correction:
+  `735ec400b94913538f9f60fdda56c67c7df9eb83fb1b08caaa349848b57d8b45`.
 - Structure: 15 phases (Phase 0 to Phase 14) and 131 tracked tasks.
 - Checkbox states at verification: 27 checked (Phase 0: 12 of 12; Phase 1: 15 of 16;
   Phases 2-14: 0 checked). Phase 0 is completed and closed; Phase 1 is the current active
   phase and remains open; only `p1-merge` is unchecked.
 
 The roadmap scope is unmodified: phases, tasks, labels, identifiers, descriptions, and
-ordering are immutable. Checkbox synchronization process:
+ordering are immutable. The roadmap browser persistence was corrected (storage version 2
+with `sourceChecks`; legacy version 1 browser state is ignored and re-saved in version 2).
+No checkbox attribute or task was added, removed, or changed. Checkbox synchronization process:
 
 - The assistant reviews the evidence for each task.
 - After explicit approval, Freebuff updates the approved checkbox in the single authoritative

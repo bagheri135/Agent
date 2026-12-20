@@ -6,7 +6,9 @@ future implementation milestone must update this file before it can be accepted 
 - Last updated: 2026-12-20
 - Updated during: Phase 1 final pre-merge review (roadmap synchronization policy corrected to
   the single authoritative repository roadmap; technical review completed; Phase 0 closed;
-  Phase 1 active at 15/16 with only `p1-merge` outstanding)
+  Phase 1 active at 15/16 with only `p1-merge` outstanding) plus the roadmap browser
+  persistence correction (storage version 2 with `sourceChecks`; legacy v1 browser state
+  ignored and re-saved as version 2)
 - Status source: direct inspection of the local repository, remote GitHub state, GitHub API
   security settings, and GitHub Actions runs on 2026-12-20.
 - Verified parent baseline: commit `d467b7773fe0231aee821aa765cd777027ae3fcc`, CI run
@@ -46,7 +48,10 @@ only explicitly approved checkbox states are synchronized there.
 - Python package name: `agent`, version `0.1.0`
 - License file: `LICENSE` (Apache-2.0)
 - Approved roadmap: `docs/roadmap/Agent_Roadmap.html` (version 1.0, 15 phases, 131 tasks;
-  SHA-256 `a5abc8dd516e753ba30ec14b74698aff51a11d600314d9208bd153258b4a973b`)
+  SHA-256 `735ec400b94913538f9f60fdda56c67c7df9eb83fb1b08caaa349848b57d8b45`)
+- Roadmap browser persistence correction: the roadmap HTML persistence now uses storage
+  version 2 with `sourceChecks`; legacy version 1 browser state is ignored and re-saved in
+  version 2. Checkbox attributes and counts are unchanged.
 
 ## 4. Current Project Status
 

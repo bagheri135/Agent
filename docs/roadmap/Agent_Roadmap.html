@@ -119,7 +119,7 @@
     <section class="progress-panel">
       <div class="progress-head"><strong>پیشرفت کلی پروژه</strong><span id="progressLabel">۰٪</span></div>
       <div class="track"><div class="bar" id="progressBar"></div></div>
-      <div class="saved" id="saveStatus" aria-live="polite">ذخیره خودکار در همین مرورگر فعال است.</div>
+      <div class="saved" id="saveStatus" aria-live="polite">وضعیت به‌صورت خودکار در همین مرورگر ذخیره می‌شود؛ تغییرات تیک‌های جدید در نقشه راه (منبع رسمی) اولویت دارد؛ خروجی پشتیبانه JSON برای انتقال موجود است.</div>
     </section>
 
     <div class="note"><strong>قاعده وضعیت:</strong> فاز اول از نظر پیاده‌سازی، تست محلی و CI انجام شده است؛ اما چون PR شماره ۱ هنوز Draft و ادغام‌نشده است و تطبیق نهایی وضعیت شاخه‌ها باقی مانده، خود فاز هنوز «بسته‌شده» محسوب نمی‌شود. موارد تأییدشده تیک خورده‌اند؛ کارهای ناتمام باز مانده‌اند.</div>
@@ -389,39 +389,119 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = 'agent-roadmap-progress-v1';
+      const STORAGE_KEY = 'agent-roadmap-progress-v2';
+      const LEGACY_STORAGE_KEY = 'agent-roadmap-progress-v1';
       const boxes = [...document.querySelectorAll('input[data-task]')];
-      const defaults = Object.fromEntries(boxes.map(box => [box.dataset.task, box.checked]));
+      const sourceDefaults = Object.fromEntries(boxes.map(box => [box.dataset.task, box.defaultChecked]));
       const saveStatus = document.getElementById('saveStatus');
       const toFa = value => new Intl.NumberFormat('fa-IR').format(value);
 
+      function isPlainObject(value) {
+        return value !== null && typeof value === 'object' && !Array.isArray(value);
+      }
+
+      function hasOwn(object, key) {
+        return Object.prototype.hasOwnProperty.call(object, key);
+      }
+
+      function isValidV2Payload(payload) {
+        return isPlainObject(payload) && payload.version === 2 && isPlainObject(payload.checks) && isPlainObject(payload.sourceChecks);
+      }
+
+      // Reconcile browser state with the committed HTML source.
+      // A task whose source checkbox changed since the saved baseline follows the committed HTML state.
+      // A task whose source is unchanged keeps the user's local saved state.
+      // A task that is new uses its current HTML default. Removed task ids are ignored.
+      function reconcile(saved) {
+        const effective = {};
+        const ids = new Set(Object.keys(sourceDefaults));
+        if (isPlainObject(saved) && isPlainObject(saved.sourceChecks)) {
+          for (const id of Object.keys(saved.sourceChecks)) ids.add(id);
+        }
+        for (const id of ids) {
+          if (!hasOwn(sourceDefaults, id)) continue;
+          const sourceState = sourceDefaults[id];
+          if (!isValidV2Payload(saved) || !hasOwn(saved.sourceChecks, id) || saved.sourceChecks[id] !== sourceState) {
+            effective[id] = Boolean(sourceState);
+          } else {
+            const savedState = hasOwn(saved.checks, id) ? saved.checks[id] : undefined;
+            effective[id] = typeof savedState === 'boolean' ? savedState : Boolean(sourceState);
+          }
+        }
+        return effective;
+      }
+
+      function applyChecks(effective) {
+        boxes.forEach(box => {
+          const id = box.dataset.task;
+          if (hasOwn(effective, id)) box.checked = effective[id];
+        });
+      }
+
       function loadSaved() {
+        let storageAvailable = true;
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const parsed = JSON.parse(raw);
-          if (!parsed || parsed.version !== 1 || !parsed.checks) return;
-          boxes.forEach(box => {
-            if (Object.prototype.hasOwnProperty.call(parsed.checks, box.dataset.task)) {
-              box.checked = Boolean(parsed.checks[box.dataset.task]);
-            }
-          });
-          saveStatus.textContent = parsed.updatedAt
-            ? `آخرین وضعیت ذخیره‌شده: ${new Date(parsed.updatedAt).toLocaleString('fa-IR')}`
-            : 'وضعیت ذخیره‌شده از مرورگر بازیابی شد.';
+          localStorage.getItem(STORAGE_KEY);
         } catch (error) {
-          saveStatus.textContent = 'خواندن ذخیره قبلی ممکن نشد؛ تغییرات فعلی در حافظه همین صفحه نگهداری می‌شوند.';
+          storageAvailable = false;
+        }
+        if (!storageAvailable) {
+          saveStatus.textContent = 'ذخیره‌نگهداری در این مرورگر در دسترس نیست؛ وضعیت فعلی از اصل تیک‌های نقشه راه بازیابی شد.';
+          return;
+        }
+        let hasV1 = false;
+        try {
+          if (localStorage.getItem(LEGACY_STORAGE_KEY)) hasV1 = true;
+        } catch (error) {
+          hasV1 = true;
+        }
+        let saved = null;
+        let raw = null;
+        let hasRaw = false;
+        try {
+          raw = localStorage.getItem(STORAGE_KEY);
+        } catch (error) {
+          raw = null;
+        }
+        if (raw) {
+          hasRaw = true;
+          try {
+            const parsed = JSON.parse(raw);
+            if (isValidV2Payload(parsed)) {
+              saved = parsed;
+            }
+          } catch (error) {
+            // invalid JSON is treated like legacy data
+          }
+        }
+        const legacyFound = !saved && (hasV1 || hasRaw);
+        if (legacyFound) {
+          try {
+            localStorage.removeItem(LEGACY_STORAGE_KEY);
+          } catch (error) {
+            // ignore
+          }
+        }
+        const effective = reconcile(saved);
+        applyChecks(effective);
+        if (legacyFound) {
+          persist();
+          saveStatus.textContent = 'وضعیت قدیمی مرورگر با نقشه راه جدید همگام شد؛ وضعیت فعلی از تیک‌های کامنت در نقشه راه بازیابی شد.';
+        } else if (saved) {
+          saveStatus.textContent = saved.updatedAt
+            ? `آخرین وضعیت ذخیره‌شده: ${new Date(saved.updatedAt).toLocaleString('fa-IR')}`
+            : 'وضعیت ذخیره‌شده از مرورگر بازیابی شد.';
         }
       }
 
       function persist() {
         const checks = Object.fromEntries(boxes.map(box => [box.dataset.task, box.checked]));
-        const payload = { version: 1, project: 'Agent', updatedAt: new Date().toISOString(), checks };
+        const payload = { version: 2, project: 'Agent', updatedAt: new Date().toISOString(), checks, sourceChecks: sourceDefaults };
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
           saveStatus.textContent = `ذخیره شد · ${new Date(payload.updatedAt).toLocaleTimeString('fa-IR')}`;
         } catch (error) {
-          saveStatus.textContent = 'ذخیره خودکار در این مرورگر در دسترس نیست؛ از «خروجی پشتیبان پیشرفت» استفاده کن.';
+          saveStatus.textContent = 'ذخیره خودکار در این مرورگر در دسترس نیست؛ از «خروجی پشتیبانه پیشرفت» استفاده کن.';
         }
         updateStats();
       }
@@ -463,34 +543,38 @@
       boxes.forEach(box => box.addEventListener('change', persist));
       document.getElementById('exportBtn').addEventListener('click', () => {
         const checks = Object.fromEntries(boxes.map(box => [box.dataset.task, box.checked]));
-        const payload = { version: 1, project: 'Agent', exportedAt: new Date().toISOString(), checks };
+        const payload = { version: 2, project: 'Agent', exportedAt: new Date().toISOString(), checks, sourceChecks: sourceDefaults };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
         anchor.href = url; anchor.download = `Agent_Roadmap_Progress_${new Date().toISOString().slice(0,10)}.json`;
         document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
-        saveStatus.textContent = 'فایل پشتیبان پیشرفت دانلود شد.';
+        saveStatus.textContent = 'فایل پشتیبانه پیشرفت (نسخه ۲) دانلود شد.';
       });
       document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
       document.getElementById('importFile').addEventListener('change', async event => {
         const file = event.target.files && event.target.files[0];
         if (!file) return;
+        let parsed = null;
         try {
-          const parsed = JSON.parse(await file.text());
-          if (!parsed || parsed.version !== 1 || !parsed.checks || typeof parsed.checks !== 'object') throw new Error('Invalid backup');
-          boxes.forEach(box => {
-            if (Object.prototype.hasOwnProperty.call(parsed.checks, box.dataset.task)) box.checked = Boolean(parsed.checks[box.dataset.task]);
-          });
-          persist();
-          saveStatus.textContent = 'پیشرفت از فایل پشتیبان بازیابی شد.';
+          parsed = JSON.parse(await file.text());
         } catch (error) {
-          alert('فایل پشتیبان معتبر نیست یا قابل خواندن نیست.');
+          parsed = null;
         }
+        if (!isValidV2Payload(parsed)) {
+          saveStatus.textContent = 'فایل پشتیبانه نامعتبر است؛ فقط نسخه ۲ با sourceChecks پشتیبان می‌شود.';
+          event.target.value = '';
+          return;
+        }
+        const effective = reconcile(parsed);
+        applyChecks(effective);
+        persist();
+        saveStatus.textContent = 'پیشرفت از فایل پشتیبانه بازیابی شد.';
         event.target.value = '';
       });
       document.getElementById('resetBtn').addEventListener('click', () => {
         if (!confirm('همه تیک‌ها به وضعیت اولیه این نسخه از نقشه راه برگردند؟')) return;
-        boxes.forEach(box => box.checked = Boolean(defaults[box.dataset.task]));
+        boxes.forEach(box => { box.checked = Boolean(sourceDefaults[box.dataset.task]); });
         persist();
         saveStatus.textContent = 'تیک‌ها به وضعیت اولیه نقشه راه بازگشتند.';
       });
