@@ -12,8 +12,8 @@ requests.
 
 ### Current reporting channel
 
-GitHub private vulnerability reporting is **not enabled** on this repository at this time.
-The maintainers plan to enable it. Until then:
+GitHub private vulnerability reporting is **not enabled** on this repository. Until it is
+enabled:
 
 1. Open a public GitHub issue with the title `Security contact request`.
 2. Do not include any vulnerability details, reproduction steps, logs, or affected version
@@ -21,11 +21,8 @@ The maintainers plan to enable it. Until then:
 3. In the issue, ask the maintainers to provide a private channel for a security report.
 4. Send the full report through the private channel the maintainers give you.
 
-If private vulnerability reporting has been enabled by the time you read this, you can instead:
-
-1. Open the repository on GitHub.
-2. Go to the **Security** tab.
-3. Select **Report a vulnerability** and send the details there.
+If the repository's **Security** tab offers **Report a vulnerability**, you can use it instead
+and send the details there.
 
 Please include in your private report:
 
