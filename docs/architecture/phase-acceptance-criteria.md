@@ -9,14 +9,13 @@ The sole source of scope is the approved HTML roadmap stored at
 [`docs/roadmap/Agent_Roadmap.html`](../roadmap/Agent_Roadmap.html).
 
 - Roadmap title: نقشه راه توسعه Agent, version 1.0.
-- SHA-256 verified on 2026-12-20 after the approved `p1-security-setting` checkbox
-  synchronization, the roadmap browser persistence correction (storage version 2
-  with `sourceChecks`), and the v2 project identity validation:
-  `9a825bd060ea0f53361a2cdff3df1154088e6dee0037d4eef5988ddfb9146fdb`.
+- SHA-256 verified on 2026-12-21 after the approved `p1-merge` checkbox synchronization and
+  the correction of the static status note:
+  `a7d448b0e682e6b1e040545757f0f127c836781cada64ae78a644e73ebe2d2c6`.
 - Structure: 15 phases (Phase 0 to Phase 14) and 131 tracked tasks.
-- Checkbox states at verification: 27 checked (Phase 0: 12 of 12; Phase 1: 15 of 16;
-  Phases 2-14: 0 checked). Phase 0 is completed and closed; Phase 1 is the current active
-  phase and remains open; only `p1-merge` is unchecked.
+- Checkbox states at verification: 28 checked (Phase 0: 12 of 12; Phase 1: 16 of 16;
+  Phases 2-14: 0 checked). Phase 0 and Phase 1 are completed and closed; Phase 2 has not
+  started.
 
 The roadmap scope is unmodified: phases, tasks, labels, identifiers, descriptions, and
 ordering are immutable. The roadmap browser persistence was corrected (storage version 2
@@ -193,9 +192,10 @@ roadmap tasks are checked.
 - **Roadmap identifier:** Phase 1 (`data-phase="1"`).
 - **Roadmap task count:** 16, from `p1-public-repo` to `p1-merge`.
 - **Roadmap output:** installable, testable, extensible base.
-- **Current roadmap state:** 15 of 16 tasks checked; `p1-pr-head` verified and checked;
-  `p1-security-setting` implemented, independently reviewed and approved, and checked.
-  `p1-merge` is open (owner action); Phase 1 is not closed.
+- **Current roadmap state:** 16 of 16 tasks checked; `p1-pr-head` verified and checked;
+  `p1-security-setting` implemented, independently reviewed and approved, and checked;
+  `p1-merge` completed on 2026-12-21 (PR #1 merged into `main` as merge commit
+  `666cf597fa31955a73ec1b3f0dcfea491fc2b274`) and checked. Phase 1 is closed.
 
 ### 1. Intended outcome
 
@@ -219,7 +219,9 @@ documents.
 - GitHub private vulnerability reporting (`p1-security-setting`): enabled on 2026-12-20,
   verified as enabled, independently reviewed and approved, and checked in the repository
   roadmap.
-- Final review and merge of PR #1 into `main` (`p1-merge`): owner action; not started.
+- Final review and merge of PR #1 into `main` (`p1-merge`): completed on 2026-12-21 with the
+  user's approval; PR #1 merged into `main` as merge commit
+  `666cf597fa31955a73ec1b3f0dcfea491fc2b274`; checked in the repository roadmap.
 
 ### 3. Measurable acceptance criteria
 
@@ -273,7 +275,9 @@ explicitly approved by the user, and merged only by the user's decision through 
 GitHub flow. Merging PR #1 closes Phase 1 only; it does not approve Phase 2. Current status:
 `p1-pr-head` verified and checked; `p1-security-setting` implemented (Private Vulnerability
 Reporting enabled on 2026-12-20), independently reviewed and approved, and checked;
-`p1-merge` not started. Phase 1 is not closed.
+`p1-merge` completed on 2026-12-21 (PR #1 merged into `main` as merge commit
+`666cf597fa31955a73ec1b3f0dcfea491fc2b274`; CI on `main` green) and checked. Phase 1 is
+closed.
 
 ---
 

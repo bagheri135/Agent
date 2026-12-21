@@ -46,9 +46,11 @@ only explicitly approved checkbox states are synchronized there.
 - Python package name: `agent`, version `0.1.0`
 - License file: `LICENSE` (Apache-2.0)
 - Approved roadmap: `docs/roadmap/Agent_Roadmap.html` (version 1.0, 15 phases, 131 tasks;
-  SHA-256 `da2f6ac3a08c4941d801d25ec043acf185303b2c9e30b6eb1ea19e4255682148` after checking
-  `p1-merge`; earlier hash before that tick was
-  `9a825bd060ea0f53361a2cdff3df1154088e6dee0037d4eef5988ddfb9146fdb`)
+  SHA-256 `a7d448b0e682e6b1e040545757f0f127c836781cada64ae78a644e73ebe2d2c6` after checking
+  `p1-merge` and correcting the static status note; earlier hashes were
+  `da2f6ac3a08c4941d801d25ec043acf185303b2c9e30b6eb1ea19e4255682148` (after checking
+  `p1-merge`) and `9a825bd060ea0f53361a2cdff3df1154088e6dee0037d4eef5988ddfb9146fdb` (before
+  that tick)
 - Roadmap browser persistence correction: the roadmap HTML persistence now uses storage
   version 2 with `sourceChecks`; legacy version 1 browser state is ignored and re-saved in
   version 2. The version 2 payload validation requires the project identity
@@ -327,8 +329,11 @@ Merge and closure record (2026-12-21): with the user's approval, PR #1 was taken
 Draft and merged into `main` with a merge commit (`gh pr ready 1`, then `gh pr merge 1
 --merge`). Merge commit: `666cf597fa31955a73ec1b3f0dcfea491fc2b274`. CI on `main` after the
 merge: run 50754550488 (success). After that, only the approved roadmap task `p1-merge`
-was checked in `docs/roadmap/Agent_Roadmap.html`; the roadmap SHA-256 is now
-`da2f6ac3a08c4941d801d25ec043acf185303b2c9e30b6eb1ea19e4255682148` (28 tasks checked,
+was checked in `docs/roadmap/Agent_Roadmap.html`. A later documentation sync
+(2026-12-21) corrected the static status note in the roadmap so it no longer says that
+PR #1 is Draft and unmerged; no task id, title, order, count, or checkbox was changed.
+The roadmap SHA-256 is now
+`a7d448b0e682e6b1e040545757f0f127c836781cada64ae78a644e73ebe2d2c6` (28 tasks checked,
 Phase 0 12/12, Phase 1 16/16). The commit that updates this file contains only this
 documentation sync and the `p1-merge` checkbox; a file cannot contain its own commit SHA,
 so that SHA and its CI run are recorded in the final report.
