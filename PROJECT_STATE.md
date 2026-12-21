@@ -6,7 +6,8 @@ future implementation milestone must update this file before it can be accepted 
 - Last updated: 2026-12-21
 - Updated during: Phase 2 Mission 2.1 (`p2-agent`) approval and closure. The technical lead
   approved the reviewed head `eefa4bc392e336221911ef94a7d2409eaae30ffb`; the approved roadmap
-  task `p2-agent` was checked; PR #2 was merged into `main` with a merge commit.
+  task `p2-agent` was checked; PR #2 was merged into `main` as merge commit
+  `632eb52fe93d8c39718d3bb4916172ccb1ea150b` on 2026-12-21 with CI green on `main`.
 - Status source: direct inspection of the local repository, remote GitHub state, GitHub API,
   and GitHub Actions runs on 2026-12-21.
 - Baseline before closure: `main` at `27d36d91186b6a548d6749fd0c6bd3422713912a`
@@ -408,9 +409,15 @@ roadmap SHA-256 changed from `99a3dbdf47b5713fb45a4fec4583583afb789b20121018f632
 to `c1784817053654401f51baae8d4df1f87912eaf85b81fbbab864edef805c5266` (131 tasks, 29 checked,
 Phase 0 12/12, Phase 1 16/16, Phase 2 1/9). This closure update was committed to
 `feature/p2-agent-mission-2.1` and pushed to PR #2. PR #2 was merged into `main` with a merge
-commit after CI succeeded on the closure head. The closure head SHA, merge commit SHA, and
-CI runs on the closure head and on `main` are recorded in the closure report and in the
-follow-up record on `main`.
+commit after CI succeeded on the closure head.
+
+Merge record (2026-12-21): closure head `2b004e59ab9987d4517936a2840caff56fa9ecd3`; CI on
+the PR head: run 50772686150 (success). PR #2 was merged into `main` with merge commit
+`632eb52fe93d8c39718d3bb4916172ccb1ea150b` at 2026-12-21T09:44:07Z using `gh pr merge 2
+--merge --match-head-commit 2b004e59ab9987d4517936a2840caff56fa9ecd3`. CI on `main` at the
+merge commit: run 50772867522 (success). The branch `feature/p2-agent-mission-2.1` was not
+deleted. This follow-up record on `main` changes only `PROJECT_STATE.md`; its own commit SHA
+and CI run are recorded in the closure report.
 
 ## 16. Git Branch and Commit Information
 
@@ -420,9 +427,13 @@ branch `feature/p2-agent-mission-2.1` was created from that baseline. Mission co
 `ac2290c3bb4e7ed673d4baad0369a912512e286e` (Agent definition and state record),
 `72c57e65555c274c0a9afd9d0dbb5cdf8f710230` (record PR #2),
 `eefa4bc392e336221911ef94a7d2409eaae30ffb` (remediation of the 13 review findings; the
-reviewed and approved head), and the closure commit that checks `p2-agent` and updates this
-file. PR #2 was merged into `main` with a merge commit. The closure head SHA, merge commit
-SHA, and CI run IDs are recorded in the closure report and in the follow-up record on `main`.
+reviewed and approved head), and the closure commit
+`2b004e59ab9987d4517936a2840caff56fa9ecd3` that checks `p2-agent` and updates this file. PR
+#2 was merged into `main` as merge commit `632eb52fe93d8c39718d3bb4916172ccb1ea150b` (parents
+`27d36d91186b6a548d6749fd0c6bd3422713912a` and `2b004e59ab9987d4517936a2840caff56fa9ecd3`).
+CI on the closure head: run 50772686150 (success). CI on `main` after the merge: run
+50772867522 (success). The current head of `main` is this follow-up record; its SHA is
+recorded in the closure report.
 
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
@@ -488,8 +499,12 @@ that commit is pushed.
     technical lead and by Sourcery). Head commit at creation:
     `ac2290c3bb4e7ed673d4baad0369a912512e286e`.
   - The closure update (`p2-agent` checkbox and state record) was pushed to the same branch
-    and PR before the merge. The closure head SHA, merge commit SHA, and CI runs are recorded
-    in the closure report and in the follow-up record on `main`.
+    and PR as commit `2b004e59ab9987d4517936a2840caff56fa9ecd3` (CI run 50772686150, success).
+  - Merged into `main` with merge commit `632eb52fe93d8c39718d3bb4916172ccb1ea150b` at
+    2026-12-21T09:44:07Z. CI on `main` at the merge commit: run 50772867522 (success).
+  - Final PR #2 scope against `main`: `PROJECT_STATE.md`,
+    `docs/architecture/domain-model.md`, and `docs/roadmap/Agent_Roadmap.html` (only the
+    `p2-agent` checkbox attribute changed in the roadmap).
 
 ## 18. Architecture Decision Records
 
