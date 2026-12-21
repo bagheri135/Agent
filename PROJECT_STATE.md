@@ -4,15 +4,16 @@ This file is the single authoritative record of the actual state of the Agent pr
 future implementation milestone must update this file before it can be accepted for review.
 
 - Last updated: 2026-12-21
-- Updated during: Phase 2 Mission `p2-events` post-merge reconciliation on `main`
-  (documentation only; only `PROJECT_STATE.md` changed). PR #6 was squash-merged into
-  `main` as merge commit `38e1e3f8cca51cae672866aae698f7ce9078f1ae` (single parent
-  `14a6f502cb8c83ffabd167dbd7e583fbce8075b4`) at 2026-12-21T22:14:32Z. The mission is
-  approved and closed; the roadmap shows 131 tasks, 33 checked, 98 remaining, Phase 0
-  12/12, Phase 1 16/16, Phase 2 5/9; SHA-256
-  `6462e5bb108d2b3ff7fda063d2b0db56b3ef043d3a0bdf79fdb2411b5c2df2b2`. CI run
-  50912037773 on the merge commit succeeded. The next mission is not issued yet. No
-  implementation, schema, broker, queue, transport, API, or test change exists.
+- Updated during: Phase 2 Mission `p2-plugin-contract` — «تعریف مفاهیم Plugin، Extension
+  Point و Permission» (documentation only; branch `feature/p2-plugin-contract`, baseline
+  `main` at `c424a4377c2b5883f30f1957f76cf96b92e35d94`). The Plugin, Extension Point, and
+  Permission concepts are defined in `docs/architecture/domain-model.md` and aligned in
+  `docs/architecture/security-model.md`; review is pending and PR is Draft. No executable
+  implementation, permission catalog or syntax, manifest schema, runtime, broker, queue,
+  transport, API, or test change exists. The roadmap is unchanged: 131 tasks, 33 checked,
+  98 remaining, Phase 0 12/12, Phase 1 16/16, Phase 2 5/9; SHA-256
+  `6462e5bb108d2b3ff7fda063d2b0db56b3ef043d3a0bdf79fdb2411b5c2df2b2`. The `p2-plugin-contract`
+  checkbox is not ticked and the mission is not merged.
 - Status source: `git fetch` and direct inspection of the local repository, remote GitHub
   state, GitHub API, and GitHub Actions runs on 2026-12-21.
 - Historical verified `main` HEAD (at the previous consistency update):
@@ -69,9 +70,10 @@ only explicitly approved checkbox states are synchronized there.
   this file; its SHA and CI run are recorded in the final report. PR #5 is merged into
   `main` as merge commit `7adc57670a180b0be305f86cda8302fa0731bf72` (CI run 50899238006,
   success). PR #6 (`p2-events`) is merged into `main` as squash merge commit
-  `38e1e3f8cca51cae672866aae698f7ce9078f1ae` (CI run 50912037773, success). No active
-  feature mission branch exists; `feature/p2-events-contract` is a historical merged branch
-  (not deleted).
+  `38e1e3f8cca51cae672866aae698f7ce9078f1ae` (CI run 50912037773, success). Active mission
+  branch: `feature/p2-plugin-contract` (Phase 2 Mission `p2-plugin-contract`, Draft PR,
+  documentation only; baseline `main` at `c424a4377c2b5883f30f1957f76cf96b92e35d94`).
+  `feature/p2-events-contract` is a historical merged branch (not deleted).
 - Historical verified `main` HEAD (at the previous consistency update):
   `95e25588963ed5070c18feb2877ca053969311df` (the post-merge reconciliation commit
   for PR #4; CI run 50791034371, success).
@@ -402,8 +404,19 @@ verification requirements of each phase.
   error record contract; retry, cancellation, and fencing rules; and deferred boundaries.
   It also adds `timeout_seconds` to the Agent `task_defaults` and Task contracts and
   aligns the Worker lease-expiry wording.
-- Detailed contracts for Schedule, Plugin, events and the shared state machine
-  remain assigned to the later Phase 2 tasks. They have not started.
+- Phase 2 Mission `p2-plugin-contract` (in progress; documentation only; roadmap checkbox
+  not ticked): the conceptual Plugin, Extension Point, and Permission contract is defined in
+  `docs/architecture/domain-model.md` and aligned in `docs/architecture/security-model.md`.
+  It defines the Plugin boundary and its separation from Agent, Worker, internal core
+  components, and security principals; Extension Points as core-owned versioned seams and
+  the boundary between supported extensibility and internal implementation; and Permission
+  in relation to Plugin identity, capabilities, requested declarations, explicit grants,
+  effective permission, allowed operations, and denied behavior. It separates definition,
+  grant, and enforcement and preserves least privilege, no implicit Plugin permission,
+  core-side enforcement, and Worker/Event/Message boundaries. The full manifest, grant
+  schema, permission catalog, runtime, and enforcement remain deferred to Phases 6 and 11.
+- Detailed contracts for Schedule and the shared state machine remain assigned to the later
+  Phase 2 tasks (`p2-lifecycle`). They have not started.
 - The Worker contract in `docs/architecture/domain-model.md` was expanded: Worker identity
   and ownership (independent of host/process identity), capacity and concurrency (advertised
   at registration, consumed at the Execution lease grant, released at the Execution final
@@ -453,7 +466,9 @@ verification requirements of each phase.
 
 ## 12. Plugin System Status
 
-- Status: planned; no code exists (Phase 6 and Phase 11 in the roadmap).
+- Status: planned; no code exists (Phase 6 and Phase 11 in the roadmap). Conceptual
+  Plugin, Extension Point, and Permission contract is being reviewed under
+  `p2-plugin-contract`; it is documentation only.
 - Policy: plugin-first extensibility with versioned, stable extension contracts (ADRs 0004,
   0005).
 - Isolation policy: arbitrary third-party plugin execution must stay disabled until
@@ -788,6 +803,14 @@ post-merge reconciliation commit changes only `PROJECT_STATE.md`; its SHA and CI
 recorded in the reconciliation final report because this file cannot contain the SHA of
 its own commit.
 
+Phase 2 Mission `p2-plugin-contract` branch record (2026-12-21): branch
+`feature/p2-plugin-contract`, created from `main` at
+`c424a4377c2b5883f30f1957f76cf96b92e35d94` (CI run 50913425137, success). Mission scope is
+documentation only: `docs/architecture/domain-model.md`,
+`docs/architecture/security-model.md`, and `PROJECT_STATE.md`. The contract commit SHA and
+Draft PR number are recorded in the mission final report because this file cannot contain
+the SHA of its own commit. No roadmap file is changed and no task is ticked.
+
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
 
@@ -1023,8 +1046,9 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   require the Agent to be currently `enabled`; retry policy immutable from creation; a Task
   may have zero or more Execution attempts. These choices are approved with the contract;
   they have no executable implementation or tests yet.
-- Dependencies after `p2-task`: the permission-grant structure inside agent configuration is
-  completed by `p2-plugin-contract`; the Task timeout default and Execution result, error,
+- Dependencies after `p2-task`: the permission concepts, attribution, and no-self-grant
+  rules inside agent configuration are defined by `p2-plugin-contract`; the full grant
+  schema, validation, and enforcement are deferred to Phase 6 and Phase 11; the Task timeout default and Execution result, error,
   and timing domain definitions are assigned to `p2-execution`; the Task type catalog and
   executable input/output schema validation implementation are assigned to `p5-runtime`;
   Task input, output, result, and run-time storage to `p5-results`; the error catalog and
