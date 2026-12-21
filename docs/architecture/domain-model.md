@@ -1037,8 +1037,8 @@ All timestamps and durations are UTC.
 | `created_at` | When the attempt record was created by Task `queued -> running`. |
 | `leased_at` | When the first Worker lease was granted. |
 | `started_at` | When the Worker started running the attempt. |
-| `last_heartbeat_at` | When the last accepted heartbeat or lease renewal was recorded. |
-| `lease_expires_at` | Current lease expiry; renewed by accepted heartbeats. |
+| `last_heartbeat_at` | When the last accepted Worker heartbeat renewed this lease was recorded. |
+| `lease_expires_at` | Current lease expiry; set at lease grant to `leased_at + lease_duration` and renewed by accepted Worker heartbeats to heartbeat time plus `lease_duration`. |
 | `timeout_at` | Fixed deadline `started_at + timeout_seconds` of this attempt. |
 | `finished_at` | When the final state was committed. |
 | Queue waiting | Time the Task waited in `queued` before this attempt started. It belongs to the Task, not to the attempt, and is never reported as execution duration. |
@@ -1076,10 +1076,12 @@ Timeout behavior:
   and is a reliability control, not a security boundary. A Python thread or a separate
   process is not a secure sandbox (ADR 0007 and `security-model.md`).
 - Timeout and lease expiry are different triggers. A timeout can occur while the lease and
-  heartbeats are healthy but the attempt runs too long. Lease expiry occurs when a Worker
-  stops renewing its lease or heartbeats; the Worker is then marked lost under the Worker
-  contract. Both are system-detected final `failed` outcomes with their own error kind, and
-  neither can mark an attempt successful.
+  Worker heartbeats are healthy but the attempt runs too long. Lease expiry occurs when an
+  Execution lease is not renewed before its `lease_expires_at` (the Worker stopped renewing
+  that Execution's lease or stopped sending Worker heartbeats). A single Execution lease
+  expiry does not mark the Worker `lost`; the Worker becomes `lost` only when its Worker
+  heartbeat stops under the Worker contract. Both are system-detected final `failed`
+  outcomes with their own error kind, and neither can mark an attempt successful.
 
 ### Result contract
 
@@ -1237,63 +1239,288 @@ Rules:
 
 A runtime process or execution component that performs assigned executions.
 
-### Worker lifecycle
+This section is the normative contract for the Worker entity (roadmap task `p2-worker`). It
+refines the Phase 0 boundary in ADR 0003 and aligns with the approved Agent (`p2-agent`),
+Task (`p2-task`), and Execution (`p2-execution`) contracts. It defines concepts only: no
+table, ORM class, API endpoint, or Worker implementation exists because of this section.
 
-```text
-  started -> registering -> ready -> draining -> stopped
-                                 \-> lost (heartbeat timeout) -> stopped
-```
+### Worker identity, ownership, and metadata
 
-- **Started**: the process is up.
-- **Registering/Ready**: registers identity, capabilities, and concurrency limit.
-- **Draining**: stops acquiring new work and finishes active attempts.
-- **Lost**: heartbeats stopped and the lease timed out (a Worker heartbeat condition,
-  distinct from the Execution `timeout_seconds` limit).
-- **Stopped**: process ended.
+Every Worker has a `worker_id`.
+
+Rules for `worker_id`:
+
+- The `worker_id` is a system-generated RFC 9562 UUID (UUIDv4 default), canonical lowercase
+  form. It is compared as an exact value, not by name or by position.
+- The `worker_id` is immutable, globally unique, and never reused, including after the
+  Worker is lost or stopped.
+- The `worker_id` is never derived from the host name, process id, process path, or any
+  other host/process property.
+- The `worker_id` is a reference key, not a credential. Possession of `worker_id` grants no
+  permission.
+
+Worker identity is independent of host and process identity:
+
+- `host` and process identity (for example the OS process id) are descriptive metadata.
+  They do not identify a Worker and are never used for identity comparison, lease
+  ownership, or authorization.
+
+Ownership rules:
+
+- A Worker owns its leases, its concurrency slots, and its health state.
+- A Worker does not own Task definitions, Task input, Task output, Agent identity, or Agent
+  permissions.
+
+On unexpected termination, the Worker gets a new identity on restart. Old identities are
+never reused. Old in-flight attempts are not adopted silently (see
+"Recovery after unexpected termination").
+
+### Worker capacity and concurrency
+
+- Each Worker declares a maximum number of concurrent Executions: a positive integer from
+  `1` to `1000`. The value is set at registration.
+- Capacity is advertised at registration: a Worker declares its limit when it registers.
+- A capacity slot is consumed when an Execution is leased to the Worker (the Execution
+  `created -> leased` transition) and is released only when that Execution reaches a final
+  state.
+- A Worker never runs more attempts than its limit: a lease is granted only if a free slot
+  exists. If no slot is free, the Worker does not lease new work; queued attempts stay
+  unleased.
+- Capacity is per Worker, not per Agent: different Agents can share one Worker, and one
+  Agent can have executions run by different Workers over time.
+- Resource limits (CPU, memory) belong to the worker process, not to the agent definition.
+
+### Worker lifecycle and states
+
+The Worker has exactly these states: `starting`, `registering`, `ready`, `draining`, `lost`,
+`stopped`.
+
+State meanings:
+
+- `starting`: the process is up; registration has not completed.
+- `registering`: registration is in progress (identity, capacity, `heartbeat_interval`, and
+  `lease_duration` are being recorded and validated).
+- `ready`: registration is complete; the Worker is healthy and may acquire work.
+- `draining`: a stop was requested; the Worker stops acquiring new work and finishes active
+  attempts.
+- `lost`: Worker liveness was lost (no accepted Worker heartbeat before
+  `worker_liveness_deadline`); the Worker cannot acquire work or renew leases.
+- `stopped`: the process ended. Terminal state.
+
+State transitions:
+
+| From | To | Trigger | Preconditions | Final? |
+| --- | --- | --- | --- | --- |
+| `starting` | `registering` | The process is up and registration begins | The process is up | No |
+| `registering` | `ready` | Registration is accepted | `worker_id` is generated and unique; capacity is declared; `heartbeat_interval` and `lease_duration` are configured and satisfy `lease_duration >= 2 * heartbeat_interval` | No |
+| `ready` | `draining` | A stop is requested for this Worker | The Worker is `ready` | No |
+| `ready` | `lost` | The system detects that `worker_liveness_deadline` passed for a `ready` Worker | No Worker heartbeat was accepted before `worker_liveness_deadline` | No |
+| `draining` | `lost` | The system detects that `worker_liveness_deadline` passed for a `draining` Worker | No Worker heartbeat was accepted before `worker_liveness_deadline` | No |
+| `draining` | `stopped` | The process ends after draining | All capacity slots are released and active attempts reached final states or were ended by cancellation, timeout, or lease expiry | Yes |
+| `lost` | `stopped` | The process ends | The Worker was `lost` and all its capacity slots are released (all its Executions reached final states) | Yes |
+
+Every other transition is forbidden and explicitly rejected. This includes:
+
+- Any transition to or from `stopped` (terminal).
+- Any transition to the same state.
+- Any transition to `starting`, or to `registering` from another state.
+- `lost` to `ready` (or to `draining`): a lost Worker does not recover without a restart.
+  A restarted process is a new Worker with a new `worker_id`.
 
 ### Task acquisition
 
 - A worker acquires an Execution by leasing a queued attempt atomically.
 - A lease grants temporary ownership for a fixed duration and is renewable.
 - A queued attempt is leased to at most one worker at a time.
+- A Worker may lease an Execution only when the Worker is `ready`, a free capacity slot
+  exists, and no cancellation is accepted for the Task.
 
-### Concurrency limits
+### Worker health, heartbeats, and lease renewals
 
-- Each worker declares a maximum number of concurrent Executions.
-- A worker never runs more attempts than its limit, even if more are available.
-- Resource limits (CPU, memory) belong to the worker process, not to the agent definition.
+This contract separates two concepts that have different owners and different effects:
 
-### Heartbeats and leases
+- **Worker liveness (health)**: whether the Worker process is alive and reporting. It is
+  tracked per Worker by the Worker heartbeat and its deadline `worker_liveness_deadline`.
+- **Execution lease**: temporary ownership of one Execution by one Worker. It is tracked
+  per Execution by `lease_expires_at`.
 
-- A running worker sends periodic heartbeats.
-- Each lease has an expiry time. The worker renews the lease before it expires.
-- Heartbeat and lease intervals are configuration values, not hard-coded constants.
+Both deadlines use the same duration parameter, `lease_duration`, but they are tracked
+independently per Worker and per Execution. A single Execution lease expiry never changes
+Worker health (see "Health states and failure detection").
 
-### Failure detection
+Configuration parameters (declared at registration; configuration values, not hard-coded
+constants):
 
-- A lease that is not renewed before expiry is expired by the system. Under `## Execution`,
-  the attempt then moves to the final state `failed` with error kind `lease_expired`; the
-  error catalog in `p5-retry` classifies retryability, and the Task contract lists an
-  expired lease as a transient case.
-- A worker that misses heartbeats is marked lost and stops receiving new work.
+- `heartbeat_interval`: positive integer seconds between Worker heartbeats.
+- `lease_duration`: positive integer seconds of tolerance before a missing Worker
+  heartbeat or an unrenewed Execution lease is expired.
+- Constraint: `lease_duration >= 2 * heartbeat_interval`. This tolerates at least one
+  missed or delayed heartbeat without expiring a lease or declaring a Worker `lost`. A
+  registration that violates the constraint is rejected atomically.
+- The numeric range and platform default of each parameter belong to `p5-workers`. This
+  contract fixes their names, the constraint, and the timing rules below.
+
+Worker heartbeat and lease renewal rules:
+
+- A Worker in `ready` or `draining` sends one Worker heartbeat every
+  `heartbeat_interval`. A Worker in `starting`, `registering`, `lost`, or `stopped` has no
+  accepted heartbeat.
+- An accepted Worker heartbeat requires the sender to be the registered `worker_id` and the
+  Worker to be in `ready` or `draining`. A heartbeat from a `lost` or `stopped` Worker is
+  rejected.
+- An accepted Worker heartbeat sets the Worker `last_worker_heartbeat_at` to the
+  heartbeat time and `worker_liveness_deadline` to the heartbeat time plus
+  `lease_duration`.
+- In the same atomic operation, an accepted Worker heartbeat renews every lease held by
+  that Worker whose Execution is non-final and still owned by that `worker_id`. For each
+  such Execution it sets `last_heartbeat_at` to the heartbeat time and `lease_expires_at`
+  to the heartbeat time plus `lease_duration`.
+- A lease whose Execution is already final, or is no longer owned by this Worker (after
+  expiry), is skipped by the heartbeat and is not renewed. Skipping it does not reject the
+  Worker heartbeat and does not change Worker health.
+- The Worker heartbeat is the only lease renewal mechanism. There is no separate lease
+  renewal message and no separate lease renewal interval.
+- A lease that is not renewed before `lease_expires_at` is expired by the system. Under
+  `## Execution`, the attempt then moves to the final state `failed` with error kind
+  `lease_expired`; the error catalog in `p5-retry` classifies retryability, and the Task
+  contract lists an expired lease as a transient case.
+
+### Health states and failure detection
+
+Decision: Worker `lost` detection is **independent of Execution lease expiry** for any
+single Execution. Worker liveness comes only from the Worker heartbeat; an Execution lease
+comes from lease renewal for that Execution.
+
+Reason: one Worker can hold many concurrent Execution leases. Worker health is a property
+of the Worker process, while lease expiry is a property of one attempt. If one expired
+lease marked the whole Worker `lost`, one slow or stuck attempt would stop the Worker from
+acquiring new work, would deny renewal to unrelated healthy attempts, and would let a
+single Execution failure cascade into every other Execution on that Worker. Keeping the
+two independent prevents that cascade and keeps ownership of each Execution unambiguous.
+
+Rules:
+
+- The system marks a Worker `lost` when `worker_liveness_deadline` passes without an
+  accepted Worker heartbeat.
+- If one Execution lease expires (for example `lease_expires_at` passes and the Execution
+  becomes final `failed` with `lease_expired`) while the Worker still sends accepted
+  Worker heartbeats, the Worker stays `ready` (or `draining`). The expired Execution is
+  final, its capacity slot is released, and the Worker is fenced from that Execution.
+  The Worker's other leases are unaffected and remain owned by it. The Worker may acquire
+  new work when a free capacity slot exists.
+- No overcommit or ownership change results from this case: the expired Execution is
+  final and is never re-leased or adopted; every other lease stays owned by its own
+  `worker_id` and holds its own capacity slot until its Execution reaches a final state.
+- When a Worker becomes `lost`, it does not acquire new work and does not reserve new
+  capacity slots. It cannot renew any lease and cannot apply any worker-driven transition
+  (heartbeat, execution start, completion report).
+- A lost Worker keeps its existing leases until each Execution reaches a final state. Its
+  leases cannot be renewed and it cannot apply any worker-driven transition, because no
+  Worker heartbeat from a `lost` Worker is accepted. Lost detection uses
+  `worker_liveness_deadline`, which is independent of each lease's `lease_expires_at`: a
+  lease granted after the last accepted Worker heartbeat can still be valid after the
+  Worker becomes `lost`. That lease is not ended by the Worker state itself. Each
+  Execution must reach a valid final state before its own `lease_expires_at`; otherwise it
+  is fenced and becomes final `failed` with error kind `lease_expired` at
+  `lease_expires_at` per the Execution contract. Each capacity slot stays held until its
+  Execution reaches that final state.
+- A lost Worker does not cancel in-flight attempts before their lease expiry. Those
+  attempts end as `failed` with error kind `lease_expired`.
+- A Worker in `lost` does not recover without a restart. A restarted process gets a new
+  `worker_id` and never adopts the old leases.
+
+### Coordination with the Execution contract
+
+- Acquisition maps to the Execution transition `created -> leased`: a Worker may grant a
+  lease only under the capacity and task-acquisition rules. The lease grant is one atomic
+  operation that sets `worker_id`, `leased_at`, `lease_expires_at =
+  leased_at + lease_duration`, and `last_heartbeat_at = leased_at`, and moves the Execution
+  to `leased`.
+- Lease ownership: only the Worker whose `worker_id` is set on the Execution may apply
+  worker-driven transitions for that Execution (lease renewal, execution start,
+  completion report). Any other Worker, a stale Worker after lease expiry, or a Worker
+  after the attempt reached a final state is rejected (fencing).
+- Execution start: the `leased -> running` transition requires the lease to be current and
+  held by this `worker_id`. The Worker may start only while the lease is current (before
+  `lease_expires_at`). Starting sets `started_at` and `timeout_at = started_at +
+  timeout_seconds` (the Task `timeout_seconds`).
+- Timeout: `timeout_at` is fixed at start and is independent of the lease. A Worker cannot
+  commit a final outcome for an attempt after `timeout_at` or after `lease_expires_at`. A
+  late Worker result or failure report is rejected; the system records `timeout` or
+  `lease_expired` instead.
+- Cancellation: a Task cancellation ends the attempt under the Execution contract. A
+  draining Worker finishes active attempts or ends them by cancellation, timeout, or
+  lease expiry.
+- Completion: the lease-holding Worker reports success or failure; the result is validated
+  against the Task output schema; on the final state the capacity slot is released, and a
+  ready Worker may immediately acquire new work.
+
+### Invariants
+
+1. A Worker has exactly one `worker_id`, assigned at registration. It is immutable.
+2. Worker identity is independent of host and process identity.
+3. A Worker owns its leases, capacity slots, and health state only.
+4. A capacity slot is held from the lease grant of an Execution until that Execution reaches
+   a final state.
+5. A Worker never runs more attempts than its capacity limit. A lease is granted only with
+   a free slot.
+6. A lease is held by at most one Worker. An Execution has at most one `worker_id`, set
+   once at the first lease, and it never changes.
+7. Only the current lease holder may renew a lease, start an attempt, or report an outcome
+   for an Execution.
+8. Lease renewal occurs only through an accepted Worker heartbeat issued by that Worker,
+   and requires the Execution to be non-final and the renewer to be the current lease
+   holder.
+9. A Worker never grants permissions. Permissions are checked against the owning Agent and
+   the execution request.
+10. Worker health and Execution lease expiry are independent: a single Execution lease
+    expiry never marks the Worker `lost` while the Worker heartbeat is still accepted, and
+    renewing other leases never revives an expired Execution lease.
+11. A `lost` Worker has no renewable leases and no accepted heartbeat. A lease held by a
+    lost Worker is not renewed; if its Execution is not already final, it is fenced and
+    ends at `lease_expires_at` as final `failed` (`lease_expired`). Each capacity slot is
+    released only at that final state.
 
 ### Recovery after unexpected termination
 
-- On worker restart, the worker gets a new worker identity. Old in-flight attempts are not
-  adopted silently.
+- On worker restart, the process gets a new Worker identity (`worker_id`). Old in-flight
+  attempts are not adopted silently: the old Worker is `lost`, its leases cannot be
+  renewed, and each lease not final before its `lease_expires_at` is fenced and expires at
+  `lease_expires_at` as final `failed` with `lease_expired`.
 - Attempts whose leases expired remain final `failed` attempts in history. If the Task
-  retry policy allows another attempt, it creates a new Execution with a new attempt number;
-  the expired Execution is never reused or offered again.
-- If an attempt could have produced side effects, the task type must be idempotent or use an
-  idempotency key. The platform does not assume exactly-once side effects.
+  retry policy allows another attempt, it creates a new Execution with a new attempt
+  number; the expired Execution is never reused or offered again.
+- If an attempt could have produced side effects, the task type must be idempotent or use
+  an idempotency key. The platform does not assume exactly-once side effects.
 
 ### Worker identity vs. agent identity
 
-- Worker identity: the runtime process, its host, its concurrency, and its health.
-- Agent identity: the actor that owns the task and its permissions.
+- Worker identity is the `worker_id` of the runtime process. Host and process identity are
+  descriptive metadata and never identify a Worker.
+- Agent identity is the actor that owns the task and its permissions.
 - Permissions are checked against the Agent and the execution request, never against the
   Worker.
 - A compromised or misconfigured Worker cannot widen an Agent's permissions.
+
+### Security implications
+
+- A Worker is not a security principal. Worker identity, host, and process metadata grant no
+  permission.
+- A compromised or misconfigured Worker cannot widen an Agent's permissions.
+- Worker capacity and resource limits never widen Agent permissions.
+
+### Boundaries deferred from this contract
+
+- Phase 3: persistence, atomic transitions, lease ownership checks, and fencing enforcement.
+- Phase 4: dispatch ordering and the source of lease assignments (`p4-dispatch`).
+- Phase 5: Worker implementation, lease and heartbeat mechanism (`p5-workers`); timeout
+  enforcement, cancellation signaling, grace period configuration, and forced termination
+  (`p5-timeout`); crash recovery (`p5-crash`).
+- Phase 6: permission and approval enforcement, secret access, audit records, and the
+  redaction layer.
+- Phase 8: monitoring and diagnostic presentation.
+- Phase 13: backup, restore, retention implementation.
+- API phase: endpoint shapes, status codes, error payload format.
 
 ## Plugin
 
