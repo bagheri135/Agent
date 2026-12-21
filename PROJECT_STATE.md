@@ -4,11 +4,10 @@ This file is the single authoritative record of the actual state of the Agent pr
 future implementation milestone must update this file before it can be accepted for review.
 
 - Last updated: 2026-12-21
-- Updated during: final post-merge consistency fix of `PROJECT_STATE.md` after Phase 2
-  Mission `p2-execution` (documentation only). The technical lead verified the closure-prep
-  commit and merged PR #4 into `main` as squash merge commit
-  `d948bd9f3d0a761139bace2e388cd4b716e6449b` at 2026-12-21T11:24:38Z; CI run 50790000210
-  on that commit succeeded; the roadmap checkbox `p2-execution` is checked on `main`.
+- Updated during: Phase 2 Mission `p2-worker` (documentation only; in progress). The
+  technical lead issued the mission; the Worker contract is being defined in
+  `docs/architecture/domain-model.md` and this file. The mission is not approved or merged
+  yet.
 - Status source: `git fetch` and direct inspection of the local repository, remote GitHub
   state, GitHub API, and GitHub Actions runs on 2026-12-21.
 - Historical verified `main` HEAD (at the previous consistency update):
@@ -62,8 +61,9 @@ only explicitly approved checkbox states are synchronized there.
 - URL: https://github.com/bagheri135/Agent
 - Default branch: `main`
 - Current integration branch: `main`; the current `main` HEAD is the commit that updates
-  this file; its SHA and CI run are recorded in the final report. No active feature
-  mission branch exists.
+  this file; its SHA and CI run are recorded in the final report. An active feature
+  mission branch exists: `feature/p2-worker-contract` (Phase 2 Mission `p2-worker`, in
+  progress).
 - Historical verified `main` HEAD (at the previous consistency update):
   `95e25588963ed5070c18feb2877ca053969311df` (the post-merge reconciliation commit
   for PR #4; CI run 50791034371, success).
@@ -146,7 +146,12 @@ only explicitly approved checkbox states are synchronized there.
     squash merge commit `d948bd9f3d0a761139bace2e388cd4b716e6449b` at
     2026-12-21T11:24:38Z; CI run 50790000210 on that commit succeeded. Its roadmap checkbox
     `p2-execution` is checked on `main`.
-  - No other Phase 2 task started; 3 of 9 Phase 2 tasks are checked on `main`
+  - `p2-worker` — «تعریف Worker، ظرفیت، سلامت و چرخه عمر»: **in progress**
+    (documentation-only mission); branch `feature/p2-worker-contract`; scope
+    `docs/architecture/domain-model.md` and `PROJECT_STATE.md`; baseline `main` at
+    `0f7ae1d46367a4bdaf291e91714c7b36b7ea9c8a` (CI run 50817173954, success); not checked in
+    the roadmap.
+  - Other Phase 2 tasks not started; 3 of 9 Phase 2 tasks are checked on `main`
     (`p2-agent`, `p2-task`, `p2-execution`).
 
 ## 5. Current Approved Phase
@@ -161,6 +166,10 @@ only explicitly approved checkbox states are synchronized there.
   `d948bd9f3d0a761139bace2e388cd4b716e6449b` (parent
   `05a4765e6949dee5318f5d340320ea2ee93f65e7`) at 2026-12-21T11:24:38Z. CI run 50790000210
   on the merge commit succeeded.
+- Mission `p2-worker` is **in progress**: the Worker contract (identity, ownership,
+  capacity, health, lifecycle, and Execution coordination) is being defined in
+  `docs/architecture/domain-model.md`; branch `feature/p2-worker-contract`; scope
+  `docs/architecture/domain-model.md` and `PROJECT_STATE.md`; not approved or merged.
 - Closed phases: **Phase 0 — تثبیت محصول و معماری** (closed by the independent architectural
   reviewer on 2026-12-20), **Phase 1 — Foundation — زیرساخت اولیه** (closed on 2026-12-21
   after PR #1 was merged into `main` as `666cf597...`), and Mission 2.1 (`p2-agent`,
@@ -335,8 +344,17 @@ verification requirements of each phase.
   error record contract; retry, cancellation, and fencing rules; and deferred boundaries.
   It also adds `timeout_seconds` to the Agent `task_defaults` and Task contracts and
   aligns the Worker lease-expiry wording.
-- Detailed contracts for Schedule, Worker, Plugin, events and the shared state machine
+- Detailed contracts for Schedule, Plugin, events and the shared state machine
   remain assigned to the later Phase 2 tasks. They have not started.
+- The Worker contract in `docs/architecture/domain-model.md` was expanded: Worker identity
+  and ownership (independent of host/process identity), capacity and concurrency (advertised
+  at registration, consumed at the Execution lease grant, released at the Execution final
+  state, no overcommit), lifecycle states (`starting`, `registering`, `ready`, `draining`,
+  `lost`, `stopped`) with transition table and forbidden transitions, task acquisition,
+  heartbeat and lease renewal, health and lost handling, coordination with the Execution
+  contract (lease ownership, execution start, timeout independence, cancellation,
+  completion, stale/fenced update rejection), invariants, recovery, and deferred boundaries.
+  Worker identity never grants permissions.
 - No database models, tables, migrations, or domain code exist.
 - Concrete persistence design is deferred to Phase 3.
 
@@ -881,7 +899,8 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 - Phase 2 is active (in progress; 3 of 9 tasks checked on `main`). Missions `p2-agent`,
   `p2-task`, and `p2-execution` are approved, closed, and merged (PR #3 merge commit
   `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; PR #4 squash merge commit
-  `d948bd9f3d0a761139bace2e388cd4b716e6449b`); Phase 2 itself is not closed.
+  `d948bd9f3d0a761139bace2e388cd4b716e6449b`); Phase 2 itself is not closed. Mission
+  `p2-worker` is in progress (branch `feature/p2-worker-contract`; not approved or merged).
 - Last closed mission: `p2-execution` — «تعریف Execution، نتیجه، لاگ، خطا و زمان‌بندی
   اجرا». PR #4 is closed and merged; the roadmap checkbox is checked on `main`. No later
   Phase 2 task is authorized until the technical lead issues the next mission and this
