@@ -4,17 +4,19 @@ This file is the single authoritative record of the actual state of the Agent pr
 future implementation milestone must update this file before it can be accepted for review.
 
 - Last updated: 2026-12-21
-- Updated during: closure preparation for Phase 2 Mission `p2-execution` (Execution
-  contract, documentation only). The technical lead independently reviewed and approved
-  the contract at PR #4 head `24ddb98379aedb3208b699f4b612c852973c8840`. Status: closure
-  preparation on the existing branch; PR #4 is still open, Draft, and unmerged; the roadmap
-  checkbox `p2-execution` is checked on the branch and awaits independent verification
-  before merge.
+- Updated during: post-merge state reconciliation for Phase 2 Mission `p2-execution`
+  (documentation only). The technical lead verified the closure-prep commit and merged
+  PR #4 into `main` as squash merge commit
+  `d948bd9f3d0a761139bace2e388cd4b716e6449b` at 2026-12-21T11:24:38Z; CI run 50790000210
+  on that commit succeeded; the roadmap checkbox `p2-execution` is checked on `main`.
 - Status source: direct inspection of the local repository, remote GitHub state, GitHub API,
   and GitHub Actions runs on 2026-12-21.
-- Current `main` baseline: `05a4765e6949dee5318f5d340320ea2ee93f65e7` (CI run 50783335829,
-  success). PR #4 is not merged, so `main` has not changed. Earlier
-  verified states: `main` at `742bfc5eec8dd39ed60d9b2211ae961adf158e1f` (PR #3 merge
+- Current `main` baseline before this reconciliation: PR #4 squash merge commit
+  `d948bd9f3d0a761139bace2e388cd4b716e6449b` (single parent
+  `05a4765e6949dee5318f5d340320ea2ee93f65e7`; CI run 50790000210, success). The
+  reconciliation commit changes only `PROJECT_STATE.md`. Earlier
+  verified states: `main` at `05a4765e6949dee5318f5d340320ea2ee93f65e7` (CI run 50783335829,
+  success); `main` at `742bfc5eec8dd39ed60d9b2211ae961adf158e1f` (PR #3 merge
   commit, CI run 50782386341, success); `main` at
   `59c7acc5b183640b57f64b5ea19d2c83d6791594` (CI run 50774635080,
   success); `main` at `90451c4b1286ba46bfa5b9c99b5453f53ca1628e` (CI run 50773277579,
@@ -64,7 +66,7 @@ only explicitly approved checkbox states are synchronized there.
 - License file: `LICENSE` (Apache-2.0)
 - Approved roadmap: `docs/roadmap/Agent_Roadmap.html` (version 1.0, 15 phases, 131 tasks;
   SHA-256 `e102da4f5dfdda22933c21c89fc4ee08eb5e26406dd3f735aed566be8d3e9354` after checking
-  the approved task `p2-execution` on branch `feature/p2-execution-contract` (131 tasks, 31
+  the approved task `p2-execution`, now on `main` through PR #4 (131 tasks, 31
   checked, Phase 0 12/12, Phase 1 16/16, Phase 2 3/9); before that tick the hash was
   `efa2dba7613a629498edd9cab5bb71693b952ecd8b844a933216be8b9339e525` (131 tasks, 30 checked,
   Phase 2 2/9, after checking the approved task `p2-task`); before that tick the hash
@@ -123,34 +125,36 @@ only explicitly approved checkbox states are synchronized there.
     technical lead as merge commit `742bfc5eec8dd39ed60d9b2211ae961adf158e1f` on
     2026-12-21; CI run 50782386341 on that SHA succeeded. Its roadmap checkbox `p2-task`
     is checked on `main`.
-  - `p2-execution` — «تعریف Execution، نتیجه، لاگ، خطا و زمان‌بندی اجرا»: contract
-    **approved by the technical lead** on 2026-12-21 after independent review of the actual
-    PR #4 diff. It is documentation only (Execution contract in
-    `docs/architecture/domain-model.md`). PR #4 is open, Draft, and **not merged**; the
-    closure-preparation commit checks the roadmap checkbox `p2-execution` on the branch.
-    The mission is not merged or closed until the technical lead merges PR #4.
-  - No other Phase 2 task started; 3 of 9 Phase 2 tasks are checked on branch
-    `feature/p2-execution-contract` (on `main`: 2 of 9, because PR #4 is not merged).
+  - `p2-execution` — «تعریف Execution، نتیجه، لاگ، خطا و زمان‌بندی اجرا»: **approved,
+    closed as a mission, and merged** by the technical lead on 2026-12-21. The contract was
+    approved after independent review of the actual PR #4 diff at PR head
+    `b1a8e9a143558e33e4ab30fe14b5d02f40dab65d`. It is documentation only (Execution
+    contract in `docs/architecture/domain-model.md`). PR #4 was merged into `main` as
+    squash merge commit `d948bd9f3d0a761139bace2e388cd4b716e6449b` at
+    2026-12-21T11:24:38Z; CI run 50790000210 on that commit succeeded. Its roadmap checkbox
+    `p2-execution` is checked on `main`.
+  - No other Phase 2 task started; 3 of 9 Phase 2 tasks are checked on `main`
+    (`p2-agent`, `p2-task`, `p2-execution`).
 
 ## 5. Current Approved Phase
 
-- Active phase: **Phase 2 — Core Architecture & Domain Model** (in progress; 2 of 9 tasks
-  checked on `main`, 3 of 9 on branch `feature/p2-execution-contract`). Missions
-  `p2-agent` and `p2-task` are approved, closed, and merged; Phase 2 itself is not closed.
-  PR #3 (`p2-task`) is merged into `main` as merge commit
-  `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; CI run 50782386341 on the merge commit
-  succeeded.
-- Mission `p2-execution`: the Execution contract is approved by the technical lead. Closure
-  preparation is on branch `feature/p2-execution-contract`. PR #4 is open, Draft, and
-  unmerged at head `24ddb98379aedb3208b699f4b612c852973c8840`.
+- Active phase: **Phase 2 — Core Architecture & Domain Model** (in progress; 3 of 9 tasks
+  checked on `main`). Missions `p2-agent`, `p2-task`, and `p2-execution` are approved,
+  closed, and merged; Phase 2 itself is not closed. PR #3 (`p2-task`) is merged into `main`
+  as merge commit `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; CI run 50782386341 on the
+  merge commit succeeded.
+- Mission `p2-execution`: the Execution contract is approved by the technical lead and
+  merged through PR #4 as squash merge commit
+  `d948bd9f3d0a761139bace2e388cd4b716e6449b` (parent
+  `05a4765e6949dee5318f5d340320ea2ee93f65e7`) at 2026-12-21T11:24:38Z. CI run 50790000210
+  on the merge commit succeeded.
 - Closed phases: **Phase 0 — تثبیت محصول و معماری** (closed by the independent architectural
   reviewer on 2026-12-20), **Phase 1 — Foundation — زیرساخت اولیه** (closed on 2026-12-21
   after PR #1 was merged into `main` as `666cf597...`), and Mission 2.1 (`p2-agent`,
   approved and closed on 2026-12-21; the Phase 2 phase itself stays open).
-- Current authorized mission: `p2-execution` — «تعریف Execution، نتیجه، لاگ، خطا و
-  زمان‌بندی اجرا». The contract is approved; closure preparation is on branch
-  `feature/p2-execution-contract` and awaits independent verification and merge
-  authorization. No later Phase 2 task (`p2-worker` or later) is authorized.
+- Last closed mission: `p2-execution` — «تعریف Execution، نتیجه، لاگ، خطا و زمان‌بندی
+  اجرا»; PR #4 is merged and closed. No later Phase 2 task (`p2-worker` or later) is
+  authorized until the technical lead issues a separate mission.
 
 ## 6. Phase-by-Phase Progress
 
@@ -160,7 +164,7 @@ All 15 phases from the approved roadmap, in roadmap order:
 | --- | --- | --- | --- | --- |
 | Phase 0 | تثبیت محصول و معماری | 12 | Completed and closed | Approved and closed by the independent architectural reviewer on 2026-12-20; roadmap shows 12/12 tasks checked |
 | Phase 1 | Foundation — زیرساخت اولیه | 16 | Completed and closed | `src/agent/`, `tests/`, CI workflow; PR #1 merged into `main` as `666cf597...` on 2026-12-21; roadmap shows 16/16 tasks checked |
-| Phase 2 | Core Architecture & Domain Model | 9 | In progress | `p2-agent` and `p2-task` approved, closed, and merged; `p2-execution` contract approved, checkbox checked on PR #4 branch, PR #4 open Draft unmerged; 3/9 checked on branch (2/9 on `main`) |
+| Phase 2 | Core Architecture & Domain Model | 9 | In progress | `p2-agent`, `p2-task`, and `p2-execution` approved, closed, and merged (PR #4 squash merge `d948bd9...`); 3/9 checked |
 | Phase 3 | Database & Agent Registry | 8 | Not started | Roadmap only: `p3-*` |
 | Phase 4 | Scheduler & Durable Task Queue | 8 | Not started | Roadmap only: `p4-*` |
 | Phase 5 | Agent Runtime & Worker Engine | 8 | Not started | Roadmap only: `p5-*` |
@@ -174,10 +178,9 @@ All 15 phases from the approved roadmap, in roadmap order:
 | Phase 13 | Reliability, Backup & Portability | 7 | Not started | Roadmap only: `p13-*` |
 | Phase 14 | Release & Open-Source Ecosystem | 9 | Not started | Roadmap only: `p14-*` |
 
-Total: 15 phases, 131 roadmap tasks; 31 tasks are checked on branch
-`feature/p2-execution-contract` (Phase 0: 12 of 12; Phase 1: 16 of 16; Phase 2: 3 of 9
-(`p2-agent`, `p2-task`, `p2-execution`); Phases 3-14: 0); on `main` 30 tasks are checked
-(Phase 2: 2 of 9) because PR #4 is not merged. Roadmap checkbox process: the assistant reviews
+Total: 15 phases, 131 roadmap tasks; 31 tasks are checked on `main` (Phase 0: 12 of 12;
+Phase 1: 16 of 16; Phase 2: 3 of 9 (`p2-agent`, `p2-task`, `p2-execution`); Phases 3-14: 0).
+Roadmap checkbox process: the assistant reviews
 the evidence; after explicit approval, Freebuff updates the approved checkbox in the single
 authoritative repository roadmap (`docs/roadmap/Agent_Roadmap.html`), then commits and pushes
 the updated file. The user observes the updated roadmap in the project workspace or
@@ -307,9 +310,9 @@ verification requirements of each phase.
   precedence, immutability); and duplicate-prevention boundaries. It also completes the
   Agent `task_defaults` keys (`priority`, `max_attempts`) and aligns the Execution retry
   wording and Schedule duplicate-prevention cross-reference.
-- Phase 2 Mission `p2-execution` (contract approved by the technical lead on 2026-12-21;
-  closure preparation, documentation only): the Execution contract in
-  `docs/architecture/domain-model.md` was expanded. It now defines Execution identity,
+- Phase 2 Mission `p2-execution` (approved, closed, and merged on 2026-12-21 through PR
+  #4; documentation only): the Execution contract in `docs/architecture/domain-model.md`
+  was expanded. It now defines Execution identity,
   ownership, and invariants; the six-state lifecycle (`created`, `leased`, `running`,
   `succeeded`, `failed`, `cancelled`) with a complete transition table where `expired` is
   no longer a state (lease expiry is an event leading to final `failed` with error kind
@@ -551,25 +554,31 @@ Phase 2 Mission `p2-execution` work record (2026-12-21; contract approved, closu
   No code, test, dependency, workflow, ADR, roadmap, security-model, acceptance-criteria,
   or retention file changed.
 - Technical lead approval: the technical lead independently reviewed the actual PR #4 diff
-  and approved the Execution contract on 2026-12-21. PR #4 remains open, Draft, and
-  unmerged at head `24ddb98379aedb3208b699f4b612c852973c8840`; base `main` at
-  `05a4765e6949dee5318f5d340320ea2ee93f65e7`.
-- Closure preparation (this commit, on the same branch): only the existing roadmap checkbox
-  for `p2-execution` was changed to checked in `docs/roadmap/Agent_Roadmap.html`, and
-  `PROJECT_STATE.md` was synchronized. No other roadmap task, title, item, order, or phase
-  changed.
+  and approved the Execution contract on 2026-12-21 (reviewed contract head
+  `24ddb98379aedb3208b699f4b612c852973c8840`, CI run 50787225979, success).
+- Closure preparation (closure-prep commit
+  `b1a8e9a143558e33e4ab30fe14b5d02f40dab65d`, CI run 50789538102, success): only the
+  existing roadmap checkbox for `p2-execution` was changed to checked in
+  `docs/roadmap/Agent_Roadmap.html`, and `PROJECT_STATE.md` was synchronized. No other
+  roadmap task, title, item, order, or phase changed. The technical lead verified that
+  commit and the tick before merge.
 - Roadmap after the tick: SHA-256
   `e102da4f5dfdda22933c21c89fc4ee08eb5e26406dd3f735aed566be8d3e9354`; 131 tasks, 31 checked;
   Phase 0 12/12, Phase 1 16/16, Phase 2 3/9 (`p2-agent`, `p2-task`, `p2-execution`); Phases
   3-14 have 0 checked. The hash before the tick was
   `efa2dba7613a629498edd9cab5bb71693b952ecd8b844a933216be8b9339e525` (131 tasks, 30 checked,
   Phase 2 2/9).
-- The three checked Phase 2 tasks are `p2-agent`, `p2-task`, and `p2-execution`. The
-  `p2-execution` tick exists only on the PR branch until PR #4 is merged.
+- The three checked Phase 2 tasks are `p2-agent`, `p2-task`, and `p2-execution` on `main`.
+- Merge state: PR #4 is closed and merged. The technical lead squash-merged PR #4 into
+  `main` as single-parent commit `d948bd9f3d0a761139bace2e388cd4b716e6449b` (parent
+  `05a4765e6949dee5318f5d340320ea2ee93f65e7`) at 2026-12-21T11:24:38Z. PR head at merge:
+  `b1a8e9a143558e33e4ab30fe14b5d02f40dab65d`. CI run 50790000210 on the merge commit
+  succeeded. Post-merge reconciliation on `main` changes only `PROJECT_STATE.md`; its SHA
+  and CI run are recorded in the reconciliation final report because this file cannot
+  contain the SHA of its own commit. The branch `feature/p2-execution-contract` still
+  exists and was not deleted.
 - Existing CI checks (Ruff lint, Ruff format check, Pytest, package build) apply unchanged
-  because this mission adds no executable code. The closure-prep commit SHA and its CI run
-  are recorded in the closure-prep final report because this file cannot contain the SHA of
-  its own commit.
+  because this mission adds no executable code.
 
 ## 16. Git Branch and Commit Information
 
@@ -602,9 +611,11 @@ Phase 2 Mission `p2-execution` branch record (2026-12-21): branch
 `feature/p2-execution-contract` created from `main` at
 `05a4765e6949dee5318f5d340320ea2ee93f65e7`. Contract commit
 `24ddb98379aedb3208b699f4b612c852973c8840` (CI run 50787225979, success) and the
-closure-preparation commit are on that branch. PR #4 is open, Draft, and unmerged; `main`
-is unchanged at `05a4765e6949dee5318f5d340320ea2ee93f65e7` until the technical lead
-verifies and merges.
+closure-preparation commit `b1a8e9a143558e33e4ab30fe14b5d02f40dab65d` (CI run 50789538102,
+success) are on that branch. PR #4 was squash-merged into `main` as
+`d948bd9f3d0a761139bace2e388cd4b716e6449b` (single parent
+`05a4765e6949dee5318f5d340320ea2ee93f65e7`) at 2026-12-21T11:24:38Z. The branch still
+exists and was not deleted.
 
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
@@ -693,15 +704,19 @@ that commit is pushed.
 - PR #4: https://github.com/bagheri135/Agent/pull/4
   - Phase 2 Mission `p2-execution`, branch `feature/p2-execution-contract`, base `main` at
     `05a4765e6949dee5318f5d340320ea2ee93f65e7`.
-  - Verified with `gh pr view 4` on 2026-12-21: **OPEN**, **Draft** (`isDraft: true`), and
-    **not merged** (`mergedAt: null`). Head at the time of the contract review:
-    `24ddb98379aedb3208b699f4b612c852973c8840`; CI run 50787225979 on that head succeeded.
+  - Verified with `gh pr view 4` on 2026-12-21: **MERGED** (`state: MERGED`,
+    `mergedAt: 2026-12-21T11:24:38Z`, `isDraft: false`), closed and no longer Draft.
+    PR head at merge: `b1a8e9a143558e33e4ab30fe14b5d02f40dab65d`.
+  - Merge commit: squash merge `d948bd9f3d0a761139bace2e388cd4b716e6449b` (single parent
+    `05a4765e6949dee5318f5d340320ea2ee93f65e7`). CI run 50790000210 on the merge commit
+    succeeded. Earlier PR head CI runs: 50787225979 on contract head `24ddb98...` and
+    50789538102 on closure-prep head `b1a8e9a...`, both success.
   - Contract approved by the technical lead on 2026-12-21 after independent review of the
-    actual PR #4 diff. The technical lead has NOT yet merged PR #4.
-  - Closure-preparation commit is on the same branch; its SHA and CI run are recorded in
-    the closure-prep final report. Scope of PR #4: `docs/architecture/domain-model.md`,
-    `PROJECT_STATE.md`, and the `p2-execution` checkbox in
-    `docs/roadmap/Agent_Roadmap.html` (only the checkbox attribute changed).
+    actual PR #4 diff. The technical lead verified the closure-prep commit and tick and
+    then merged PR #4.
+  - Scope of PR #4: `docs/architecture/domain-model.md`, `PROJECT_STATE.md`, and the
+    `p2-execution` checkbox in `docs/roadmap/Agent_Roadmap.html` (only the checkbox
+    attribute changed). The `p2-execution` checkbox is checked on `main` after the merge.
   - Residual limitations: no executable tests cover the domain contract; no official
     Sourcery review was submitted (only a Sourcery bot issue comment with a reviewer guide
     and no inline comments); implementation remains deferred to later roadmap tasks.
@@ -768,10 +783,10 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   خروجی، اولویت و سیاست تکرار» — is approved and closed as a mission; its roadmap checkbox
   `p2-task` is checked on `main`, and PR #3 is merged into `main` as commit
   `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`. Mission `p2-execution` — «تعریف
-  Execution، نتیجه، لاگ، خطا و زمان‌بندی اجرا» — is approved by the technical lead and in
-  closure preparation on PR #4 (open, Draft, unmerged). Phase 2 is in progress at 2 of 9
-  tasks checked on `main` and 3 of 9 on the PR branch; Phase 2 itself is not closed. No
-  later Phase 2 task is authorized.
+  Execution، نتیجه، لاگ، خطا و زمان‌بندی اجرا» — is approved, closed, and merged through
+  PR #4 (squash merge `d948bd9f3d0a761139bace2e388cd4b716e6449b`). Phase 2 is in progress
+  at 3 of 9 tasks checked on `main` (`p2-agent`, `p2-task`, `p2-execution`); Phase 2 itself
+  is not closed. No later Phase 2 task is authorized.
 - Lifecycle semantics approved with `p2-agent` (recorded in the domain model after the
   independent review remediation): Disable blocks new work only; Stop does the same and requests
   cooperative cancellation of running or waiting attempts, without promising an instant
@@ -810,10 +825,10 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; the `p2-task` contract and its checked roadmap
   checkbox are on `main` after the merge.
 - Mission `p2-execution`: the technical lead approved the Execution contract after
-  independent review. PR #4 is open, Draft, and unmerged at head
-  `24ddb98379aedb3208b699f4b612c852973c8840`. Closure preparation checks the
-  `p2-execution` checkbox on the PR branch; the mission is not merged or closed until the
-  technical lead merges PR #4. No later Phase 2 task is authorized.
+  independent review and merged PR #4 as squash merge commit
+  `d948bd9f3d0a761139bace2e388cd4b716e6449b` at 2026-12-21T11:24:38Z. The
+  `p2-execution` checkbox is checked on `main`; the mission is closed. No later Phase 2
+  task is authorized until the technical lead issues the next mission.
 - Approved Execution contract decisions: `expired` is not a state (lease expiry leads
   to final `failed` with `lease_expired`); `timeout_seconds` range `1` to `86400`, platform
   default `300`, Agent key `task_defaults.timeout_seconds`, Task value snapshotted at
@@ -840,15 +855,14 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 
 ## 21. Approved Next Step
 
-- Phase 2 is active (in progress; 2 of 9 tasks checked on `main`, 3 of 9 on branch
-  `feature/p2-execution-contract`). Missions `p2-agent` and `p2-task` are approved, closed,
-  and merged (PR #3 merge commit `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`); Phase 2
-  itself is not closed.
-- Current mission: `p2-execution` — «تعریف Execution، نتیجه، لاگ، خطا و زمان‌بندی اجرا».
-  The contract is approved; closure preparation is complete on the PR branch. Next step:
-  independent verification of the tick and changes, then merge decision by the technical
-  lead. PR #4 is still open, Draft, and unmerged. No later Phase 2 task is authorized until
-  a separate mission is issued.
+- Phase 2 is active (in progress; 3 of 9 tasks checked on `main`). Missions `p2-agent`,
+  `p2-task`, and `p2-execution` are approved, closed, and merged (PR #3 merge commit
+  `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; PR #4 squash merge commit
+  `d948bd9f3d0a761139bace2e388cd4b716e6449b`); Phase 2 itself is not closed.
+- Last closed mission: `p2-execution` — «تعریف Execution، نتیجه، لاگ، خطا و زمان‌بندی
+  اجرا». PR #4 is closed and merged; the roadmap checkbox is checked on `main`. No later
+  Phase 2 task is authorized until the technical lead issues the next mission and this
+  reconciliation is independently verified.
 
 ## 22. Recovery and Portability Status
 
