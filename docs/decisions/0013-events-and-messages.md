@@ -25,7 +25,10 @@ The contract requires idempotent consumers per `event_id` or `message_id`, permi
 delivery, guarantees no global ordering, and does not promise exactly-once delivery. Domain
 Event recording is atomic with its persisted state transition when persistence exists. The
 contract selects no broker, transport, queue, database schema, delivery guarantee level, or
-event type catalog.
+event type catalog. Validation of `causation_id` references and retention of referenced
+Messages depend on the future transport and storage design; a referenced Message is not
+required to be stored or retrievable by this contract. Message has no `metadata` field;
+the Event metadata rules and limits apply only to Event metadata.
 
 ## Alternatives considered
 

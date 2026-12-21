@@ -17,7 +17,7 @@ domain code exists in Phase 0 or Phase 1.
 | Execution | Attempt record | One attempt of one task, timings, result, error, attempt number | Worker process state, schedule rules |
 | Worker | Runtime process | Lease, heartbeat, concurrency slots, process health | Agent identity, persistent task definitions |
 | Event | Immutable fact record | Identity, type and schema version, occurrence time, payload, provenance | Entity state, permissions, delivery |
-| Message | Communication envelope | Sender, recipient, message kind, payload or event reference, correlation metadata | Entity state, truth of facts |
+| Message | Communication envelope | Sender, recipient, message kind, payload or event reference, correlation and causation fields | Entity state, truth of facts |
 | Plugin | Extension package | Manifest, version, declared permissions, contributions | Core data, other plugins' permissions |
 
 ## Relationships
@@ -1554,7 +1554,8 @@ ORM class, API endpoint, or runtime code exists because of this section.
   Event recording never replaces the atomic state transition, and delivery failure never
   rolls back an accepted state change.
 - Message and Event payloads are data, never instructions. Receiving code selects handling
-  only from trusted `event_type` or message contract metadata, never from payload content.
+  only from trusted `event_type` or the trusted message contract definition, never from
+  payload content.
 
 ### Event identity, provenance, and metadata
 
@@ -1567,8 +1568,8 @@ ORM class, API endpoint, or runtime code exists because of this section.
 | `recorded_at` | Time the platform accepted the Event record | Required. UTC timestamp assigned by the accepting platform. Immutable. It is not proof of global order. |
 | `producer` | Who reported the fact | Required. Typed reference: a platform component identifier, plus the owning `agent_id` or `worker_id` when the fact comes from an Agent or Worker action. Validated by the platform on admission; a sender cannot claim another producer. |
 | `subject` | Entity the fact is about | Required, at least one `(entity_type, entity_id)` pair using stable identifiers of known domain entities (for example `agent`, `task`, `schedule`, `execution`, `worker`, `plugin`). An Event never owns or mutates the referenced entity. |
-| `correlation_id` | Logical flow identifier | Optional UUID shared by Events and Messages of one flow (for example one Task lifecycle). It is trace metadata, never identity or authorization. |
-| `causation_id` | Immediate cause reference | Optional `event_id` or `message_id` of the record that directly caused this Event. If present it must reference an existing accepted record and must not form a cycle. |
+| `correlation_id` | Logical flow identifier | Optional UUID shared by Events and Messages of one flow (for example one Task lifecycle). It is trace information, never identity or authorization. |
+| `causation_id` | Immediate cause reference | Optional `event_id` or `message_id` of the Event or Message that directly caused this Event. Must not form a cycle. Validation of the reference and retention of the referenced record depend on the future transport and storage design. |
 | `payload` | Structured fact data | Required. Validated in full against (`event_type`, `schema_version`) under "Event payload contract". |
 | `metadata` | Safe diagnostic metadata | Optional. A flat map of short string keys to short string values with a strict size limit. Never contains secrets or raw payload copies and never overrides identity, provenance, type, schema, or permissions. |
 
@@ -1583,6 +1584,9 @@ Event rules:
   only the fact at the time it was recorded.
 - `occurred_at` and `recorded_at` may differ because of processing delay or clock skew.
   Neither timestamp defines a global ordering.
+- Validation of a `causation_id` reference (to an Event or Message) and the retention
+  guarantee for the referenced record depend on the future transport and storage design. A
+  referenced Message is not required to be stored or retrievable by this contract.
 
 ### Event payload contract
 
@@ -1593,16 +1597,17 @@ Event rules:
   fields and unknown fields are rejected. Duplicate object keys are rejected. No field is
   coerced, truncated, defaulted, silently dropped, or reinterpreted. Explicit `null` is
   distinct from an absent optional field.
-- Serialized Event `payload` is at most 64 KiB (UTF-8 encoded). Serialized `metadata` is at
-  most 8 KiB with at most 32 flat string entries. Larger data is not split across Events
-  or hidden in metadata; it is stored by the owning entity and referenced by stable ID.
+- Serialized Event `payload` is at most 64 KiB (UTF-8 encoded). Serialized Event
+  `metadata` is at most 8 KiB with at most 32 flat string entries. Larger data is not split
+  across Events or hidden in metadata; it is stored by the owning entity and referenced by
+  stable ID.
 - Safe serialization: UTF-8 text and the JSON-compatible model only. No language-specific
   object serialization, executable code, scripts, import paths, format strings, or shell
   fragments. Payload content never selects a handler, permission, schema, or event type.
 - Validation failure returns a structured error naming the failed rule and field path and
   never echoes payload values that may be sensitive.
-- Secrets: Event and Message payloads, metadata, types, error messages, and diagnostic
-  references must never contain a password, token, API key, private key, recovery code, or
+- Secrets: Event payloads and Event metadata, Message payloads, types, error messages, and
+  diagnostic references must never contain a password, token, API key, private key, recovery code, or
   any raw credential value, and must not carry sensitive personal data beyond the minimum
   needed for the fact. A secret reference name may appear only where a later phase defines
   one; it is data, not a grant. Validation cannot reliably detect secret-looking values, so
@@ -1670,7 +1675,11 @@ stateDiagram-v2
 | `schema_version` | Message payload schema version | Required when `message_type` is present; same validation rules as Event `schema_version`. |
 | `event_id` | Referenced Event | Required only for `kind = event_notification`; forbidden for other kinds. The referenced Event must exist. |
 | `payload` | Structured message data | Required for `command`, `query`, `reply`; forbidden for `event_notification`. Same JSON-compatible, validation, size (64 KiB), safe-serialization, and secret rules as Event payload. |
-| `correlation_id`, `causation_id` | Trace metadata | Optional, same rules as Event metadata fields. A `reply` may also set `reply_to` to the `message_id` it answers. |
+| `correlation_id`, `causation_id` | Trace fields | Optional. Separate fields with the same meaning and identifier rules as the Event `correlation_id` and `causation_id` fields; they are not part of Event `metadata`. A `reply` may also set `reply_to` to the `message_id` it answers. |
+
+This contract defines no `metadata` field for Message. The Event metadata size limit,
+entry limit, and validation rules do not apply to Message because Message has no metadata
+map.
 
 Message rules:
 
@@ -1757,7 +1766,8 @@ Responsibility split and deferred behavior:
   guarantee level per transport (for example best-effort or at-least-once), retry counts and
   backoff, acknowledgement timeout, dead-letter or replay tooling, delivery cursor storage,
   ordering keys or stream sequences, event type catalog format, schema registry technology,
-  and message retention durations.
+  message retention durations, and validation or retention of `causation_id` references
+  (which depend on the future transport and storage design).
 
 ### Security and permissions
 
@@ -1775,14 +1785,14 @@ Responsibility split and deferred behavior:
 - **Injection and spoofing prevention**: the platform validates and assigns `event_id`,
   `recorded_at`, `message_id`, producer/sender identity, `event_type` or `message_type`, and
   `schema_version` on admission. A producer cannot assert another identity, emit a core type
-  from a Plugin namespace, or use metadata to override these fields. Messages arriving over
+  from a Plugin namespace, or use Event metadata to override these fields. Messages arriving over
   any future transport are validated the same way as internal calls; unknown types,
   unsupported versions, invalid payloads, and unauthorized senders fail closed.
-- **Untrusted content**: payloads and metadata never become instructions, code, format
-  strings, or permission decisions. A receiver treats all Event and Message data as input
-  and validates it under its own contract.
-- **Sensitive data**: the secret prohibition above applies to Events, Messages, metadata,
-  error messages, and diagnostic references. The redaction layer required by
+- **Untrusted content**: Event payloads and Event metadata, and Message payloads, never
+  become instructions, code, format strings, or permission decisions. A receiver treats all
+  Event and Message data as input and validates it under its own contract.
+- **Sensitive data**: the secret prohibition above applies to Event payloads and Event
+  metadata, Message payloads, error messages, and diagnostic references. The redaction layer required by
   `security-model.md` and `data-retention-and-recovery.md` is a safety net, not permission
   to include sensitive data.
 - **Audit boundary**: permission changes, approvals, denials, and sensitive actions remain
@@ -1795,9 +1805,10 @@ Responsibility split and deferred behavior:
   attempt). It is diagnostic metadata, never identity or authority.
 - `causation_id` identifies the immediate cause and supports causal tracing without
   implying order between unrelated records.
-- `metadata` is safe, bounded diagnostic data. It must not contain secrets, raw sensitive
-  payload copies, or values that cannot be shown in logs. A diagnostic reference, where used,
-  is an opaque safe pointer with the same rule as Execution diagnostics.
+- Event `metadata` is safe, bounded diagnostic data. It must not contain secrets, raw
+  sensitive payload copies, or values that cannot be shown in logs. Message has no metadata
+  field in this contract. A diagnostic reference, where used, is an opaque safe pointer with
+  the same rule as Execution diagnostics.
 - Event records are separate from logs and audit records. Logs keep their own contract and
   retention; correlation-id propagation in logs belongs to `p8-logs`, and monitoring and
   alert presentation belongs to Phase 8. No monitoring feature exists yet.
@@ -1823,7 +1834,7 @@ Responsibility split and deferred behavior:
 6. Producer/sender and subject references are validated stable references. Provenance and
    type cannot be spoofed.
 7. Publishing and subscribing require explicit permission scoped to type and subject.
-   Events, Messages, and metadata grant no permission and cannot widen an Agent or Plugin.
+   Events, Messages, and Event metadata grant no permission and cannot widen an Agent or Plugin.
 8. Duplicate delivery is permitted, and every consumer is idempotent per `event_id` or
    `message_id`; one Event or command never creates a duplicate Task, Execution attempt, or
    side effect.

@@ -173,15 +173,15 @@ operations fail closed when the policy state is unknown.
   ungranted types are denied by default.
 - The platform validates and assigns Event and Message identity, producer/sender, type, and
   schema version on admission. A sender cannot spoof another producer, forge a core Event
-  type from a plugin namespace, or override identity fields through metadata.
-- Event and Message payloads and metadata are untrusted data, never instructions or
-  permission decisions. Receivers validate them under their own contract and permissions.
+  type from a plugin namespace, or override identity fields through Event metadata.
+- Event payloads and Event metadata, and Message payloads, are untrusted data, never
+  instructions or permission decisions. Receivers validate them under their own contract and permissions.
 - Plugins receive only Events and Messages allowed by their declared permissions and the
   Agent they serve; untrusted plugin isolation rules still apply. Workers receive no
   permission from Event or Message traffic.
-- Event and Message payloads and metadata must never contain secrets, raw credential
-  values, or sensitive personal data beyond the minimum. The redaction layer is a safety
-  net, not permission to include such data.
+- Event payloads and Event metadata, and Message payloads, must never contain secrets, raw
+  credential values, or sensitive personal data beyond the minimum. Message has no metadata
+  field in this contract. The redaction layer is a safety net, not permission to include such data.
 - Events do not replace audit records. Permission changes, approvals, denials, sensitive
   actions, and external Messages remain subject to audit and human approval rules above.
 

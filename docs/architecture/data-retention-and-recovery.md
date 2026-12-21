@@ -70,9 +70,11 @@ Windows and Ubuntu in either direction, for all features that are platform-suppo
 - Event records that report domain state changes are preserved with Execution and Task
   history and are included in backups. Notification Events and other non-authoritative
   Events may follow a configurable retention policy defined by the implementing phase.
-- Event and Message payloads and metadata follow the same no-secret rule as logs, results,
-  and audit details. Messages are retained only where a later phase defines storage and
-  trace retention for them.
+- Event payloads and Event metadata, and Message payloads, follow the same no-secret rule
+  as logs, results, and audit details. Message has no metadata field in this contract.
+  Messages are retained only where a later phase defines storage and trace retention for
+  them. Validation and retention of `causation_id` references depend on the future
+  transport and storage design.
 - Event records are append-only after acceptance. Deleting an Event requires the same
   explicit, user-approved process and valid-backup check as other history deletion, and is
   recorded in audit history. Deleting Event records never deletes owning entity history.
@@ -80,7 +82,8 @@ Windows and Ubuntu in either direction, for all features that are platform-suppo
 ### Preventing sensitive data in logs
 
 - Secrets, tokens, passwords, and raw credential values must never enter logs, error
-  messages, task results, Event or Message payloads and metadata, or audit details.
+  messages, task results, Event payloads and Event metadata, Message payloads, or audit
+  details.
 - Agents and plugins receive secret references; resolution happens at the point of use.
 - A redaction layer filters known secret values and common credential patterns before log
   storage.
