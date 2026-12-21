@@ -7,7 +7,9 @@ future implementation milestone must update this file before it can be accepted 
 - Updated during: Phase 2 Mission `p2-worker` (documentation only; in progress). The
   technical lead issued the mission; the Worker contract is being defined in
   `docs/architecture/domain-model.md` and this file. The mission is not approved or merged
-  yet.
+  yet. A limited architecture clarification on 2026-12-21 separated Worker liveness from
+  Execution lease expiry and defined separate `heartbeat_interval` and `lease_duration`
+  parameters; the mission remains in progress.
 - Status source: `git fetch` and direct inspection of the local repository, remote GitHub
   state, GitHub API, and GitHub Actions runs on 2026-12-21.
 - Historical verified `main` HEAD (at the previous consistency update):
@@ -355,6 +357,15 @@ verification requirements of each phase.
   contract (lease ownership, execution start, timeout independence, cancellation,
   completion, stale/fenced update rejection), invariants, recovery, and deferred boundaries.
   Worker identity never grants permissions.
+  Architecture clarification on 2026-12-21 (for independent review; mission still in
+  progress): Worker `lost` detection is independent of any single Execution lease expiry and
+  is driven only by the Worker heartbeat (`worker_liveness_deadline`); one expired Execution
+  lease becomes final `failed` (`lease_expired`) while a healthy Worker stays `ready` or
+  `draining`, and a `lost` Worker cannot renew leases (its leases expire at
+  `lease_expires_at`). `heartbeat_interval` and `lease_duration` are two distinct parameters
+  with `lease_duration >= 2 * heartbeat_interval`; lease renewal sets `lease_expires_at` to
+  the heartbeat time plus `lease_duration`, and the Worker heartbeat is the only lease
+  renewal mechanism.
 - No database models, tables, migrations, or domain code exist.
 - Concrete persistence design is deferred to Phase 3.
 
@@ -883,6 +894,14 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   deferred to later roadmap tasks (`p5-runtime`, `p5-timeout`, `p5-workers`, `p5-retry`,
   `p5-results`, `p5-crash`, Phase 3 persistence); error catalog and retryability
   classification remain owned by `p5-retry`.
+- Mission `p2-worker` (in progress, not approved or merged; PR #5 still Draft and open): a
+  limited architecture clarification on 2026-12-21 resolves two review ambiguities.
+  Worker liveness is independent of any single Execution lease expiry (a lost Worker is
+  detected only from the Worker heartbeat deadline; one expired Execution lease makes only
+  that Execution final `failed` with `lease_expired`). `heartbeat_interval` and
+  `lease_duration` are separate parameters (`lease_duration >= 2 * heartbeat_interval`),
+  and the accepted Worker heartbeat is the only lease renewal mechanism. These rules remain
+  documentation only and have no executable tests.
 
 ## 20. Deferred Ideas
 
