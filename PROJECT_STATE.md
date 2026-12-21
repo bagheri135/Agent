@@ -3,20 +3,14 @@
 This file is the single authoritative record of the actual state of the Agent project. Every
 future implementation milestone must update this file before it can be accepted for review.
 
-- Last updated: 2026-12-20
-- Updated during: Phase 1 final pre-merge review (roadmap synchronization policy corrected to
-  the single authoritative repository roadmap; technical review completed; Phase 0 closed;
-  Phase 1 active at 15/16 with only `p1-merge` outstanding) plus the roadmap browser
-  persistence correction (storage version 2 with `sourceChecks`; legacy v1 browser state
-  ignored and re-saved as version 2) plus the v2 payload project identity validation
-  (version 2 payloads must have `project === "Agent"`; v2-shaped payloads that fail
-  validation are rejected instead of being treated as legacy data) plus the rebase of
-  `feature/initial-bootstrap` onto latest `main` (README conflict resolved) and the full
-  local validation re-run on the rebased tree
-- Status source: direct inspection of the local repository, remote GitHub state, GitHub API
-  security settings, and GitHub Actions runs on 2026-12-20.
-- Verified baseline: branch head commit `f62c7ddd806d15a04dd03ae651e7adcce0684cc4`,
-  CI run https://github.com/bagheri135/Agent/actions/runs/50686463102 (success).
+- Last updated: 2026-12-21
+- Updated during: Phase 1 merge and closure (the user approved the merge; PR #1 was taken
+  out of Draft and merged into `main` with a merge commit; CI is green on `main` after the
+  merge; the approved roadmap task `p1-merge` was checked; Phase 1 is closed at 16/16)
+- Status source: direct inspection of the local repository, remote GitHub state, GitHub API,
+  and GitHub Actions runs on 2026-12-21.
+- Verified baseline: `main` at merge commit `666cf597fa31955a73ec1b3f0dcfea491fc2b274`,
+  CI run https://github.com/bagheri135/Agent/actions/runs/50754550488 (success).
 
 Status labels used in this file:
 
@@ -47,12 +41,14 @@ only explicitly approved checkbox states are synchronized there.
 
 - URL: https://github.com/bagheri135/Agent
 - Default branch: `main`
-- Working branch: `feature/initial-bootstrap`
+- Working branch: `feature/initial-bootstrap` (merged into `main` by PR #1; branch not deleted)
 - Remote: `origin` -> https://github.com/bagheri135/Agent.git
 - Python package name: `agent`, version `0.1.0`
 - License file: `LICENSE` (Apache-2.0)
 - Approved roadmap: `docs/roadmap/Agent_Roadmap.html` (version 1.0, 15 phases, 131 tasks;
-  SHA-256 `9a825bd060ea0f53361a2cdff3df1154088e6dee0037d4eef5988ddfb9146fdb`)
+  SHA-256 `da2f6ac3a08c4941d801d25ec043acf185303b2c9e30b6eb1ea19e4255682148` after checking
+  `p1-merge`; earlier hash before that tick was
+  `9a825bd060ea0f53361a2cdff3df1154088e6dee0037d4eef5988ddfb9146fdb`)
 - Roadmap browser persistence correction: the roadmap HTML persistence now uses storage
   version 2 with `sourceChecks`; legacy version 1 browser state is ignored and re-saved in
   version 2. The version 2 payload validation requires the project identity
@@ -66,27 +62,29 @@ only explicitly approved checkbox states are synchronized there.
 - Phase 0 (product definition and architecture foundation): **Completed and closed**. The
   independent architectural reviewer formally approved and closed Phase 0 on 2026-12-20; all
   12 of 12 Phase 0 roadmap tasks are checked.
-- Phase 1 (Foundation) is the current active phase. Its roadmap shows 15 of 16 tasks checked.
-  The code is implemented and passes local checks and CI, but Phase 1 is **not formally
-  closed** because `p1-merge` is incomplete and PR #1 is still open, Draft, and unmerged.
+- Phase 1 (Foundation): **Completed and closed** on 2026-12-21. Its roadmap shows 16 of 16
+  tasks checked. The code is implemented and passes local checks and CI. PR #1 was taken
+  out of Draft and merged into `main` as merge commit
+  `666cf597fa31955a73ec1b3f0dcfea491fc2b274`; CI is green on `main` after the merge.
 - Phase 1 task status:
   - `p1-pr-head`: verified (local HEAD, remote branch HEAD, and PR #1 head all equal) and
     checked in the repository roadmap.
   - `p1-security-setting`: implemented, independently reviewed and approved on 2026-12-20,
-    and checked in the repository roadmap in this mission. GitHub Private Vulnerability
-    Reporting is enabled and was verified as enabled.
-  - `p1-merge`: pending. The final pre-merge technical and documentation review is complete
-    and PR #1 is technically ready to merge. PR #1 must not be merged until the reviewer
-    authorizes the separate merge mission. The checkbox is **not marked**.
+    and checked in the repository roadmap. GitHub Private Vulnerability Reporting is
+    enabled and was verified as enabled.
+  - `p1-merge`: completed. With the user's explicit approval, PR #1 was marked ready and
+    merged into `main` on 2026-12-21 by merge commit
+    `666cf597fa31955a73ec1b3f0dcfea491fc2b274` (CI run 50754550488 on `main`: success). The
+    checkbox is checked in the repository roadmap.
 - No application feature from the roadmap exists beyond the Phase 1 foundation.
 - Phase 2 has not started and needs explicit user approval.
 
 ## 5. Current Approved Phase
 
-- Active phase: **Phase 1 — Foundation — زیرساخت اولیه** (implemented; PR #1 open Draft;
-  only `p1-merge` outstanding; not closed).
-- Closed phase: **Phase 0 — تثبیت محصول و معماری** (closed by the independent architectural
-  reviewer on 2026-12-20).
+- Active phase: none. Phase 1 is closed; Phase 2 has not started.
+- Closed phases: **Phase 0 — تثبیت محصول و معماری** (closed by the independent architectural
+  reviewer on 2026-12-20) and **Phase 1 — Foundation — زیرساخت اولیه** (closed on
+  2026-12-21 after PR #1 was merged into `main` as `666cf597...`).
 - Next phase in roadmap order: **Phase 2 — Core Architecture & Domain Model** (not started;
   needs explicit user approval).
 
@@ -97,7 +95,7 @@ All 15 phases from the approved roadmap, in roadmap order:
 | Phase | Title (from roadmap) | Roadmap tasks | Status | Evidence / note |
 | --- | --- | --- | --- | --- |
 | Phase 0 | تثبیت محصول و معماری | 12 | Completed and closed | Approved and closed by the independent architectural reviewer on 2026-12-20; roadmap shows 12/12 tasks checked |
-| Phase 1 | Foundation — زیرساخت اولیه | 16 | Active; implemented; PR #1 open Draft; not closed | `src/agent/`, `tests/`, CI workflow; roadmap shows 15/16 tasks checked; only `p1-merge` remains unchecked |
+| Phase 1 | Foundation — زیرساخت اولیه | 16 | Completed and closed | `src/agent/`, `tests/`, CI workflow; PR #1 merged into `main` as `666cf597...` on 2026-12-21; roadmap shows 16/16 tasks checked |
 | Phase 2 | Core Architecture & Domain Model | 9 | Not started | Roadmap only: `p2-*` |
 | Phase 3 | Database & Agent Registry | 8 | Not started | Roadmap only: `p3-*` |
 | Phase 4 | Scheduler & Durable Task Queue | 8 | Not started | Roadmap only: `p4-*` |
@@ -112,8 +110,8 @@ All 15 phases from the approved roadmap, in roadmap order:
 | Phase 13 | Reliability, Backup & Portability | 7 | Not started | Roadmap only: `p13-*` |
 | Phase 14 | Release & Open-Source Ecosystem | 9 | Not started | Roadmap only: `p14-*` |
 
-Total: 15 phases, 131 roadmap tasks; 27 tasks are checked in the repository roadmap (Phase 0:
-12 of 12; Phase 1: 15 of 16; Phases 2-14: 0). Roadmap checkbox process: the assistant reviews
+Total: 15 phases, 131 roadmap tasks; 28 tasks are checked in the repository roadmap (Phase 0:
+12 of 12; Phase 1: 16 of 16; Phases 2-14: 0). Roadmap checkbox process: the assistant reviews
 the evidence; after explicit approval, Freebuff updates the approved checkbox in the single
 authoritative repository roadmap (`docs/roadmap/Agent_Roadmap.html`), then commits and pushes
 the updated file. The user observes the updated roadmap in the project workspace or
@@ -133,7 +131,8 @@ are in `docs/architecture/phase-acceptance-criteria.md`.
 | 6 | Data retention, portability and recovery policy | `p0-recovery` | Approved; Phase 0 closed | `docs/architecture/data-retention-and-recovery.md` |
 
 The checkbox states in the repository HTML were synchronized by Freebuff only for the
-explicitly approved tasks (the six Phase 0 tasks, `p1-pr-head`, and `p1-security-setting`).
+explicitly approved tasks (the six Phase 0 tasks, `p1-pr-head`, `p1-security-setting`, and
+`p1-merge`).
 The repository roadmap is the single authoritative roadmap; the user observes the updated
 states in the workspace or repository and does not maintain a second local copy.
 
@@ -149,9 +148,9 @@ states in the workspace or repository and does not maintain a second local copy.
 - GitHub Actions CI: lint, format check, tests, package build.
 - Repository documents: `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`,
   `LICENSE`, `.env.example`, `.gitattributes`.
-- Scope reference: `docs/roadmap/Agent_Roadmap.html` (scope and structure unchanged; eight
-  approved checkbox attributes synchronized: six Phase 0, `p1-pr-head`, and
-  `p1-security-setting`).
+- Scope reference: `docs/roadmap/Agent_Roadmap.html` (scope and structure unchanged; nine
+  approved checkbox attributes synchronized: six Phase 0, `p1-pr-head`,
+  `p1-security-setting`, and `p1-merge`).
 - Architecture documents: overview, domain model, security model, phase acceptance criteria
   (all 15 phases), data retention and recovery, ADRs 0001-0012, and this file.
 - GitHub Private Vulnerability Reporting enabled on the repository (GitHub setting, not
@@ -295,12 +294,14 @@ Additional manual verification on 2026-12-20:
 - Storage failure tests: getItem throws, setItem throws, removeItem throws; all pass (storage unavailable path, setItem failure status with box still usable, v2 state stored despite removeItem failure).
 - Verification method: jsdom harness (node + jsdom); no real browser test was performed.
 - Remaining risk: jsdom harness is not a real browser; real-browser behavior of the inline script (events, file import and export) was not exercised in a real browser.
-- New roadmap SHA-256: 9a825bd060ea0f53361a2cdff3df1154088e6dee0037d4eef5988ddfb9146fdb
+- Roadmap SHA-256 at that verification (before checking ): 9a825bd060ea0f53361a2cdff3df1154088e6dee0037d4eef5988ddfb9146fdb
 
-GitHub Actions (verified through `gh run list` on 2026-12-20):
+GitHub Actions (verified through `gh run list` on 2026-12-21):
 
 | Commit | Workflow | Result | Run |
 | --- | --- | --- | --- |
+| `666cf59` | CI (push to `main`, after merge) | success | https://github.com/bagheri135/Agent/actions/runs/50754550488 |
+| `3adb2f4` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50709313556 |
 | `8cfcbb3` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50707823810 |
 | `f62c7dd` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50686463102 |
 | `af1d1f2` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50644761700 |
@@ -316,30 +317,42 @@ GitHub Actions (verified through `gh run list` on 2026-12-20):
 | `ff59a8e` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50589491224 |
 | `ffcf3e2` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50588601611 |
 
-The last fully verified baseline is `8cfcbb3`, the current branch head, which is also the
+The last fully verified baseline is `main` at merge commit `666cf59`, which is also the
 latest completed CI run listed here. The local validation commands were run on the tree of
-`f62c7dd`; the commits after it (`9851abb`, `aeba571`, `8cfcbb3`) change only
-`PROJECT_STATE.md`, so the validated code, tests, CI configuration, and roadmap file are
-unchanged. The commit that updates this file contains only documentation corrections; a
-file cannot contain its own commit SHA, so that SHA and its CI run are recorded in PR #1
-and in the final report, and must be copied into this section at the next milestone update.
+`f62c7dd`; the commits after it (`9851abb`, `aeba571`, `8cfcbb3`, `3adb2f4`) change only
+`PROJECT_STATE.md`, so the validated code, tests, and CI configuration are unchanged. The
+merge of PR #1 added all branch commits to `main`.
+
+Merge and closure record (2026-12-21): with the user's approval, PR #1 was taken out of
+Draft and merged into `main` with a merge commit (`gh pr ready 1`, then `gh pr merge 1
+--merge`). Merge commit: `666cf597fa31955a73ec1b3f0dcfea491fc2b274`. CI on `main` after the
+merge: run 50754550488 (success). After that, only the approved roadmap task `p1-merge`
+was checked in `docs/roadmap/Agent_Roadmap.html`; the roadmap SHA-256 is now
+`da2f6ac3a08c4941d801d25ec043acf185303b2c9e30b6eb1ea19e4255682148` (28 tasks checked,
+Phase 0 12/12, Phase 1 16/16). The commit that updates this file contains only this
+documentation sync and the `p1-merge` checkbox; a file cannot contain its own commit SHA,
+so that SHA and its CI run are recorded in the final report.
 
 ## 16. Git Branch and Commit Information
 
-Verified with Git and GitHub CLI on 2026-12-20; the branch was rebased onto latest `main`,
-the full validation was re-run on the rebased tree, and the project state was synchronized
-with the results; these SHAs show the current branch head:
+Verified with Git and GitHub CLI on 2026-12-21; PR #1 was merged into `main` with a merge
+commit:
 
-- Working branch: `feature/initial-bootstrap`
-- Local HEAD: `8cfcbb3f91c2bd1ea47c9bb7ef5b4074e4a24583` (current branch head)
-- Remote `origin/feature/initial-bootstrap`: `8cfcbb3f91c2bd1ea47c9bb7ef5b4074e4a24583`
-- PR #1 head commit: `8cfcbb3f91c2bd1ea47c9bb7ef5b4074e4a24583` (matches local and remote)
-- `main`: `80907f82a68fde6d77c11002a99ec02ac677c624`
+- Working branch: `feature/initial-bootstrap` (merged into `main`; branch not deleted)
+- PR #1 head commit: `3adb2f47927744bad7c3ad17513004fdc2839871`
+- PR #1 merge commit: `666cf597fa31955a73ec1b3f0dcfea491fc2b274`
+- `main`: `666cf597fa31955a73ec1b3f0dcfea491fc2b274` (after the merge)
+- Local HEAD on `main` (at the time of this update): `666cf597fa31955a73ec1b3f0dcfea491fc2b274`
 - Working tree: clean
-- Branch commit count: 19 commits in total; 17 ahead of `main`, 0 behind.
+- Branch commit count: 19 commits on `feature/initial-bootstrap`; `main` contains those 19
+  commits plus the merge commit.
 
-Recent history on the branch (newest first, 19 commits):
+Recent history on `main` (newest first, 20 commits):
 
+- `666cf59` Merge pull request #1 from bagheri135/feature/initial-bootstrap
+- `3adb2f4` Synchronize final commit SHA and branch state in project state
+- `aeba571` Correct pytest result row in project state
+- `9851abb` Synchronize project state with post-rebase validation results
 - `8cfcbb3` Simplify pytest result row
 - `aeba571` Correct pytest result row in project state
 - `9851abb` Synchronize project state with post-rebase validation results
@@ -361,25 +374,23 @@ Recent history on the branch (newest first, 19 commits):
 - `5adc2eb` Initialize Agent repository with project identity and Apache-2.0 license
 
 Special case for this file: `PROJECT_STATE.md` cannot contain the SHA of the commit that
-updates it. The next commit (this update of the document) advances the branch head above;
-its SHA is available in PR #1 and in the final report. The baseline recorded in this
-section is the current branch head at the time of writing; the commit SHA of this update is
-recorded in PR #1 and in the final report. No earlier SHA in this section is presented as
-the current latest SHA after that commit is pushed.
+updates it. The next commit (this update of the document) advances `main` past the merge
+commit above; its SHA is available in the final report. The baseline recorded in this
+section is `main` at the merge commit; the commit SHA of this update is recorded in the
+final report. No earlier SHA in this section is presented as the current latest SHA after
+that commit is pushed.
 
-## 17. Open Pull Requests
+## 17. Pull Requests
 
 - PR #1: https://github.com/bagheri135/Agent/pull/1
-  - Verified with `gh pr view 1` on 2026-12-20: OPEN, Draft, base `main`, head
-    `feature/initial-bootstrap`, mergeable clean, not merged.
-  - Head commit: `8cfcbb3f91c2bd1ea47c9bb7ef5b4074e4a24583`
-    (equal to local and remote branch head).
-  - CI run on that head commit: https://github.com/bagheri135/Agent/actions/runs/50707823810 (success).
-  - The rebase, the full validation re-run, and the project state synchronization are
-    recorded in this section; the actual SHA and CI result of the commit that updates this
-    document are shown in PR #1 and in the final report.
-  - Draft status is not changed; PR #1 must stay OPEN and Draft and must not be merged
-    without explicit approval.
+  - Verified with `gh pr view 1` on 2026-12-21: **MERGED** (taken out of Draft before the
+    merge), base `main`, head `feature/initial-bootstrap`.
+  - Head commit at merge: `3adb2f47927744bad7c3ad17513004fdc2839871`.
+  - Merge method: merge commit. Merge commit: `666cf597fa31955a73ec1b3f0dcfea491fc2b274`
+    at 2026-12-21T07:49:45Z.
+  - CI run on the PR head commit: https://github.com/bagheri135/Agent/actions/runs/50709313556 (success).
+  - CI run on `main` after the merge: https://github.com/bagheri135/Agent/actions/runs/50754550488 (success).
+  - No other pull request exists.
 
 ## 18. Architecture Decision Records
 
@@ -406,11 +417,12 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
 
 ## 19. Known Issues and Risks
 
-- PR #1 remains Draft and unmerged; Phase 1 is not formally closed.
+- PR #1 is merged into `main` (merge commit `666cf597...`); Phase 1 is formally closed at
+  16/16.
 - `p1-security-setting` is implemented, independently approved, and checked in the
   repository roadmap.
-- `p1-merge` remains open and is an owner action after independent review. The final
-  technical review found no blocking code or CI defects; merge authorization is pending.
+- `p1-merge` is complete: the user approved the merge, PR #1 was merged into `main`, and
+  the checkbox is checked in the repository roadmap.
 - Phase 0 is closed. Phase 2 must not start until the user gives explicit approval.
 - Repository security settings other than Private Vulnerability Reporting are unchanged;
   Dependabot security updates, non-provider secret scanning patterns, and secret scanning
@@ -444,11 +456,8 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 
 ## 21. Approved Next Step
 
-- Independent reviewer inspection of this pre-merge review commit. After approval, the
-  reviewer may authorize a separate mission to merge PR #1 (`p1-merge`) through the normal
-  GitHub flow and mark that checkbox; the reviewer then decides Phase 1 closure. Do not mark
-  `p1-merge`, do not merge PR #1, and do not start Phase 2 until the user gives explicit
-  approval.
+- No phase is active. Phase 0 and Phase 1 are closed. Phase 2 (Core Architecture & Domain
+  Model) has not started; it must not start until the user gives explicit approval.
 
 ## 22. Recovery and Portability Status
 
