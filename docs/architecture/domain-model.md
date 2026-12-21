@@ -172,14 +172,14 @@ Key rules:
   approve a grant for itself. A grant that is unknown, incomplete, or cannot be interpreted
   is rejected and fails closed. The full grant schema and validation belong to task
   `p2-plugin-contract`; this contract fixes attribution, ownership, and the fail-closed rule.
-- `task_defaults` is owned by the Agent. Its supported keys are `priority` and
-  `max_attempts`. Their value domains, platform defaults, and precedence are defined in
-  `## Task` ("Priority" and "Retry policy"): `priority` is `1` to `5` with platform default
-  `3`, and `max_attempts` is the total number of Execution attempts allowed, including the
-  first attempt, in the range `1` to `10` with platform default `3`. An absent key means
-  that the platform default of the Task contract applies. The Phase 0 list also names a
-  timeout default; timeout is an Execution timing rule, so its key name, value domain, and
-  default are assigned to `p2-execution`.
+- `task_defaults` is owned by the Agent. Its supported keys are `priority`, `max_attempts`,
+  and `timeout_seconds`. Their value domains, platform defaults, and precedence are defined
+  in `## Task` ("Priority", "Retry policy", and "Timeout"): `priority` is `1` to `5` with
+  platform default `3`; `max_attempts` is the total number of Execution attempts allowed,
+  including the first attempt, in the range `1` to `10` with platform default `3`; and
+  `timeout_seconds` is the per-attempt active execution timeout, an integer `1` to `86400`
+  seconds with platform default `300`. An absent key means that the platform default of the
+  Task contract applies. Later changes to these defaults never change an existing Task.
 
 Validation rules:
 
@@ -444,12 +444,14 @@ This contract fixes meaning and rules, not implementation:
   Execution start, and the cooperative cancellation used by Stop.
 - Deferred to Phase 13 (backup and restore): storing and reconciling the revision
   high-water mark during restore.
-- Deferred to later phases: permission-grant structure (`p2-plugin-contract`), Task timeout
-  default and Execution result, error, and timing domain definitions (`p2-execution`),
-  Task type catalog and executable input/output schema validation implementation
-  (`p5-runtime`), Task input, output, result, and run-time storage (`p5-results`), error
-  catalog and retryability classification (`p5-retry`), model provider contracts (Phase 9),
-  secret storage (Phase 6), approval workflow and audit storage (Phase 6).
+- Deferred to later phases: permission-grant structure (`p2-plugin-contract`), timeout
+  enforcement, cancellation signaling, and grace period (`p5-timeout`), Worker
+  implementation, leases, and heartbeats (`p5-workers`), Task type catalog and executable
+  input/output schema validation implementation (`p5-runtime`), Task input, output,
+  result, execution, and run-time storage (`p5-results`), error catalog and retryability
+  classification (`p5-retry`), log emission and redaction enforcement (Phase 6 and Phase
+  8), model provider contracts (Phase 9), secret storage (Phase 6), approval workflow and
+  audit storage (Phase 6).
 - This document does not fix the serialization encoding of the configuration at rest.
 
 ### Capabilities
@@ -500,6 +502,7 @@ Agent guarantee.
 | `input` | Structured input payload | Required. Validated structured data. Immutable from `queued` onward. |
 | `output` | Structured result payload | Present if and only if `status` is `succeeded`. Absent otherwise. |
 | `retry_policy` | Retry settings | Required. Resolved and stored at creation. Immutable for the whole life of the Task. |
+| `timeout_seconds` | Effective per-attempt Execution timeout | Required. Integer `1` to `86400` seconds. Resolved at creation from the Task value, the Agent `task_defaults.timeout_seconds`, or the platform default `300`. Stored explicitly and immutable for the whole life of the Task. |
 | `attempts_used` | Number of Execution attempts started | Integer, starts at `0`, never decreases. |
 | `next_attempt_at` | Earliest allowed start of the next attempt | Present while a retry delay is pending in `queued`; UTC timestamp. Absent otherwise. |
 | `queue_seq` | Queue order sequence number | Present while `queued`; assigned atomically when the Task enters `queued`; strictly increasing; no two queued Tasks share a value. |
@@ -731,9 +734,9 @@ Count and precedence:
 - Resolution at creation, from most specific to least specific: the explicit Task
   `max_attempts`; then the Agent's `task_defaults.max_attempts`, when set; then the platform
   default `3`. A more specific explicit value is never overridden. The resolved values are
-  stored explicitly in the Task `retry_policy`. Agent `task_defaults` defines only
-  `max_attempts` and `priority`; the two delay fields always use the Task value or their
-  platform default.
+  stored explicitly in the Task `retry_policy`. Agent `task_defaults` defines `priority`,
+  `max_attempts`, and `timeout_seconds`; the two delay fields always use the Task value
+  or their platform default.
 - The resolved `retry_max_delay_seconds` must be greater than or equal to the resolved
   `retry_base_delay_seconds`. The two platform defaults (`30` and `600`) satisfy this. If
   an explicit combination violates it (for example a base larger than the cap), the
@@ -782,6 +785,24 @@ Error classes:
   policy or safety denial, configuration error, and `output_invalid`.
 - Cancelling a Task, invalid input, and policy failures are never retried automatically.
 
+### Timeout
+
+- Every Task has an effective `timeout_seconds`: the maximum active execution time of each
+  Execution attempt. Valid range: integer `1` to `86400` seconds. Platform default: `300`.
+- Resolution at creation, most specific first: an explicit Task `timeout_seconds`; then the
+  Agent `task_defaults.timeout_seconds`, when set; then the platform default `300`. A more
+  specific explicit value is never overridden. The resolved value is stored explicitly on
+  the Task and is immutable for its whole life; later changes to Agent defaults never
+  change an existing Task. An invalid explicit value is rejected atomically and is never
+  silently clamped, rewritten, or replaced.
+- Timeout excludes queue waiting and lease waiting. The per-attempt deadline is
+  `timeout_at = started_at + timeout_seconds` of that Execution attempt, derived from the
+  actual Execution start time, not from Task creation, queue entry, or lease acquisition.
+  Each retry has its own `started_at` and its own deadline.
+- A timeout is a policy limit and is distinct from cancellation requested by a user or
+  system actor. Timing, grace period, and timeout outcome rules are in `## Execution`
+  ("Timing and timeout policy").
+
 ### Idempotency and duplicate prevention
 
 - `task_id` uniqueness is the primary Task identity rule: one identifier identifies one
@@ -804,9 +825,8 @@ Error classes:
 - A Task's final output exists only for `succeeded` and comes from its successful Execution.
   Failed and cancelled Tasks have no output. Execution history is retained append-only under
   ADR 0008 and `data-retention-and-recovery.md`, even after the Task reaches a final state.
-- Execution result, error, and timing domain definitions belong to `p2-execution`; this
-  contract assigns the Agent `task_defaults` timeout key there and defines no timeout
-  value.
+- Execution result, error, timing, and timeout rules belong to `## Execution`
+  (`p2-execution`); the Task stores the effective `timeout_seconds` resolved at creation.
 
 ### Boundaries deferred from this contract
 
@@ -815,9 +835,10 @@ Error classes:
 - Phase 4 (`p4`): queue ordering and dispatch mechanism; Task creation for Schedule
   occurrences.
 - Phase 5: Task type catalog and executable input/output schema validation implementation
-  (`p5-runtime`); Task input, output, result, and run-time storage (`p5-results`); error
-  catalog and retryability classification (`p5-retry`); dispatch fencing mechanism; and
-  cooperative cancellation.
+  (`p5-runtime`); Task input, output, result, execution, and run-time storage
+  (`p5-results`); error catalog and retryability classification (`p5-retry`); dispatch
+  fencing mechanism; Worker implementation, leases, and heartbeats (`p5-workers`); timeout
+  enforcement and cooperative cancellation (`p5-timeout`).
 - Phase 6: enforcement of permissions and approvals for Task creation, priority changes,
   input amendments, and audit records.
 - API phase: endpoint shapes, status codes, and error payload format.
@@ -888,69 +909,329 @@ A time-based or recurring rule that determines when work should be created or di
 
 ## Execution
 
-A concrete execution instance or attempt of a task.
+One attempt to perform one Task. An Execution is created when a Task starts an attempt and
+records that attempt's state, timing, result, or error. It is not the Task: the Task owns
+the logical work, immutable input, retry policy, final state, and final output; the
+Execution owns one attempt.
 
-### Execution identity
+This section is the normative contract for the Execution entity (roadmap task
+`p2-execution`). It refines ADR 0003 and aligns with the approved Agent (`p2-agent`) and
+Task (`p2-task`) contracts. No table, ORM class, API endpoint, or runtime exists because of
+this section.
 
-- Stable execution ID.
-- Task ID and attempt number (starting at 1).
-- Worker ID that ran it, when assigned.
+### Identity and ownership
 
-### Execution lifecycle
+| Field | Meaning | Rules |
+| --- | --- | --- |
+| `execution_id` | Stable Execution identifier | Required. System-generated RFC 9562 UUID (UUIDv4 default), canonical lowercase form. Immutable, globally unique, never reused. |
+| `task_id` | Owning Task | Required. Exactly one Task. Immutable. |
+| `attempt_number` | Number of this attempt within the Task | Required. Integer starting at `1`. Unique within its Task. Equals the Task `attempts_used` value after its increment. Immutable. |
+| `state` | Lifecycle state | Required. One of `created`, `leased`, `running`, `succeeded`, `failed`, `cancelled`. |
+| `worker_id` | Worker running the attempt | Absent in `created`. Set once at the first lease. Never changes after it is set. |
+| `created_at` | Creation time | Required. UTC. Immutable. |
+| `leased_at` | Time of the first lease | Present from `leased` onward. UTC. Immutable once set. |
+| `started_at` | Time the attempt started running | Present from `running` onward. UTC. Immutable once set. |
+| `last_heartbeat_at` | Time of the last accepted heartbeat | Present while `leased` or `running`. UTC. Updated only by accepted lease renewals. Not updated after a final state. |
+| `lease_expires_at` | Current lease expiry time | Present while `leased` or `running`. UTC. Updated only by accepted lease renewals. Not updated after a final state. |
+| `timeout_at` | Timeout deadline | Present from `running` onward. Equal to `started_at + timeout_seconds`. UTC. Immutable once set. |
+| `cancellation_requested_at`, `cancellation_requested_by` | Cancellation metadata | Present once cancellation is accepted and applied to this attempt. UTC and actor reference. Not an error. |
+| `finished_at` | Finalization time | Present for `succeeded`, `failed`, and `cancelled`. UTC. Set atomically with the final state. Immutable. |
+| `result` | Structured result | Present if and only if `state` is `succeeded`. |
+| `error` | Error record | Present if and only if `state` is `failed`. |
+
+Rules and invariants:
+
+1. An Execution belongs to exactly one Task; `task_id` never changes.
+2. `attempt_number` is unique within its Task, starts at `1`, and increases by `1` for each
+   new attempt. An attempt number is never reused for the same Task. A retry creates a new
+   Execution record with the next attempt number; an old attempt is never reopened.
+3. A Task has at most one active (non-final) Execution at a time. A new Execution is created
+   only by the Task transition `queued -> running` under the Task contract; an Execution
+   never creates another Execution and never creates a new attempt for its Task.
+4. The Execution owns the authoritative outcome of its attempt. The Task owns the final
+   output and the decision whether another attempt is allowed.
+5. Final states are immutable. Once `succeeded`, `failed`, or `cancelled` is committed, no
+   later transition exists and the outcome is never rewritten. Execution history is
+   append-only under ADR 0008 and `data-retention-and-recovery.md`.
+6. `succeeded` exists only after output validation passed. `failed` has exactly one
+   authoritative error record. `cancelled` has no result and no error-kind failure; it
+   carries cancellation metadata.
+7. `worker_id` is assigned once and never changes. One Execution is run by at most one
+   Worker; a Worker never takes over another Worker's in-flight attempt.
+8. Every transition is one atomic compare-and-set that verifies the expected current state
+   (and, for worker-driven transitions, the current lease ownership). A stale Worker cannot
+   apply a transition after its lease expired, after the timeout deadline, or after any
+   final state was recorded.
+9. All timestamps are UTC and never decrease: `created_at <= leased_at <= started_at <=
+   finished_at` where the fields are present. `last_heartbeat_at` is never later than
+   `finished_at`.
+
+### Execution lifecycle and transitions
+
+There are six states. Non-final states: `created`, `leased`, `running`. Final states:
+`succeeded`, `failed`, `cancelled`.
+
+`expired` is not a state. Lease expiry is an event: when a lease is not renewed before
+`lease_expires_at`, the system moves a `leased` or `running` Execution to the final state
+`failed` with error kind `lease_expired`. This avoids an ambiguous "expired" value that
+could be read as both an intermediate condition and a final outcome.
 
 ```text
-  created -> leased -> running -> succeeded
-                  |              |-> failed
-                  |              |-> cancelled
-                  +-> expired (lease lost) -> failed (retryable)
+  (Task queued -> running) -> created -> leased -> running -> succeeded
+                                |         |          |-> failed (worker error, output_invalid,
+                                |         |          |           timeout, lease_expired)
+                                |         |          |-> cancelled (cancellation ends the attempt)
+                                |         |-> failed (lease_expired)
+                                |         |-> cancelled (cancellation accepted before start)
+                                |-> cancelled (cancellation accepted before a lease)
 ```
 
-- **Created**: attempt exists, not yet assigned.
-- **Leased**: assigned to a worker with a lease that must be renewed.
-- **Running**: the worker started the attempt.
-- **Succeeded**, **Failed**, **Cancelled**: final states.
-- **Expired**: the worker stopped renewing the lease; treated as a failed attempt.
+State transitions:
 
-### Start and completion times
+| From | To | Trigger | Preconditions | Final? | Fields written |
+| --- | --- | --- | --- | --- | --- |
+| (new attempt) | `created` | Task transition `queued -> running` starts a new attempt | Task contract preconditions hold (Agent currently `enabled` verified atomically, Task `queued`, no cancellation accepted, retry delay elapsed, `attempts_used < max_attempts`); `attempts_used` is incremented in the same atomic operation | No | `execution_id`, `task_id`, `attempt_number`, `state`, `created_at` |
+| `created` | `leased` | A Worker acquires the attempt and receives a lease | Worker is eligible (capacity and task type); no cancellation accepted for the Task | No | `worker_id`, `leased_at`, `lease_expires_at`, `last_heartbeat_at` (= `leased_at`), `state` |
+| `created` | `cancelled` | Cancellation is accepted before any lease | Cancellation accepted for the Task | Yes | `state`, `finished_at`, cancellation metadata |
+| `leased` | `running` | The lease-holding Worker starts the attempt | Lease is current and held by this `worker_id`; no cancellation accepted; owning Agent is currently `enabled`, verified atomically by the Agent fencing guarantee | No | `started_at`, `timeout_at` (= `started_at + timeout_seconds`), `last_heartbeat_at`, `state` |
+| `leased` | `failed` | The system detects that `lease_expires_at` has passed before the attempt starts | Lease not renewed or started before expiry | Yes | `state`, `finished_at`, error record with error kind `lease_expired` |
+| `leased` | `cancelled` | Cancellation accepted while leased | Cancellation accepted for the Task | Yes | `state`, `finished_at`, cancellation metadata |
+| `running` | `succeeded` | The lease-holding Worker reports completion and the result passes output validation | Attempt active; lease current; deadline not passed; validation passes; the Task `running -> succeeded` commit stores the Task output in the same atomic operation | Yes | `state`, `result`, `finished_at` |
+| `running` | `failed` | A Worker reports failure; or the reported result fails output validation (`output_invalid`); or `timeout_at` is reached (`timeout`); or `lease_expires_at` passes (`lease_expired`) | Attempt active; for a Worker report, lease current and deadline not passed; for a system trigger, the deadline or lease expiry has passed | Yes | `state`, `finished_at`, error record |
+| `running` | `cancelled` | Cancellation accepted for the Task ends the attempt (Worker stops or acknowledges the cooperative signal, or the grace period ends and forced termination is applied) | Cancellation accepted; the attempt did not commit `succeeded` or `failed` first | Yes | `state`, `finished_at`, cancellation metadata |
 
-- Record scheduled time (when applicable), created time, lease time, start time, completion
-  time, and last heartbeat time in UTC.
+Every other transition is forbidden and explicitly rejected. This includes:
 
-### Result and error handling
+- `created` to `running`, `succeeded`, or `failed` (an attempt must be leased before it can
+  start; expiry does not apply before a lease exists).
+- `leased` to `succeeded`, or any return from `running` to `leased` or `created`.
+- Any transition to or from an `expired` state (no such state exists).
+- Any transition from `succeeded`, `failed`, or `cancelled`, including a late Worker result,
+  a late failure report, a heartbeat, or a log entry from a stale Worker.
+- Any worker-driven transition applied by a Worker other than the current lease holder, or
+  after the lease expired, the timeout deadline passed, or the attempt reached a final
+  state.
+- Any transition from a state to itself.
 
-- A successful Execution stores the structured result after it passes output validation
-  against the Task type's output schema. A result that fails validation is a failed attempt
-  with the non-retryable error kind `output_invalid` (see `## Task`).
-- A failed Execution stores an error kind, a short safe message, and optional diagnostic
-  reference. It must not store secrets or credentials.
-- Large results are referenced by a stored artifact reference; the retention policy in
-  `data-retention-and-recovery.md` applies.
+Rules and precedence:
 
-### Retry semantics
+- A Worker success or failure report that arrives after `timeout_at` or `lease_expires_at`
+  is rejected. The system records the final state (`timeout` or `lease_expired`) instead;
+  the late result never becomes a Task output and never marks an attempt successful.
+- When triggers race, only the first atomic commit wins. If the timeout deadline and the
+  lease expiry are both already passed at detection time and no final state exists,
+  `timeout` is recorded (deterministic rule).
+- A lease expiry never produces `succeeded`. Cancellation never produces `succeeded` in the
+  Task; see the cancellation rules below.
+- When cancellation was accepted for a `running` attempt and the Worker independently
+  commits `succeeded` or `failed` before the cancellation ends the attempt, the Execution
+  records that actual outcome. The Task still becomes `cancelled` with no output under the
+  Task contract, and the result is not used as Task output.
 
-- A failed attempt is retryable only when its error kind is classified as retryable,
-  cancellation was not accepted for the Task, and the Task's `max_attempts` is not reached
-  (the total attempt count, including the first attempt; see `## Task`, "Retry policy"). Error
-  kinds and their retryability classification belong to the error catalog owned by
-  `p5-retry`; an unknown or unlisted error kind is non-retryable.
-- The Task decides the next step under its retry policy: return to `queued` with a computed
-  delay, or mark the Task `failed` (final).
-- An Execution attempt is never reused. Each retry is a new Execution attempt with the next
-  attempt number, starting at `1`.
+### Timing and timeout policy
 
-### Cancellation
+All timestamps and durations are UTC.
 
-- A user or the system can request cancellation of a Task or an Execution.
-- A running attempt receives a cooperative cancellation signal and a timeout before forced
-  termination is considered.
-- The final state is recorded as `cancelled`, with who requested it and when.
+| Field or interval | Meaning |
+| --- | --- |
+| `created_at` | When the attempt record was created by Task `queued -> running`. |
+| `leased_at` | When the first Worker lease was granted. |
+| `started_at` | When the Worker started running the attempt. |
+| `last_heartbeat_at` | When the last accepted heartbeat or lease renewal was recorded. |
+| `lease_expires_at` | Current lease expiry; renewed by accepted heartbeats. |
+| `timeout_at` | Fixed deadline `started_at + timeout_seconds` of this attempt. |
+| `finished_at` | When the final state was committed. |
+| Queue waiting | Time the Task waited in `queued` before this attempt started. It belongs to the Task, not to the attempt, and is never reported as execution duration. |
+| Lease waiting | `created_at` to `leased_at`, plus `leased_at` to `started_at`. Part of the total attempt lifetime, not active execution time. |
+| Active execution duration | `finished_at - started_at` for an attempt that reached `running` and then a final state. While running, elapsed time so far is `now - started_at`. This is the execution duration. |
+| Total attempt lifetime | `finished_at - created_at`; includes lease waiting and active execution. |
+
+Timeout settings:
+
+- Canonical setting name: `timeout_seconds`. Valid range: integer `1` to `86400` seconds.
+  Platform default: `300` seconds. Agent override key: `task_defaults.timeout_seconds`.
+- Resolution at Task creation, most specific first: an explicit Task `timeout_seconds`; then
+  the Agent `task_defaults.timeout_seconds`, when set; then the platform default `300`. A
+  more specific explicit value is never overridden. The resolved value is stored explicitly
+  on the Task and is immutable for its whole life.
+- Later changes to Agent defaults never change an existing Task. An invalid explicit value
+  is rejected atomically and is never silently clamped, rewritten, or replaced.
+- The deadline is per attempt: `timeout_at = started_at + timeout_seconds`. It is derived
+  from the actual Execution start time, never from Task creation, queue entry, or lease
+  acquisition. Each retry gets its own `started_at` and its own deadline.
+- A timeout is a policy limit. It is distinct from cancellation requested by a user or
+  system actor.
+
+Timeout behavior:
+
+- When `timeout_at` is reached and the attempt is not final, the system ends the attempt.
+  It sends a cooperative cancellation signal and allows a bounded grace period before
+  forced termination is considered. If the Worker commits a final outcome before the
+  system does, the earlier commit wins; otherwise the final state is `failed` with error
+  kind `timeout`. A timeout never becomes `succeeded`, and no result is stored.
+- Grace period: a finite, bounded runtime setting of at most `300` seconds. Its setting
+  name, default, and enforcement belong to `p5-timeout`. The final outcome is recorded no
+  later than `timeout_at + grace period` when the attempt does not end earlier.
+- Forced termination does not promise instantaneous stop, does not roll back side effects,
+  and is a reliability control, not a security boundary. A Python thread or a separate
+  process is not a secure sandbox (ADR 0007 and `security-model.md`).
+- Timeout and lease expiry are different triggers. A timeout can occur while the lease and
+  heartbeats are healthy but the attempt runs too long. Lease expiry occurs when a Worker
+  stops renewing its lease or heartbeats; the Worker is then marked lost under the Worker
+  contract. Both are system-detected final `failed` outcomes with their own error kind, and
+  neither can mark an attempt successful.
+
+### Result contract
+
+- A result exists only for a `succeeded` Execution. Failed and cancelled attempts have no
+  result; `failed` carries an error record and `cancelled` carries cancellation metadata.
+- The Worker-submitted result is validated in full against the output schema of the Task
+  `task_type` and `task_type_version` under the Task output contract (unknown fields
+  rejected, no coercion, no truncation, no reinterpretation). The result is not treated as
+  successful until validation passes.
+- A result that fails validation ends the attempt as `failed` with the non-retryable error
+  kind `output_invalid`. No partial result is stored. This preserves the approved Task rule.
+- The structured result uses the JSON-compatible value model and the existing Task output
+  size limit of `1 MiB` UTF-8 encoded. A larger result is stored as an artifact and
+  referenced from the output by an artifact reference under
+  `data-retention-and-recovery.md`. No larger limit and no new storage mechanism are
+  introduced here.
+- The Execution result becomes the Task final output only through the atomic Task
+  transition `running -> succeeded`, which stores the validated output with the Task state.
+  If that commit does not happen, the result is not a Task output.
+- Results, artifacts, and any reference text must never contain passwords, tokens, API
+  keys, private keys, recovery codes, or raw credential values (see `## Task`, Secrets).
+- Storing executions, results, and artifact references is implemented by `p5-results`
+  under the retention policy. No table, blob storage, or serialization code is designed
+  here.
+
+### Logs and diagnostics
+
+An Execution log entry is one structured, append-only diagnostic record about one attempt.
+Logs are supporting diagnostics; they are not the authoritative outcome and never replace
+Execution or Task state.
+
+Conceptual entry fields:
+
+- `timestamp`: UTC time the entry was produced or accepted.
+- `level`: one of `debug`, `info`, `warning`, `error`.
+- `message`: short, human-readable, safe text.
+- `execution_id`, `task_id`, and `attempt_number`.
+- `worker_id` when a Worker is known for the attempt.
+- Optional event label, error kind, and diagnostic reference.
+- `sequence`: an integer that increases by `1` per accepted entry within one Execution.
+
+Rules:
+
+- Ordering: entries of one Execution are ordered by `sequence`. Timestamps are UTC. When
+  entries come from more than one component, ordering across components is by timestamp
+  and is best effort; only `sequence` is authoritative per Execution.
+- Entries are append-only. An accepted entry is never edited or deleted individually.
+  Retention and archival follow `data-retention-and-recovery.md`. Deletion is an explicit,
+  approved operation under the retention policy, never automatic.
+- Entries are accepted only while the Execution is non-final, from its current lease holder
+  or from the system. A stale Worker log entry that arrives after the final state is not
+  attached to the authoritative Execution log.
+- A diagnostic reference is an opaque pointer to stored diagnostic material (for example a
+  log range or a trace). It must be safe to store and must not contain secrets. An error
+  record may reference it; the storage mechanism belongs to `p5-results` and is not fixed
+  here.
+- Security: logs, log messages, and diagnostics must never contain passwords, tokens, API
+  keys, private keys, recovery codes, or raw credential values. They must not echo
+  sensitive Task input or output values, secret reference values, or personal data beyond
+  what a safe diagnostic needs. A redaction layer is required by the security and
+  retention policies, but no redaction mechanism exists yet; the redaction layer is
+  implemented in a later phase.
+- This contract does not choose a logging backend, log format, rotation, or storage
+  limits. Log emission belongs to the runtime and Worker phases (`p5-runtime`,
+  `p5-workers`); storage belongs to `p5-results`; presentation belongs to Phase 8
+  (monitoring and observability).
+
+### Error contract
+
+An Execution error is recorded as one conceptual error record:
+
+| Field | Meaning |
+| --- | --- |
+| `error_kind` | Stable identifier of the failure cause. Values come from the error catalog owned by `p5-retry`. |
+| `message` | Short, human-readable, safe message. Bounded and free of secrets and raw payload values. |
+| `diagnostic_ref` | Optional opaque reference to stored diagnostics. |
+| `occurred_at` | UTC time the failure was detected. |
+| `execution_id`, `task_id`, `attempt_number` | Provenance of the failed attempt. |
+| `source` | Who determined the failure: `worker_reported`, `system_detected`, or `validation`. |
+
+Rules:
+
+- A `failed` Execution has exactly one authoritative error record, stored atomically with
+  the final state. A `succeeded` or `cancelled` Execution has none.
+- Non-final diagnostic events (warnings, a Worker-reported error that does not end the
+  attempt) are log entries, not error records. They do not change the outcome.
+- Retryability is a fixed classification of each error kind. The authoritative error
+  catalog and its retryability classification belong to `p5-retry`; this contract does not
+  create a competing catalog. An unknown or unlisted error kind is non-retryable (fail
+  closed).
+- Consistent with the Task contract: `timeout` and `lease_expired` are transient error
+  kinds; the classification recorded by `p5-retry` must keep them retryable unless a later
+  approved contract change says otherwise. These are always non-retryable: cancellation
+  (recorded as `cancelled`, not as an error kind), invalid input or validation failure,
+  unknown task type or schema version, permission denial, approval denial or missing
+  approval, policy or safety denial, configuration error, and `output_invalid`.
+- Error messages and error records never contain secrets or echo sensitive payload values
+  (see `## Task`, Input and output contract).
+
+### Retry, cancellation, and fencing
+
+- The Execution records one attempt and its outcome. The Task decides whether another
+  attempt is allowed under its immutable retry policy and delay formula; the formula and
+  values (`max_attempts` `1` to `10` default `3`, exponential delay, no jitter) are not
+  changed by this contract.
+- An Execution never starts a retry, never creates another Execution, and never exceeds
+  the Task `max_attempts`. Each retry is a new Execution with the next `attempt_number`.
+- Accepted Task cancellation prevents a new retry. Cancellation, timeout, and lease expiry
+  remain distinct: cancellation is an explicit user or system request and never retried;
+  timeout and `lease_expired` are system-detected failures classified by `p5-retry`.
+- Agent Stop keeps its approved meaning (`## Agent`): it requests cooperative cancellation
+  of running or waiting attempts and leaves the Agent `disabled`. A cancellation request
+  never implies rollback of external side effects, and a Worker that already caused side
+  effects must not assume they are undone.
+- A late Worker result or failure report after cancellation, timeout, or lease expiry
+  cannot overwrite the authoritative final outcome: the transition is rejected atomically
+  and the stored final state, timestamps, result, and error remain unchanged. The mechanism
+  that enforces this fencing belongs to `p5-workers` and Phase 3 persistence.
+- Cooperative cancellation: for a running attempt, the system sends a cooperative
+  cancellation signal and allows the bounded grace period (at most `300` seconds) before
+  forced termination is considered. When cancellation ends the attempt, the final state is
+  `cancelled` with cancellation metadata (`cancellation_requested_at` and
+  `cancellation_requested_by`) and no result. Forced termination is a reliability control,
+  not instantaneous termination and not a secure sandbox.
+- If the attempt independently commits `succeeded` or `failed` before cancellation ends it,
+  the Execution keeps that actual outcome; the Task still becomes `cancelled` with no
+  output under the Task contract, and no new attempt starts.
 
 ### Execution history
 
 - Execution records are append-only in terms of outcome: a final state never changes back to
-  a non-final state.
-- History is persistent and retained even after the Task ends (see retention policy).
-- History is the source for monitoring, audit, debugging, and recovery checks.
+  a non-final state and a final result or error is never rewritten.
+- History is persistent and retained even after the Task ends (ADR 0008,
+  `data-retention-and-recovery.md`).
+- History is the source for monitoring, audit, debugging, and recovery checks. Attempts
+  whose leases expired remain in history as failed attempts with `lease_expired`.
+
+### Boundaries deferred from this contract
+
+- Phase 3: persistence, atomic transitions, unique constraints, lease ownership checks, and
+  fencing enforcement.
+- Phase 4: dispatch ordering and the source of lease assignments (`p4-dispatch`).
+- Phase 5: Worker implementation, lease and heartbeat mechanism (`p5-workers`); timeout
+  enforcement, cancellation signaling, grace period configuration, and forced termination
+  (`p5-timeout`); error catalog and retryability classification (`p5-retry`); Task input,
+  output, result, execution, and run-time storage (`p5-results`); output schema validation
+  engine (`p5-runtime`); crash recovery (`p5-crash`).
+- Phase 6: permission and approval enforcement, secret access, audit records, and the
+  redaction layer.
+- Phase 8: monitoring and diagnostic presentation.
+- Phase 13: backup, restore, and retention implementation.
+- API phase: endpoint shapes, status codes, and error payload format.
 
 ## Worker
 
@@ -966,7 +1247,8 @@ A runtime process or execution component that performs assigned executions.
 - **Started**: the process is up.
 - **Registering/Ready**: registers identity, capabilities, and concurrency limit.
 - **Draining**: stops acquiring new work and finishes active attempts.
-- **Lost**: heartbeats stopped and the lease timed out.
+- **Lost**: heartbeats stopped and the lease timed out (a Worker heartbeat condition,
+  distinct from the Execution `timeout_seconds` limit).
 - **Stopped**: process ended.
 
 ### Task acquisition
@@ -989,15 +1271,19 @@ A runtime process or execution component that performs assigned executions.
 
 ### Failure detection
 
-- A lease that is not renewed before expiry is expired by the system.
-- An expired Execution becomes a failed attempt with a retryable error kind.
+- A lease that is not renewed before expiry is expired by the system. Under `## Execution`,
+  the attempt then moves to the final state `failed` with error kind `lease_expired`; the
+  error catalog in `p5-retry` classifies retryability, and the Task contract lists an
+  expired lease as a transient case.
 - A worker that misses heartbeats is marked lost and stops receiving new work.
 
 ### Recovery after unexpected termination
 
 - On worker restart, the worker gets a new worker identity. Old in-flight attempts are not
   adopted silently.
-- Attempts whose leases expired are offered to available workers under the Task retry policy.
+- Attempts whose leases expired remain final `failed` attempts in history. If the Task
+  retry policy allows another attempt, it creates a new Execution with a new attempt number;
+  the expired Execution is never reused or offered again.
 - If an attempt could have produced side effects, the task type must be idempotent or use an
   idempotency key. The platform does not assume exactly-once side effects.
 
