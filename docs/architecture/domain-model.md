@@ -1415,13 +1415,15 @@ Rules:
   capacity slots. It cannot renew any lease and cannot apply any worker-driven transition
   (heartbeat, execution start, completion report).
 - A lost Worker keeps its existing leases until each Execution reaches a final state. Its
-  leases cannot be renewed: no lease of a `lost` Worker is renewable, because no Worker
-  heartbeat from a `lost` Worker is accepted. Each existing lease expires at its
-  `lease_expires_at` and the Execution becomes final `failed` with error kind
-  `lease_expired` per the Execution contract. Because the last accepted Worker heartbeat
-  set both deadlines to the same time, those leases are already at or past expiry when the
-  Worker is marked `lost`. Each capacity slot is released only when its Execution reaches
-  that final state.
+  leases cannot be renewed and it cannot apply any worker-driven transition, because no
+  Worker heartbeat from a `lost` Worker is accepted. Lost detection uses
+  `worker_liveness_deadline`, which is independent of each lease's `lease_expires_at`: a
+  lease granted after the last accepted Worker heartbeat can still be valid after the
+  Worker becomes `lost`. That lease is not ended by the Worker state itself. Each
+  Execution must reach a valid final state before its own `lease_expires_at`; otherwise it
+  is fenced and becomes final `failed` with error kind `lease_expired` at
+  `lease_expires_at` per the Execution contract. Each capacity slot stays held until its
+  Execution reaches that final state.
 - A lost Worker does not cancel in-flight attempts before their lease expiry. Those
   attempts end as `failed` with error kind `lease_expired`.
 - A Worker in `lost` does not recover without a restart. A restarted process gets a new
@@ -1474,15 +1476,17 @@ Rules:
 10. Worker health and Execution lease expiry are independent: a single Execution lease
     expiry never marks the Worker `lost` while the Worker heartbeat is still accepted, and
     renewing other leases never revives an expired Execution lease.
-11. A `lost` Worker has no renewable leases and no accepted heartbeat. Every lease of a
-    lost Worker ends at `lease_expires_at` with final `failed` (`lease_expired`), and each
-    capacity slot is released only at that final state.
+11. A `lost` Worker has no renewable leases and no accepted heartbeat. A lease held by a
+    lost Worker is not renewed; if its Execution is not already final, it is fenced and
+    ends at `lease_expires_at` as final `failed` (`lease_expired`). Each capacity slot is
+    released only at that final state.
 
 ### Recovery after unexpected termination
 
 - On worker restart, the process gets a new Worker identity (`worker_id`). Old in-flight
   attempts are not adopted silently: the old Worker is `lost`, its leases cannot be
-  renewed, and each expires at `lease_expires_at` as final `failed` with `lease_expired`.
+  renewed, and each lease not final before its `lease_expires_at` is fenced and expires at
+  `lease_expires_at` as final `failed` with `lease_expired`.
 - Attempts whose leases expired remain final `failed` attempts in history. If the Task
   retry policy allows another attempt, it creates a new Execution with a new attempt
   number; the expired Execution is never reused or offered again.

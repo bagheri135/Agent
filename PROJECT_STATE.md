@@ -361,8 +361,12 @@ verification requirements of each phase.
   progress): Worker `lost` detection is independent of any single Execution lease expiry and
   is driven only by the Worker heartbeat (`worker_liveness_deadline`); one expired Execution
   lease becomes final `failed` (`lease_expired`) while a healthy Worker stays `ready` or
-  `draining`, and a `lost` Worker cannot renew leases (its leases expire at
-  `lease_expires_at`). `heartbeat_interval` and `lease_duration` are two distinct parameters
+  `draining`. A `lost` Worker cannot renew leases or apply worker-driven transitions, but
+  its existing leases are not ended by the Worker state: each remains governed by its own
+  `lease_expires_at` (a lease can still be valid after the Worker is `lost`), and any
+  Execution not final before expiry is fenced and becomes final `failed` (`lease_expired`);
+  each capacity slot stays held until the Execution reaches a final state.
+  `heartbeat_interval` and `lease_duration` are two distinct parameters
   with `lease_duration >= 2 * heartbeat_interval`; lease renewal sets `lease_expires_at` to
   the heartbeat time plus `lease_duration`, and the Worker heartbeat is the only lease
   renewal mechanism.
@@ -900,8 +904,12 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   detected only from the Worker heartbeat deadline; one expired Execution lease makes only
   that Execution final `failed` with `lease_expired`). `heartbeat_interval` and
   `lease_duration` are separate parameters (`lease_duration >= 2 * heartbeat_interval`),
-  and the accepted Worker heartbeat is the only lease renewal mechanism. These rules remain
-  documentation only and have no executable tests.
+  and the accepted Worker heartbeat is the only lease renewal mechanism. A temporal
+  clarification on 2026-12-21 corrects the claim that a lost Worker's leases are always
+  already expired: each lease is ended only by its own `lease_expires_at` or an earlier
+  final state, a lease can still be valid after the Worker is `lost`, and the lost Worker
+  cannot renew or finalize it. These rules remain documentation only and have no
+  executable tests.
 
 ## 20. Deferred Ideas
 
