@@ -70,6 +70,11 @@ finish while no Worker exists. A Worker can stop while a Task continues to exist
 
 The persistent identity and configuration of an autonomous or deterministic software agent.
 
+An Agent is a definition, not a process. This section is the normative contract for the
+Agent entity (roadmap task `p2-agent`). It refines the Phase 0 boundary in ADR 0003 and
+changes no accepted principle. It defines concepts only: no database table, ORM class, API
+endpoint, or Agent Registry code exists because of this section.
+
 ### Responsibilities
 
 - Represent a distinct actor with a stable identity and its own configuration.
@@ -77,29 +82,253 @@ The persistent identity and configuration of an autonomous or deterministic soft
 - Own its Task definitions and their default policies.
 - Stay deterministic: an agent that runs routine jobs must work without a model provider.
 
+### Identity and descriptive metadata
+
+Every Agent has the following identity fields.
+
+| Field | Meaning | Rules |
+| --- | --- | --- |
+| `agent_id` | Stable identifier of the definition | Required. Immutable. Globally unique. Never reused. |
+| `name` | Human-readable label | Required. May change. Unique among non-archived agents. Not an identifier. |
+| `description` | Optional free-text note | Optional. Default empty string. May change. |
+| `status` | Lifecycle state | Required. One of `created`, `disabled`, `enabled`, `archived`. |
+| `created_at` | Creation time | Required. UTC timestamp. Immutable. |
+| `updated_at` | Last accepted change time | Required. UTC timestamp. Never decreases. |
+| `archived_at` | Archive time | Present only when `status` is `archived`. UTC timestamp. Immutable once set. |
+
+Identifier rules for `agent_id`:
+
+- The identifier is an opaque UUID as defined in RFC 9562. The default generation is random
+  UUID version 4. A different UUID version may be chosen in Phase 3 only with a documented
+  decision; the rules below do not change.
+- The canonical text form is 36 characters in lowercase hyphenated form. It is compared as an
+  exact value, not by name or by position.
+- It is generated once, when the definition is created. It is never derived from `name`,
+  file paths, host names, configuration values, or database row order.
+- It never changes for the life of the definition, including after rename, configuration
+  change, disable, re-enable, archive, backup, restore, or migration to another machine.
+- It is never reused, including after archive. Two definitions can never share an identifier.
+- The identifier is a reference key, not a credential. Possession of `agent_id` grants no
+  permission and is never used for authentication or authorization.
+
+Metadata rules:
+
+- `name` is trimmed of leading and trailing whitespace before validation and storage. It must
+  contain between 1 and 100 characters, including at least one visible non-whitespace
+  character. Control characters are rejected.
+- Name uniqueness is case-insensitive after Unicode normalization form C (NFC) and
+  whitespace trimming. Archived agents keep their stored name and do not block reuse of that
+  name by a new agent. References in records, APIs, and logs always use `agent_id`, so a
+  reused name cannot redirect work to another agent.
+- `description` is optional free text of at most 1000 characters. Its default is the empty
+  string. It must not contain secrets.
+- All stored timestamps are UTC. `updated_at` changes on every accepted change to the
+  definition, its configuration, or its status. A rejected change does not change it.
+- `name`, `description`, and `agent_id` must never contain credentials or secret values.
+
 ### Configuration
 
-- Identity: stable ID, name, description.
-- Execution mode: deterministic, model-assisted, or mixed. A model provider is optional and
-  configured explicitly.
-- Capability selection: which tools and plugins the agent may use.
-- Permission set: explicit permissions granted to the agent (see `security-model.md`).
-- Default policies: task priority, retry limits, timeout limits.
-- Configurable settings are stored as data, not hard-coded in source code.
+Each Agent owns exactly one current configuration document. Configuration is stored per agent
+and is independent per agent: one agent's configuration never inherits from, shares, or
+mutates another agent's configuration. Application settings (the `AGENT_*` environment
+settings) are not part of an Agent configuration and do not change its meaning.
 
-### Lifecycle
+The configuration is structured data, not hard-coded source code. Its conceptual top-level
+keys are:
 
-```text
-  created -> disabled -> enabled -> archived
-```
+| Key | Type | Rules and defaults |
+| --- | --- | --- |
+| `schema_version` | integer | Required. Format version of the configuration document. Currently `1`. |
+| `revision` | integer | Required. Starts at `1` and increases by exactly `1` on each accepted configuration change. |
+| `execution_mode` | enum | `deterministic`, `model_assisted`, or `mixed`. Default `deterministic`. |
+| `model_provider` | object or absent | Optional model provider selection. Allowed only when `execution_mode` is `model_assisted` or `mixed`; forbidden for `deterministic`. Default absent. |
+| `capabilities` | list | Selected tools and plugin capabilities the agent may use. Default empty list. No duplicates. |
+| `permissions` | list | Explicit permission grants for the agent, following `security-model.md`. Default empty list. |
+| `task_defaults` | object | Default policies applied to Tasks owned by this Agent. Default: no overrides. |
 
-- **Created**: the definition exists but the agent is not usable.
-- **Enabled**: tasks may be assigned to and executed by this agent.
-- **Disabled**: no new tasks are dispatched; existing records remain.
-- **Archived**: read-only and hidden from active use; retained for history.
+Key rules:
+
+- `model_provider`, when present, names the provider and model and may contain non-secret
+  parameters only. Provider selection and provider contracts belong to later phases; this
+  contract fixes only the ownership and the secret rule. When no provider is configured, all
+  non-model behavior must remain possible.
+- `capabilities` lists identifiers. An identifier that is unknown when the agent is enabled
+  grants nothing; capability resolution follows default deny. Capability selection never
+  grants a permission by itself.
+- `permissions` grants follow the permission tuple in `security-model.md`: subject, action
+  category, target scope, and grant source, with an optional expiry and a reason. The default
+  is the empty list, which denies all actions. The full structure and validation of a
+  permission grant belong to task `p2-plugin-contract`; this contract fixes that an Agent
+  owns its grants and that an empty or uninterpretable grant denies.
+- `task_defaults` is owned by the Agent. Its keys are the task-level defaults named in Phase 0
+  (priority, retry limit, timeout). The value domain and platform defaults of those keys
+  belong to task `p2-task`. Until `p2-task` completes, this contract fixes only ownership:
+  an absent key means that the Task uses the platform default.
+
+Validation rules:
+
+- Validation applies to the whole configuration document at once. It is all-or-nothing: an
+  invalid document is rejected with a list of field paths and rule identifiers, no field is
+  saved, and `revision` and `updated_at` do not change. Partial saves are forbidden.
+- Unknown keys are rejected. Missing optional keys receive their documented default at write
+  time. Null is not accepted as a synonym for a default or for an empty value.
+- Allowed values are checked against the documented type, enum, and size limits. Duplicate
+  entries in `capabilities` or `permissions` are rejected.
+- A configuration that fails validation blocks enabling. Configuration is never validated by
+  trimming or dropping invalid input silently.
+- Error messages name the failed rule and field path. They must not echo stored values that
+  could be sensitive.
+- Defaults are applied and stored explicitly when the configuration is written. Reading a
+  configuration never changes it and never changes `revision`.
+
+Secrets rule:
+
+- An Agent configuration and any Agent metadata must never contain a password, token, API
+  key, private key, recovery code, or any raw credential value.
+- A configuration may store at most a secret reference name where a later phase defines one.
+  A reference name is not a secret value, and holding a reference grants no access. The
+  `credential access` permission is denied by default (`security-model.md`).
+- This task introduces no credential storage, no secret resolution, and no secret manager.
+  Secret storage and resolution are separate later work.
+
+Versioning rules:
+
+- `schema_version` identifies the format of the configuration document. It starts at `1`.
+  A stored value that is missing, unknown, or greater than the supported version is rejected,
+  never guessed or loaded as a best effort. Moving a stored configuration to a newer
+  `schema_version` requires explicit, approved upgrade code in a later phase.
+- `revision` counts accepted configuration changes for one agent. It starts at `1` when the
+  configuration is created, increases by exactly `1` for each accepted change, and is never
+  decreased or reused. Status transitions do not change `revision`. Rejected writes do not
+  change `revision`.
+- A future write must state the `revision` it expects. If the stored `revision` differs, the
+  write is rejected and nothing changes. The concrete concurrency mechanism is Phase 3 work.
+- This contract does not require storing older revisions. The current configuration and its
+  `revision` are preserved by backup and restore. A change history, when added, is audit
+  history in a later phase.
+
+### Lifecycle and states
+
+The Agent definition has exactly four states:
+
+| State | Meaning | Usability |
+| --- | --- | --- |
+| `created` | The definition is being constructed and is not yet stored. | Not usable. Initial state only. |
+| `disabled` | The definition is stored and valid, but the agent must not receive new work. | Not usable for new assignments. |
+| `enabled` | The agent may receive and run work within its permissions and policy. | Usable. |
+| `archived` | Read-only historical record, hidden from active use. | Not usable. Final state. |
+
+State transitions:
+
+| From | To | Trigger | Preconditions |
+| --- | --- | --- | --- |
+| `created` | `disabled` | Registration accepted and the definition is stored | All identity rules and configuration validation pass; `agent_id` generated; non-archived name is unique |
+| `disabled` | `enabled` | Enable | Stored configuration is valid for the current `schema_version` |
+| `enabled` | `disabled` | Disable, or the "stop" operation named in the Phase 3 roadmap item | Agent is enabled |
+| `disabled` | `archived` | Archive | Agent is disabled |
+| `enabled` | `archived` | Archive | Agent is enabled; future assignment and dispatch stop in the same accepted transition |
+
+Every other transition is forbidden and explicitly rejected. This includes `created` to
+`enabled`, `created` to `archived`, any transition from `archived`, any return to `created`,
+and every transition from a state to itself.
+
+Rules for each state:
+
+- **`created` is a transient initial state.** It exists while a new definition is being built
+  and validated. A successful registration moves it to `disabled` in the same atomic
+  operation. A failed registration stores nothing. A stored agent is never observed in
+  `created`. This refines the Phase 0 sketch `created -> disabled -> enabled -> archived`
+  without removing any state.
+- **`disabled`**: the agent receives no new Task assignments and no new Execution may start
+  for its Tasks. Existing Tasks, Schedules, history, and configuration remain stored. Non-final
+  Tasks wait; they resume only after the agent is enabled again. Disabling is always allowed
+  while enabled.
+- **`enabled`**: Tasks owned by the agent may be assigned and dispatched, subject to the
+  agent's permissions, the operation classification, and approval rules. Enabling starts no
+  process by itself; runtime processes are Workers, not Agents. Enabling grants no permission
+  and bypasses no approval rule.
+- **`archived`**: a terminal, irreversible state. An archived agent can no longer be
+  enabled, disabled, or assigned new Tasks or Schedules; existing Task and Schedule records
+  and all history are retained. The configuration is kept read-only. The name becomes
+  available for a new agent. Reviving an archived agent is forbidden; a new definition with a
+  new `agent_id` must be created instead.
 
 The lifecycle of the definition is independent of any running process. No Agent Runtime is
-implemented yet.
+implemented yet. No hard delete of an Agent definition exists in this domain model: archiving
+is the end of the lifecycle, and execution history is never removed with an agent (see
+`data-retention-and-recovery.md`). Any future physical deletion needs its own approved policy.
+
+The word "stop" in the Phase 3 roadmap item (enable, stop, disable, archive) is treated here
+as the operator intent to end dispatch for an enabled agent. It maps to the transition
+`enabled -> disabled` and has no separate `stopped` state. This reconciliation is recorded for
+`p2-lifecycle` and `p3-lifecycle` review; a different choice would change this contract.
+
+Invalid-state handling:
+
+- A request whose source state or preconditions are not met is rejected with an explicit
+  domain error that names the current state and the refused action. The stored definition,
+  its configuration, `revision`, and `updated_at` remain unchanged.
+- An unknown or missing stored status value is rejected. It is never read as `enabled` or
+  `disabled`.
+- A transition is one atomic change of status. In a future persistence layer it must be a
+  compare-and-set against the expected current status, so two concurrent requests cannot
+  both succeed from the same source state.
+- No automatic transition exists except `created -> disabled` at successful registration. The
+  system never enables, disables, or archives an agent on its own.
+
+### Invariants
+
+1. `agent_id` is present, valid, immutable, globally unique, and never reused.
+2. `name` is present and unique among non-archived agents after normalization.
+3. Every stored Agent has exactly one configuration.
+4. A stored configuration always passes validation and carries the current supported
+   `schema_version`.
+5. `revision` is an integer of at least `1`, increases by exactly `1` on each accepted
+   configuration change, and is unchanged by rejected writes and by status transitions.
+6. A stored Agent has status `disabled`, `enabled`, or `archived`; `created` is never stored.
+7. An `enabled` Agent always has a valid configuration and a `disabled` or `enabled` history
+   that followed the transition table only.
+8. `archived` is terminal; `archived_at` is present for archived agents only.
+9. No identity field, description, configuration value, or error message contains a secret.
+10. Timestamps are UTC; `created_at` never changes; `updated_at` never decreases.
+11. The Agent definition holds no runtime state: no process, lease, heartbeat, or task
+    progress.
+
+### Security implications
+
+The local machine is the first trust boundary (ADR 0009). An Agent definition is data inside
+that boundary; it is not a security principal by itself until Phase 6 permission enforcement
+exists.
+
+- Defining an agent and granting it permissions are separate decisions
+  (`security-model.md`). Configuration contains explicit grants only; the default is no
+  permission.
+- Enabling an agent grants nothing. Every action still passes the permission and approval
+  checks defined in `security-model.md`.
+- Configuration changes that add or widen permissions or capabilities, and any change to
+  archived state, require explicit human approval and an audit record when those mechanisms
+  exist. Until then no such change can be performed through any interface.
+- Configuration validation fails closed: unknown keys, unknown values, and uninterpretable
+  grants are rejected rather than ignored.
+- Secrets are never placed in an Agent definition. A secret reference name is data, not a
+  grant, and resolves only at the point of use in a later phase.
+- Archiving is irreversible so that a removed agent cannot silently regain old permissions.
+- No authentication exists yet in the local API. Therefore default local-first settings keep
+  the API on the loopback address (`127.0.0.1`), and no management endpoint for agents exists
+  yet.
+
+### Domain concepts vs. future persistence and API
+
+This contract fixes meaning and rules, not implementation:
+
+- Deferred to Phase 3: tables, column types, indexes, how `agent_id` is stored, how unique
+  names and `revision` compare-and-set are enforced, and transaction details.
+- Deferred to the API phase: endpoint shapes, HTTP status codes, error payload format, and
+  request and response schemas.
+- Deferred to later phases: permission-grant structure (`p2-plugin-contract`), task default
+  value domains (`p2-task`), model provider contracts (Phase 9), secret storage (Phase 6),
+  audit storage (Phase 6).
+- This document does not fix the serialization encoding of the configuration at rest.
 
 ### Capabilities
 

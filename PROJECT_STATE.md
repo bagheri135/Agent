@@ -4,13 +4,14 @@ This file is the single authoritative record of the actual state of the Agent pr
 future implementation milestone must update this file before it can be accepted for review.
 
 - Last updated: 2026-12-21
-- Updated during: Phase 1 merge and closure (the user approved the merge; PR #1 was taken
-  out of Draft and merged into `main` with a merge commit; CI is green on `main` after the
-  merge; the approved roadmap task `p1-merge` was checked; Phase 1 is closed at 16/16)
+- Updated during: Phase 2 Mission 2.1 (`p2-agent`, documentation only). Status: **in progress**;
+  the work awaits independent review before any roadmap checkbox is ticked.
 - Status source: direct inspection of the local repository, remote GitHub state, GitHub API,
   and GitHub Actions runs on 2026-12-21.
-- Verified baseline: `main` at merge commit `666cf597fa31955a73ec1b3f0dcfea491fc2b274`,
-  CI run https://github.com/bagheri135/Agent/actions/runs/50754550488 (success).
+- Verified baseline: `main` at `27d36d91186b6a548d6749fd0c6bd3422713912a`
+  (CI run https://github.com/bagheri135/Agent/actions/runs/50762020928, success). Earlier
+  baseline: merge commit `666cf597fa31955a73ec1b3f0dcfea491fc2b274`, CI run
+  https://github.com/bagheri135/Agent/actions/runs/50754550488 (success).
 
 Status labels used in this file:
 
@@ -81,16 +82,21 @@ only explicitly approved checkbox states are synchronized there.
     `666cf597fa31955a73ec1b3f0dcfea491fc2b274` (CI run 50754550488 on `main`: success). The
     checkbox is checked in the repository roadmap.
 - No application feature from the roadmap exists beyond the Phase 1 foundation.
-- Phase 2 has not started and needs explicit user approval.
+- Phase 2 (Core Architecture & Domain Model) started on 2026-12-21 after explicit
+  authorization from the technical lead and the user. Mission 2.1 (`p2-agent`) is
+  **in progress** and not complete. It is documentation only and awaits independent review.
+  No Phase 2 checkbox is checked in the roadmap; `p2-agent` must not be ticked before that
+  review.
 
 ## 5. Current Approved Phase
 
-- Active phase: none. Phase 1 is closed; Phase 2 has not started.
+- Active phase: **Phase 2 — Core Architecture & Domain Model**. Only Mission 2.1
+  (`p2-agent`) is authorized so far; it is in progress and awaits independent review.
 - Closed phases: **Phase 0 — تثبیت محصول و معماری** (closed by the independent architectural
   reviewer on 2026-12-20) and **Phase 1 — Foundation — زیرساخت اولیه** (closed on
   2026-12-21 after PR #1 was merged into `main` as `666cf597...`).
-- Next phase in roadmap order: **Phase 2 — Core Architecture & Domain Model** (not started;
-  needs explicit user approval).
+- Next authorized work: independent review of the `p2-agent` definition. No later Phase 2
+  task (`p2-task` or later) may start before that review and separate authorization.
 
 ## 6. Phase-by-Phase Progress
 
@@ -100,7 +106,7 @@ All 15 phases from the approved roadmap, in roadmap order:
 | --- | --- | --- | --- | --- |
 | Phase 0 | تثبیت محصول و معماری | 12 | Completed and closed | Approved and closed by the independent architectural reviewer on 2026-12-20; roadmap shows 12/12 tasks checked |
 | Phase 1 | Foundation — زیرساخت اولیه | 16 | Completed and closed | `src/agent/`, `tests/`, CI workflow; PR #1 merged into `main` as `666cf597...` on 2026-12-21; roadmap shows 16/16 tasks checked |
-| Phase 2 | Core Architecture & Domain Model | 9 | Not started | Roadmap only: `p2-*` |
+| Phase 2 | Core Architecture & Domain Model | 9 | In progress | Mission 2.1 (`p2-agent`) documentation in progress; awaits independent review; 0/9 checked |
 | Phase 3 | Database & Agent Registry | 8 | Not started | Roadmap only: `p3-*` |
 | Phase 4 | Scheduler & Durable Task Queue | 8 | Not started | Roadmap only: `p4-*` |
 | Phase 5 | Agent Runtime & Worker Engine | 8 | Not started | Roadmap only: `p5-*` |
@@ -218,8 +224,16 @@ verification requirements of each phase.
 
 - Conceptual definitions exist for six core concepts: Agent, Task, Schedule, Execution,
   Worker, Plugin (`docs/architecture/domain-model.md`).
+- Phase 2 Mission 2.1 (`p2-agent`, in progress, documentation only): the Agent entity
+  contract in `docs/architecture/domain-model.md` was expanded. It defines identity
+  (`agent_id` UUID, mutable `name`, optional `description`), configuration ownership,
+  validation, defaults and versioning (`schema_version`, `revision`), the lifecycle states
+  (`created`, `disabled`, `enabled`, `archived`) with an explicit transition table, the
+  invariants, the security rules for agent configuration, and the boundary between domain
+  concepts and future persistence or API code.
+- Detailed contracts for Task, Schedule, Execution, Worker, Plugin, events and the shared
+  state machine remain assigned to the later Phase 2 tasks. They have not started.
 - No database models, tables, migrations, or domain code exist.
-- Detailed entity contracts, events, and state machine design are assigned to Phase 2.
 - Concrete persistence design is deferred to Phase 3.
 
 ## 12. Plugin System Status
@@ -346,9 +360,25 @@ Phase 0 12/12, Phase 1 16/16). The commit that updates this file contains only t
 documentation sync and the `p1-merge` checkbox; a file cannot contain its own commit SHA,
 so that SHA and its CI run are recorded in the final report.
 
+Phase 2 Mission 2.1 (`p2-agent`) work record (2026-12-21, in progress): documentation only.
+Changed files: `docs/architecture/domain-model.md` and `PROJECT_STATE.md`. No code, test,
+dependency, workflow, or roadmap file changed. Phase 2 adds no executable code in this
+mission; the existing CI gates (Ruff lint, Ruff format check, Pytest, package build) apply
+unchanged. No new ADR was added: the definition refines ADR 0003 and changes no accepted
+architecture principle. The roadmap SHA-256 is unchanged:
+`99a3dbdf47b5713fb45a4fec4583583afb789b20121018f6325c6a674a873231` (131 tasks, 28 checked,
+Phase 0 12/12, Phase 1 16/16, Phase 2 0/9). The mission branch is
+`feature/p2-agent-mission-2.1`; its commit SHA, PR, and CI run are recorded in the mission
+final report because this file cannot contain the SHA of its own commit.
+
 ## 16. Git Branch and Commit Information
 
-Verified with Git and GitHub CLI on 2026-12-21; PR #1 was merged into `main` with a merge
+Baseline for Phase 2 Mission 2.1 (2026-12-21): `main` at
+`27d36d91186b6a548d6749fd0c6bd3422713912a` (CI run 50762020928, success). The mission
+branch `feature/p2-agent-mission-2.1` was created from that baseline. Its commit SHA and PR
+status are recorded in the mission final report.
+
+Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
 
 - Working branch: `feature/initial-bootstrap` (merged into `main`; branch not deleted)
@@ -460,6 +490,18 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   statements from earlier stages. Where a statement describes an earlier repository state,
   a dated clarification marks it as historical. Residual risk: older commits in Git history
   still contain the old wording; Git history was not rewritten.
+- Phase 2 Mission 2.1 (`p2-agent`) is in progress and awaits independent review. Until that
+  review, no Phase 2 checkbox is ticked and no later Phase 2 task may start.
+- Open point for review, with the recommended resolution recorded in the domain model: the
+  Phase 3 roadmap item names the operations enable, stop, disable, and archive, while the
+  Phase 0 sketch lists the states `created -> disabled -> enabled -> archived`. This mission
+  treats `stop` as the intent that performs `enabled -> disabled` (no separate `stopped`
+  state) and treats `created` as a transient initial state that is never stored. A different
+  resolution must be decided before Phase 3 schema design.
+- Dependencies on later Phase 2 tasks: the permission-grant structure inside agent
+  configuration is completed by `p2-plugin-contract`; the value domain and defaults of
+  `task_defaults` are completed by `p2-task`. Until then, the Agent owns those keys but their
+  full typing is not fixed.
 
 ## 20. Deferred Ideas
 
@@ -473,8 +515,9 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 
 ## 21. Approved Next Step
 
-- No phase is active. Phase 0 and Phase 1 are closed. Phase 2 (Core Architecture & Domain
-  Model) has not started; it must not start until the user gives explicit approval.
+- Phase 2 is active. The only authorized work is Mission 2.1 (`p2-agent`), which is in
+  progress and awaits independent review. After review approval, the next step is given
+  separately. No later Phase 2 task may start before that review.
 
 ## 22. Recovery and Portability Status
 
