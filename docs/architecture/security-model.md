@@ -32,12 +32,13 @@ sandboxing, or audit logging. No such controls exist in the code today.
 ## Permission model
 
 A permission is a named, scoped authorization to perform an action category on a target
-scope. It is a tuple: subject (the acting Agent, or a Plugin acting for an Agent; the acting
-Agent is always identified and remains the permission subject), action category, target
-scope, and grant source (default policy, user grant, temporary grant). Plugin identity is
-attribution only; it never holds or grants permission. Effective permission is the
-intersection of what the Agent was granted, what the Plugin declares and what the current
-policy allows. A subject never has more permission than the narrowest of those layers.
+scope. It is a tuple: subject (the Agent), action category, target scope, and grant source
+(default policy, user grant, temporary grant). The Agent is the security subject and the
+holder of the grant. A Plugin is only attribution for an extension or capability used on
+behalf of that Agent; it never independently holds a permission or grant. Effective
+permission is the intersection of what the Agent was granted, what the Plugin declares and
+what the current policy allows. A subject never has more permission than the narrowest of
+those layers.
 Definition, grant, and enforcement are separate decisions (see
 `docs/architecture/domain-model.md`, `## Permission`). A declaration is a request, a grant is
 an explicit decision by an authorized principal, and enforcement is the core check at the
@@ -101,8 +102,11 @@ Rules for all categories:
 ### Extension point enforcement
 
 - Every extension invocation is an operation at the Agent boundary. The core enforces
-  Agent status, effective permissions, operation classification, required human approval,
-  and isolation before Plugin code runs.
+  effective permissions, operation classification, required human approval, and isolation
+  for extension use. Consistent with the Agent contract, Disable blocks new Task
+  assignments and new Execution starts and does not implicitly cancel existing Executions;
+  an existing Execution may continue extension invocations already allowed for it, under
+  the official Execution cancellation and fencing rules.
 - Enforcement must not rely on a Plugin limiting itself or on its declarations. A Plugin's
   own check is not an enforcement control and is never trusted as one.
 - An Extension Point is not a security exception. A Plugin cannot use an Extension Point to
@@ -139,7 +143,11 @@ Rules for all categories:
 ### Activation and deactivation
 
 - Activation is explicit per plugin and per agent capability.
-- Deactivation removes contributed tools immediately and stops new executions from using them.
+- Deactivation removes contributed tools from new extension invocations immediately. A
+  disabled or uninstalled Plugin cannot be used for a new extension invocation, and an
+  existing Execution must not treat a disabled Plugin as permission to start one.
+- Deactivation does not implicitly cancel an existing extension invocation or Execution;
+  existing work follows the official Execution cancellation and fencing rules.
 - Deactivation does not erase audit history.
 
 ### Isolation requirements

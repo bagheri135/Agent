@@ -1911,9 +1911,9 @@ Agent, Worker, Task, Execution, or security principal.
   Event, and Message identities. It provides attribution and provenance for a contribution,
   and supports compatibility, dependency, and audit records.
 - Plugin identity is not an authentication or authorization identity. It grants no
-  permission and cannot replace the acting Agent as the subject of a permission check. When
-  a Plugin acts, the acting Agent remains the subject and the Plugin identity records which
-  contribution acted.
+  permission and cannot replace the acting Agent as the subject of a permission check. The
+  Agent is the security subject and the holder of the grant. When a Plugin acts, the acting
+  Agent remains the subject and the Plugin identity records which contribution acted.
 
 ### Manifest and declared contributions
 
@@ -1994,9 +1994,11 @@ model.
 
 - Agents use Plugin capabilities only through the Tool Registry and documented Extension
   Points, under the acting Agent's permissions and policy.
-- A disabled or uninstalled Plugin stops contributing capabilities immediately. New
-  invocations cannot use it; already running work follows the Execution cancellation and
-  fencing rules.
+- A disabled or uninstalled Plugin cannot be used for new extension invocations with
+  immediate effect. Disabling or uninstalling a Plugin does not implicitly cancel an
+  existing extension invocation or Execution; existing work follows the official Execution
+  cancellation and fencing rules. An existing Execution must not treat a disabled Plugin as
+  permission to start a new extension invocation.
 - A Plugin cannot bypass Worker ownership, capacity, lease, or fencing rules. A Worker never
   grants a Plugin permission.
 - A Plugin cannot bypass the Event and Message contract, spoof a producer or core Event type,
@@ -2054,9 +2056,12 @@ state.
 ### Security and permission boundary
 
 - Invoking an extension is an operation under the acting Agent's security boundary. The core
-  checks the Agent's current status, effective permissions, operation classification,
-  required approvals, and isolation before the extension runs. An Extension Point is not a
-  trust exception and never grants or widens permission.
+  checks effective permissions, operation classification, required approvals, and isolation
+  before extension use. Consistent with `## Agent`, Agent Disable prevents new Task
+  assignments and new Execution starts and does not implicitly cancel existing Executions;
+  an existing Execution may continue extension invocations already allowed for it, under
+  the official Execution cancellation and fencing rules. An Extension Point is not a trust
+  exception and never grants or widens permission.
 - The Plugin's own checks, declarations, or self-limitation are never sufficient to enforce
   security. Enforcement belongs to the core at the Agent boundary; a Plugin cannot waive,
   override, or replace it.

@@ -231,10 +231,10 @@ only explicitly approved checkbox states are synchronized there.
   approved and closed on 2026-12-21; the Phase 2 phase itself stays open).
 - Last closed mission: `p2-events` — «تعریف Event، پیام‌ها و ارتباط میان اجزا» — approved,
   closed, and merged through PR #6 (squash merge commit
-  `38e1e3f8cca51cae672866aae698f7ce9078f1ae`). The next mission is not issued yet. No later
-  Phase 2 task is authorized until the technical lead issues a separate mission. The next
-  unchecked Phase 2 task in roadmap order is `p2-plugin-contract` — «تعریف مفاهیم Plugin،
-  Extension Point و Permission» — but no mission is issued for it.
+  `38e1e3f8cca51cae672866aae698f7ce9078f1ae`). Current mission: `p2-plugin-contract` —
+  «تعریف مفاهیم Plugin، Extension Point و Permission» — is in progress on branch
+  `feature/p2-plugin-contract` with Draft PR #7; documentation only and review pending. No
+  later Phase 2 task is authorized until the technical lead issues a separate mission.
 
 ## 6. Phase-by-Phase Progress
 
@@ -1140,10 +1140,11 @@ Recorded only as deferred items; they are not approved scope and add no phases:
   `7adc57670a180b0be305f86cda8302fa0731bf72`; PR #6 squash merge commit
   `38e1e3f8cca51cae672866aae698f7ce9078f1ae`).
 - Last closed mission: `p2-events` — «تعریف Event، پیام‌ها و ارتباط میان اجزا» — approved,
-  closed, and merged; roadmap checkbox `p2-events` is checked on `main`. The next mission
-  is not issued yet. Next unchecked Phase 2 task in roadmap order: `p2-plugin-contract` —
-  «تعریف مفاهیم Plugin، Extension Point و Permission»; no mission is issued for it. No
-  later Phase 2 task is authorized until the technical lead issues the next mission.
+  closed, and merged; roadmap checkbox `p2-events` is checked on `main`. Current mission:
+  `p2-plugin-contract` — «تعریف مفاهیم Plugin، Extension Point و Permission» — is in
+  progress on branch `feature/p2-plugin-contract` with Draft PR #7; documentation only,
+  review pending, and the roadmap checkbox is not ticked. No later Phase 2 task is
+  authorized until the technical lead issues the next mission.
 
 ## 22. Recovery and Portability Status
 
