@@ -445,9 +445,11 @@ This contract fixes meaning and rules, not implementation:
 - Deferred to Phase 13 (backup and restore): storing and reconciling the revision
   high-water mark during restore.
 - Deferred to later phases: permission-grant structure (`p2-plugin-contract`), Task timeout
-  default and execution timing (`p2-execution`), Task type catalog and error retryability
-  catalog (Phase 5), model provider contracts (Phase 9), secret storage (Phase 6), approval
-  workflow and audit storage (Phase 6).
+  default and Execution result, error, and timing domain definitions (`p2-execution`),
+  Task type catalog and executable input/output schema validation implementation
+  (`p5-runtime`), Task input, output, result, and run-time storage (`p5-results`), error
+  catalog and retryability classification (`p5-retry`), model provider contracts (Phase 9),
+  secret storage (Phase 6), approval workflow and audit storage (Phase 6).
 - This document does not fix the serialization encoding of the configuration at rest.
 
 ### Capabilities
@@ -527,8 +529,10 @@ Rules:
   Task.
 - `task_type_version` defines both the input schema and the output schema. A breaking schema
   change requires a new `task_type_version`; within one version the schemas are fixed. The
-  Task type catalog and the schema definition language belong to the phase that implements
-  task types; this contract fixes the validation behavior below.
+  Task type catalog, the schema definition language, and the executable input/output
+  schema validation implementation belong to `p5-runtime`; Task input, output, result, and
+  run-time storage belong to `p5-results`. This contract fixes the validation behavior
+  below.
 - Status changes, priority changes, and payload amendments use the same atomicity model as
   the Agent contract: one atomic operation per accepted change, the complete previous state
   on any rejection or failure, and `updated_at` stored with the change.
@@ -651,7 +655,9 @@ Rules for each state:
 - **`succeeded`**: final. The validated output is stored. No further attempt can start.
 - **`failed`**: final. Attempts are exhausted or a non-retryable failure occurred. No
   output is stored; the error summary of the last Execution is the diagnostic record.
-- **`cancelled`**: final. Stop was requested by a user or the system. No output is stored.
+- **`cancelled`**: final. Cancellation was accepted for the Task by an authorized user or
+  system action. An Agent Stop or another system action can be one cause; it is not the
+  only cause. No output is stored.
 
 Cancellation and Execution relationship:
 
@@ -665,9 +671,11 @@ Cancellation and Execution relationship:
 
 Task state vs. Execution attempt:
 
-- A Task has one or more Execution attempts over its life; `attempts_used` counts attempts
-  started and never decreases. Attempt numbers start at `1` and equal the value of
-  `attempts_used` after the increment, up to `max_attempts`.
+- A Task may have zero or more Execution attempts over its life. A Task cancelled while
+  `pending` or `queued` has none. If an attempt has started, it has one or more distinct
+  Execution records. `attempts_used` counts attempts started and never decreases. Attempt
+  numbers start at `1` and equal the value of `attempts_used` after the increment, up to
+  `max_attempts`.
 - At most one Execution attempt is active at a time for one Task, and a Task is `running`
   exactly while one attempt is active.
 - The Task holds logical state, policy, immutable input, final output, priority, and
@@ -712,7 +720,7 @@ A Task has one retry policy, resolved and stored at creation with these fields:
 | Field | Meaning | Valid range | Platform default |
 | --- | --- | --- | --- |
 | `max_attempts` | Total Execution attempts allowed, including the first attempt | Integer `1` to `10` | `3` |
-| `retry_base_delay_seconds` | Delay before the first retry | Integer `1` to `3600` | `30` |
+| `retry_base_delay_seconds` | Delay before the first retry | Integer `1` to `600` | `30` |
 | `retry_max_delay_seconds` | Maximum delay between attempts | Integer, at least `retry_base_delay_seconds`, at most `86400` | `600` |
 
 Count and precedence:
@@ -726,6 +734,11 @@ Count and precedence:
   stored explicitly in the Task `retry_policy`. Agent `task_defaults` defines only
   `max_attempts` and `priority`; the two delay fields always use the Task value or their
   platform default.
+- The resolved `retry_max_delay_seconds` must be greater than or equal to the resolved
+  `retry_base_delay_seconds`. The two platform defaults (`30` and `600`) satisfy this. If
+  an explicit combination violates it (for example a base larger than the cap), the
+  configuration is rejected atomically: nothing is stored, and the values are never
+  silently clamped, rewritten, or reinterpreted.
 - Later changes to Agent defaults never change an existing Task. The retry policy is fixed
   at creation and immutable for the whole life of the Task, including before execution
   begins. A different policy needs a new Task.
@@ -762,8 +775,8 @@ Error classes:
 - Every failed Execution records an error kind (see `## Execution`). Each error kind has a
   fixed retryability classification: retryable (transient conditions such as a timeout, a
   temporary unavailability, or an expired lease) or non-retryable (permanent conditions).
-  The error catalog and its classification belong to Phase 5 (`p5-retry`). An unknown or
-  unlisted error kind is non-retryable (fail closed).
+  The error catalog and its retryability classification belong to `p5-retry`. An unknown
+  or unlisted error kind is non-retryable (fail closed).
 - These are always non-retryable: cancellation, invalid input or validation failure, unknown
   task type or schema version, permission denial, approval denial or missing approval,
   policy or safety denial, configuration error, and `output_invalid`.
@@ -785,14 +798,15 @@ Error classes:
 
 ### Relationship with executions
 
-- A Task has one or more Execution attempts over its life; each attempt is a distinct
-  Execution record.
+- A Task may have zero or more Execution attempts over its life. If an attempt has started,
+  it has one or more distinct Execution records; each attempt is a separate record.
 - Exactly zero or one Execution attempt is active at a time for one Task.
 - A Task's final output exists only for `succeeded` and comes from its successful Execution.
   Failed and cancelled Tasks have no output. Execution history is retained append-only under
   ADR 0008 and `data-retention-and-recovery.md`, even after the Task reaches a final state.
-- Execution timeout and timing rules belong to `p2-execution`; this contract assigns the
-  Agent `task_defaults` timeout key there and defines no timeout value.
+- Execution result, error, and timing domain definitions belong to `p2-execution`; this
+  contract assigns the Agent `task_defaults` timeout key there and defines no timeout
+  value.
 
 ### Boundaries deferred from this contract
 
@@ -800,8 +814,10 @@ Error classes:
   and transaction mechanisms.
 - Phase 4 (`p4`): queue ordering and dispatch mechanism; Task creation for Schedule
   occurrences.
-- Phase 5: Task type catalog and schema validation engine, error catalog and retryability
-  classification (`p5-retry`), dispatch fencing mechanism, and cooperative cancellation.
+- Phase 5: Task type catalog and executable input/output schema validation implementation
+  (`p5-runtime`); Task input, output, result, and run-time storage (`p5-results`); error
+  catalog and retryability classification (`p5-retry`); dispatch fencing mechanism; and
+  cooperative cancellation.
 - Phase 6: enforcement of permissions and approvals for Task creation, priority changes,
   input amendments, and audit records.
 - API phase: endpoint shapes, status codes, and error payload format.
@@ -915,8 +931,8 @@ A concrete execution instance or attempt of a task.
 - A failed attempt is retryable only when its error kind is classified as retryable,
   cancellation was not accepted for the Task, and the Task's `max_attempts` is not reached
   (the total attempt count, including the first attempt; see `## Task`, "Retry policy"). Error
-  kinds and their retryability classification belong to the error catalog of Phase 5
-  (`p5-retry`); an unknown or unlisted error kind is non-retryable.
+  kinds and their retryability classification belong to the error catalog owned by
+  `p5-retry`; an unknown or unlisted error kind is non-retryable.
 - The Task decides the next step under its retry policy: return to `queued` with a computed
   delay, or mark the Task `failed` (final).
 - An Execution attempt is never reused. Each retry is a new Execution attempt with the next

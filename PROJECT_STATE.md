@@ -597,7 +597,8 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   repository roadmap.
 - `p1-merge` is complete: the user approved the merge, PR #1 was merged into `main`, and
   the checkbox is checked in the repository roadmap.
-- Phase 0 is closed. Phase 2 must not start until the user gives explicit approval.
+- Phase 0 is closed. Phase 2 is active. `p2-agent` is approved and closed; `p2-task` is
+  in independent review and remains unchecked; no later Phase 2 task is authorized.
 - Repository security settings other than Private Vulnerability Reporting are unchanged;
   Dependabot security updates, non-provider secret scanning patterns, and secret scanning
   validity checks remain disabled. These are not part of approved scope in this mission.
@@ -635,15 +636,19 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   and archive, so the Phase 3 lifecycle implementation must follow these rules.
 - Task contract decisions pending review (`p2-task`, in progress): priority domain `1` to
   `5` with platform default `3`; `max_attempts` range `1` to `10` with platform default
-  `3`; deterministic exponential retry delay (base `30` s, cap `600` s, no jitter); Task
-  input limit 256 KiB and output limit 1 MiB; input immutable from `queued`; Task creation
-  and `queued -> running` both require the Agent to be currently `enabled`; retry policy
-  immutable from creation. These choices await independent review.
+  `3`; deterministic exponential retry delay with no jitter (base `1` to `600` s, platform
+  default `30` s; cap at least the base and at most `86400` s, platform default `600` s;
+  invalid base/cap combinations rejected atomically); Task input limit 256 KiB and output
+  limit 1 MiB; input immutable from `queued`; Task creation and `queued -> running` both
+  require the Agent to be currently `enabled`; retry policy immutable from creation; a Task
+  may have zero or more Execution attempts. These choices await independent review.
 - Dependencies after `p2-task`: the permission-grant structure inside agent configuration is
-  completed by `p2-plugin-contract`; the Task timeout default and execution timing are
-  assigned to `p2-execution`; the Task type catalog and error retryability catalog are
-  assigned to Phase 5 (`p5-retry`). The term `max_attempts` (total attempts including the
-  first) is fixed and both contracts use it.
+  completed by `p2-plugin-contract`; the Task timeout default and Execution result, error,
+  and timing domain definitions are assigned to `p2-execution`; the Task type catalog and
+  executable input/output schema validation implementation are assigned to `p5-runtime`;
+  Task input, output, result, and run-time storage to `p5-results`; the error catalog and
+  retryability classification to `p5-retry`. The term `max_attempts` (total attempts
+  including the first) is fixed and both contracts use it.
 - Implementation boundaries deferred with this contract: Phase 3 (transaction, uniqueness,
   compare-and-set, archive precondition mechanisms), Phase 4 (Schedule suppression
   mechanism), Phase 5 (dispatch fencing and cooperative cancellation), Phase 6 (approval
