@@ -11,11 +11,13 @@ future implementation milestone must update this file before it can be accepted 
   on that commit succeeded; the roadmap checkbox `p2-execution` is checked on `main`.
 - Status source: `git fetch` and direct inspection of the local repository, remote GitHub
   state, GitHub API, and GitHub Actions runs on 2026-12-21.
-- Actual `main` HEAD on GitHub at verification: `95e25588963ed5070c18feb2877ca053969311df`
+- Historical verified `main` HEAD (at the previous consistency update):
+  `95e25588963ed5070c18feb2877ca053969311df`
   (post-merge reconciliation commit for PR #4; parent
   `d948bd9f3d0a761139bace2e388cd4b716e6449b`; CI run 50791034371, success). This consistency
-  fix changes only `PROJECT_STATE.md`; its commit SHA and CI run are recorded in the final
-  report because this file cannot contain the SHA of its own commit. Earlier verified
+  fix changes only `PROJECT_STATE.md`. Current `main` HEAD: the commit that updates
+  this file; its SHA and CI run are recorded in the final report because this file
+  cannot contain the SHA of its own commit. Earlier verified
   state: PR #4 squash merge commit
   `d948bd9f3d0a761139bace2e388cd4b716e6449b` (single parent
   `05a4765e6949dee5318f5d340320ea2ee93f65e7`; CI run 50790000210, success). Earlier
@@ -59,11 +61,12 @@ only explicitly approved checkbox states are synchronized there.
 
 - URL: https://github.com/bagheri135/Agent
 - Default branch: `main`
-- Current integration branch: `main` (actual GitHub HEAD at verification:
-  `95e25588963ed5070c18feb2877ca053969311df`, the post-merge reconciliation commit for
-  PR #4; CI run 50791034371, success). This consistency fix advances `main` by one
-  `PROJECT_STATE.md`-only commit; its SHA and CI run are in the final report. No active
-  feature mission branch exists.
+- Current integration branch: `main`; the current `main` HEAD is the commit that updates
+  this file; its SHA and CI run are recorded in the final report. No active feature
+  mission branch exists.
+- Historical verified `main` HEAD (at the previous consistency update):
+  `95e25588963ed5070c18feb2877ca053969311df` (the post-merge reconciliation commit
+  for PR #4; CI run 50791034371, success).
 - Historical merged branches that still exist and are not active:
   `feature/p2-execution-contract` (Phase 2 `p2-execution`, merged by PR #4 as squash commit
   `d948bd9f3d0a761139bace2e388cd4b716e6449b`), `feature/p2-task-contract` (Phase 2
@@ -513,7 +516,7 @@ description, order, phase structure, or scope changed. The roadmap SHA-256 chang
 `c1784817053654401f51baae8d4df1f87912eaf85b81fbbab864edef805c5266` to
 `53126f7d28594bad6dbb59755d5089c5225fe7038cbe94267cd336fadea0f121` (131 tasks, 29 checked,
 Phase 0 12/12, Phase 1 16/16, Phase 2 1/9, Phases 3-14 0). This file also records the
-current `main` baseline, the branch state, and the next authorized task. No code, test,
+current branch state and the next authorized task. No code, test,
 dependency, or workflow changed.
 
 Phase 2 Mission `p2-task` work record (2026-12-21, documentation only; approved by the
@@ -613,7 +616,9 @@ Branch status verified on 2026-12-21 after the `p2-execution` merge: remote bran
 `main`, `feature/initial-bootstrap`, `feature/p2-agent-mission-2.1`,
 `feature/p2-task-contract`, and `feature/p2-execution-contract`. The last four are
 historical merged branches, not active mission branches. `main` is the only integration
-branch; its actual GitHub HEAD at verification was
+branch; the current `main` HEAD is the commit that updates this file; its SHA
+and CI run are recorded in the final report. Historical verified `main`
+HEAD (at the previous consistency update) was
 `95e25588963ed5070c18feb2877ca053969311df`.
 
 Phase 2 Mission `p2-task` branch record (2026-12-21): branch `feature/p2-task-contract`
