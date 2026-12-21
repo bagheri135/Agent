@@ -10,11 +10,13 @@ future implementation milestone must update this file before it can be accepted 
   persistence correction (storage version 2 with `sourceChecks`; legacy v1 browser state
   ignored and re-saved as version 2) plus the v2 payload project identity validation
   (version 2 payloads must have `project === "Agent"`; v2-shaped payloads that fail
-  validation are rejected instead of being treated as legacy data)
+  validation are rejected instead of being treated as legacy data) plus the rebase of
+  `feature/initial-bootstrap` onto latest `main` (README conflict resolved) and the full
+  local validation re-run on the rebased tree
 - Status source: direct inspection of the local repository, remote GitHub state, GitHub API
   security settings, and GitHub Actions runs on 2026-12-20.
-- Verified parent baseline: commit `95087f972bb214596363305f38eaead8dbd43324`, CI run
-  https://github.com/bagheri135/Agent/actions/runs/50678668298 (success).
+- Verified baseline: branch head commit `f62c7ddd806d15a04dd03ae651e7adcce0684cc4`,
+  CI run https://github.com/bagheri135/Agent/actions/runs/50686463102 (success).
 
 Status labels used in this file:
 
@@ -258,10 +260,11 @@ verification requirements of each phase.
 
 ## 15. Test and CI Results
 
-Local checks passed on 2026-12-20 on the working tree of this update (based on verified
-parent commit `95087f972bb214596363305f38eaead8dbd43324`; roadmap HTML inline script now
-enforces the v2 payload project identity validation; documentation, project state, and
-roadmap hash references updated; application code, tests, and roadmap checkbox
+Local checks passed on 2026-12-20 on the current branch tree (branch head commit
+`f62c7ddd806d15a04dd03ae651e7adcce0684cc4`, after rebasing the branch onto latest
+`main` and resolving the README conflict; roadmap HTML inline script now enforces the
+v2 payload project identity validation; documentation, project state, and roadmap hash
+references updated; application code, tests, and roadmap checkbox
 attributes unchanged):
 
 | Check | Result |
@@ -274,6 +277,9 @@ attributes unchanged):
 
 Additional manual verification on 2026-12-20:
 
+- Branch rebase: `feature/initial-bootstrap` was rebased onto latest `main`; the README
+  conflict was resolved by keeping the feature branch final README; the tree after the
+  rebase is identical to the pre-rebase feature branch head.
 - Built wheel `agent-0.1.0-py3-none-any.whl` contains the console entry point
   `agent = agent.main:run`, `License-Expression: Apache-2.0`, and the bundled `LICENSE` file.
 - Live server started with `uv run agent` on `127.0.0.1:8123` (port 8000 was already used by
@@ -283,7 +289,7 @@ Additional manual verification on 2026-12-20:
 - All tracked files use LF line endings (`git ls-files --eol`: 38 files `i/lf w/lf`).
 - Roadmap v2 persistence implementation: storage version 2 with `sourceChecks`; v2 payload validation requires version 2, project `Agent`, plain-object `checks` and `sourceChecks`; v2-shaped payloads that fail validation are rejected (not treated as legacy data).
 - Project identity validation: added to `isValidV2Payload()` in the roadmap HTML inline script; backups from another project are rejected on import with a Persian status message.
-- Scenario results (jsdom harness; not real-browser testing): A legacy v1 migration, B local v2 override, C source change precedence, D new task default, E export/import round trip, F stale backup reconciliation, G reset to HTML defaults, H storage unavailable, I reject backup from another project; all pass.
+- Scenario results (jsdom harness; not real-browser testing; the jsdom harness is external to the repository and is not independently re-runnable in this repository): A legacy v1 migration, B local v2 override, C source change precedence, D new task default, E export/import round trip, F stale backup reconciliation, G reset to HTML defaults, H storage unavailable, I reject backup from another project; all pass.
 - Storage failure tests: getItem throws, setItem throws, removeItem throws; all pass (storage unavailable path, setItem failure status with box still usable, v2 state stored despite removeItem failure).
 - Verification method: jsdom harness (node + jsdom); no real browser test was performed.
 - Remaining risk: jsdom harness is not a real browser; real-browser behavior of the inline script (events, file import and export) was not exercised in a real browser.
@@ -293,6 +299,7 @@ GitHub Actions (verified through `gh run list` on 2026-12-20):
 
 | Commit | Workflow | Result | Run |
 | --- | --- | --- | --- |
+| `f62c7dd` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50686463102 |
 | `af1d1f2` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50644761700 |
 | `820b144` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50677875373 |
 | `95087f9` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50678668298 |
@@ -306,51 +313,62 @@ GitHub Actions (verified through `gh run list` on 2026-12-20):
 | `ff59a8e` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50589491224 |
 | `ffcf3e2` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50588601611 |
 
-The last fully verified baseline is `95087f9`, which is also the latest completed CI run
-listed here. The commit that updates this file contains documentation corrections, roadmap
-hash reference updates, and the roadmap v2 project identity validation records; a file
-cannot contain its own commit SHA, so that SHA and its CI run are recorded in PR #1 and in
+The last fully verified baseline is `f62c7dd`, which is also the latest completed CI run
+listed here. The commit that updates this file contains documentation corrections,
+roadmap hash reference updates, and the full validation re-run records; a file cannot
+contain its own commit SHA, so that SHA and its CI run are recorded in PR #1 and in
 the final report, and must be copied into this section at the next milestone update.
 
 ## 16. Git Branch and Commit Information
 
-Verified with Git and GitHub CLI on 2026-12-20; the pre-merge review edits advance the branch head, so these SHAs show the last fully verified baseline:
+Verified with Git and GitHub CLI on 2026-12-20; the branch was rebased onto latest `main`
+and the full validation was re-run on the rebased tree; these SHAs show the current branch
+head:
 
 - Working branch: `feature/initial-bootstrap`
-- Local HEAD: `95087f972bb214596363305f38eaead8dbd43324` (last fully verified baseline commit)
-- Remote `origin/feature/initial-bootstrap`: `95087f972bb214596363305f38eaead8dbd43324`
-- PR #1 head commit: `95087f972bb214596363305f38eaead8dbd43324` (matches local and remote)
-- `main`: `5adc2eb4f75e030cca07f348cfbb043ab4a6cc16` (unchanged)
+- Local HEAD: `f62c7ddd806d15a04dd03ae651e7adcce0684cc4` (current branch head)
+- Remote `origin/feature/initial-bootstrap`: `f62c7ddd806d15a04dd03ae651e7adcce0684cc4`
+- PR #1 head commit: `f62c7ddd806d15a04dd03ae651e7adcce0684cc4` (matches local and remote)
+- `main`: `80907f82a68fde6d77c11002a99ec02ac677c624`
 - Working tree: clean
 
 Recent history on the branch (newest first):
 
-- `95087f9` Update project state with latest baseline and CI results
-- `d467b77` Synchronize approved p1-security-setting checkbox and update Phase 1 records
-- `ef0af21` Finalize Phase 1 verification, enable private reporting, and sync p1-pr-head
-- `d209fa1` Synchronize approved p0-state-file checkbox and finalize Phase 0 state
-- `215adb9` Synchronize five approved Phase 0 checkboxes and update project state
-- `e4c2bb8` Finalize PROJECT_STATE.md and all-phase acceptance criteria; add roadmap
-- `d9d81f0` Add Phase 0 architecture foundation and project state record
-- `964e118` Align Phase 1 documentation with final CI and security state
-- `ff59a8e` Harden Phase 1 CI, line endings, security policy, and test client
-- `ffcf3e2` Bootstrap Phase 1 foundation for Agent platform
+- `f62c7dd` Record latest baseline and CI result in project state
+- `4974ad3` Update project state with latest baseline and CI results
+- `617923d` Correct roadmap v2 payload project identity validation and update project state
+- `bb49e97` Correct roadmap browser persistence with storage version 2
+- `0368ff7` Correct roadmap synchronization policy and finalize pre-merge project state
+- `4c55654` Synchronize approved p1-security-setting checkbox and update Phase 1 records
+- `f60f6eb` Finalize Phase 1 verification, enable private reporting, and sync p1-pr-head
+- `68fbcdd` Synchronize approved p0-state-file checkbox and finalize Phase 0 state
+- `e90a28b` Synchronize approved Phase 0 roadmap checkboxes and reconcile project state
+- `33ee177` Finalize Phase 0 state and phase acceptance criteria
+- `9170bfe` Add Phase 0 architecture foundation and project state record
+- `b797940` Align Phase 1 documentation with final CI and security state
+- `f35bb8c` Harden Phase 1 CI, line endings, security policy, and test client
+- `45e84ce` Bootstrap Phase 1 foundation for Agent platform
+- `80907f8` docs(agent): write project overview and development status
 - `5adc2eb` Initialize Agent repository with project identity and Apache-2.0 license
 
 Special case for this file: `PROJECT_STATE.md` cannot contain the SHA of the commit that
-adds it. The pre-merge review commit created in this mission advances the branch head
-above; its SHA is available in PR #1 and in the final report. No earlier SHA in this section
-is presented as the current latest SHA after that commit is pushed.
+updates it. The next commit (this update of the document) advances the branch head above;
+its SHA is available in PR #1 and in the final report. The baseline recorded in this
+section is the current branch head; the final commit SHA is recorded in the final report.
+No earlier SHA in this section is presented as the current latest SHA after that commit
+is pushed.
 
 ## 17. Open Pull Requests
 
 - PR #1: https://github.com/bagheri135/Agent/pull/1
   - Verified with `gh pr view 1` on 2026-12-20: OPEN, Draft, base `main`, head
     `feature/initial-bootstrap`, merge state CLEAN, not merged.
-  - Head commit verified before the pre-merge review edits:
-    `95087f972bb214596363305f38eaead8dbd43324` (equal to local and remote branch head).
-  - This pre-merge review commit advances the PR head; its actual SHA and CI result are
-    shown in PR #1 and in the final report.
+  - Head commit (after the rebase of the branch onto latest `main` and the resolution of
+    the README conflict): `f62c7ddd806d15a04dd03ae651e7adcce0684cc4`
+    (equal to local and remote branch head).
+  - The rebase and the full validation re-run are recorded in this section; the actual SHA
+    and CI result of the commit that updates this document are shown in PR #1 and in the
+    final report.
   - Draft status is not changed; PR #1 must stay OPEN and Draft and must not be merged
     without explicit approval.
 
