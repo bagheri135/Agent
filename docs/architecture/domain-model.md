@@ -172,14 +172,14 @@ Key rules:
   approve a grant for itself. A grant that is unknown, incomplete, or cannot be interpreted
   is rejected and fails closed. The full grant schema and validation belong to task
   `p2-plugin-contract`; this contract fixes attribution, ownership, and the fail-closed rule.
-- `task_defaults` is owned by the Agent. Its keys are the task-level defaults named in Phase 0
-  (priority, retry limit, timeout). The retry default uses one term and one meaning across
-  the model: `max_attempts` is the total number of Execution attempts allowed, including the
-  first attempt, so the number of retries is `max_attempts - 1`. The Task retry policy uses
-  the same term and meaning (see `## Task`, "Failure and retry"). The value domain and
-  platform defaults of the keys belong to task `p2-task`. Until `p2-task` completes, this
-  contract fixes only ownership and this term: an absent key means that the Task uses the
-  platform default.
+- `task_defaults` is owned by the Agent. Its supported keys are `priority` and
+  `max_attempts`. Their value domains, platform defaults, and precedence are defined in
+  `## Task` ("Priority" and "Retry policy"): `priority` is `1` to `5` with platform default
+  `3`, and `max_attempts` is the total number of Execution attempts allowed, including the
+  first attempt, in the range `1` to `10` with platform default `3`. An absent key means
+  that the platform default of the Task contract applies. The Phase 0 list also names a
+  timeout default; timeout is an Execution timing rule, so its key name, value domain, and
+  default are assigned to `p2-execution`.
 
 Validation rules:
 
@@ -444,9 +444,10 @@ This contract fixes meaning and rules, not implementation:
   Execution start, and the cooperative cancellation used by Stop.
 - Deferred to Phase 13 (backup and restore): storing and reconciling the revision
   high-water mark during restore.
-- Deferred to later phases: permission-grant structure (`p2-plugin-contract`), task default
-  value domains (`p2-task`), model provider contracts (Phase 9), secret storage (Phase 6),
-  approval workflow and audit storage (Phase 6).
+- Deferred to later phases: permission-grant structure (`p2-plugin-contract`), Task timeout
+  default and execution timing (`p2-execution`), Task type catalog and error retryability
+  catalog (Phase 5), model provider contracts (Phase 9), secret storage (Phase 6), approval
+  workflow and audit storage (Phase 6).
 - This document does not fix the serialization encoding of the configuration at rest.
 
 ### Capabilities
@@ -474,69 +475,336 @@ resource limits.
 
 ## Task
 
-A logical unit of work assigned to an agent.
+A logical unit of work assigned to exactly one Agent. A Task is the durable definition of the
+work, its policy, and its state. It is not an Execution: an Execution is one attempt to
+perform a Task.
 
-### Task identity
+This section is the normative contract for the Task entity (roadmap task `p2-task`). It
+refines the Phase 0 boundary in ADR 0003 and the Agent contract (`p2-agent`), and it completes
+the Task-level defaults that the Agent configuration refers to. It changes no approved
+Agent guarantee.
 
-- Stable task ID.
-- Owning agent ID.
-- Optional source reference: schedule ID and occurrence time, or a manual request.
-- Creation and update times.
+### Task identity, ownership, and metadata
 
-### Input and output
+| Field | Meaning | Rules |
+| --- | --- | --- |
+| `task_id` | Stable Task identifier | Required. System-generated RFC 9562 UUID (UUIDv4 default), canonical lowercase form. Immutable, globally unique, never reused, never supplied by a caller. |
+| `agent_id` | Owning Agent | Required. Exactly one. Immutable. Must reference an existing Agent. |
+| `task_type` | Task type identifier | Required. Namespaced stable identifier supplied by the Task type catalog. Immutable. |
+| `task_type_version` | Version of the task type contract | Required. Positive integer starting at `1`. Immutable. Selects the input and output schemas. |
+| `source` | Provenance | Required. Either `manual` or a Schedule occurrence (`schedule_id` and `scheduled_for`). Immutable after creation. |
+| `priority` | Dispatch order value | Required. Integer `1` to `5`; see "Priority". Mutable only before execution starts. |
+| `status` | Task state | Required. One of `pending`, `queued`, `running`, `succeeded`, `failed`, `cancelled`. |
+| `input` | Structured input payload | Required. Validated structured data. Immutable from `queued` onward. |
+| `output` | Structured result payload | Present if and only if `status` is `succeeded`. Absent otherwise. |
+| `retry_policy` | Retry settings | Required. Resolved and stored at creation. Immutable for the whole life of the Task. |
+| `attempts_used` | Number of Execution attempts started | Integer, starts at `0`, never decreases. |
+| `next_attempt_at` | Earliest allowed start of the next attempt | Present while a retry delay is pending in `queued`; UTC timestamp. Absent otherwise. |
+| `queue_seq` | Queue order sequence number | Present while `queued`; assigned atomically when the Task enters `queued`; strictly increasing; no two queued Tasks share a value. |
+| `created_at` | Creation time | Required. UTC. Immutable. |
+| `updated_at` | Last accepted change time | Required. UTC. Never decreases. |
 
-- Input: structured data for the work, plus a task type or handler name.
-- Output: structured result data defined by the task type.
-- Both are versioned by the task type. A task record does not embed secrets.
+Rules:
 
-### Task lifecycle
+- Ownership: a Task belongs to exactly one Agent, fixed at creation. A Task never changes
+  owner.
+- Creation requires the owning Agent's current stored status to be `enabled`, verified in
+  the same atomic operation that stores the Task (consistent with the Agent fencing
+  guarantees). Creating a Task for a `disabled` or `archived` Agent is rejected.
+- A Task is data, not a security principal. It carries no permissions of its own. It can
+  never expand, inherit extra, or bypass the permissions, approval rules, or status of its
+  Agent. Every check during execution uses the owning Agent's current permissions and
+  policy.
+- `source` provenance:
+  - `manual`: created by an explicit request. Two manual requests create two distinct Tasks.
+    Manual creation has no client-supplied `task_id` and no external idempotency key in this
+    contract.
+  - `schedule`: created for one due Schedule occurrence. It carries the `schedule_id` and
+    the occurrence time `scheduled_for` in UTC. The pair is unique per Schedule (see
+    `## Schedule`, "Duplicate prevention").
+- `source`, `agent_id`, `task_type`, `task_type_version`, `task_id`, and `created_at` are
+  immutable after creation. Changing the task type, its version, or the owner requires a new
+  Task.
+- `task_type_version` defines both the input schema and the output schema. A breaking schema
+  change requires a new `task_type_version`; within one version the schemas are fixed. The
+  Task type catalog and the schema definition language belong to the phase that implements
+  task types; this contract fixes the validation behavior below.
+- Status changes, priority changes, and payload amendments use the same atomicity model as
+  the Agent contract: one atomic operation per accepted change, the complete previous state
+  on any rejection or failure, and `updated_at` stored with the change.
+
+### Input and output contract
+
+Input and output are structured data only. They use the JSON-compatible value model (object,
+array, string, number, boolean, null, composed without limit except the size limits below).
+They never contain executable instructions, code, scripts, or a general-purpose command
+field. What work to do is selected only by the registered `task_type` at its
+`task_type_version`, never by data in the payload.
+
+Validation rules (both input and output):
+
+- The payload is validated in full against the schema of (`task_type`,
+  `task_type_version`). Validation is all-or-nothing.
+- Missing required fields are rejected. Optional fields may be absent; explicit `null` is a
+  distinct value and is accepted only where the schema explicitly allows `null`. `null` is
+  never a synonym for "absent" or "use default".
+- Unknown fields are rejected (fail closed). No field is silently dropped, added, coerced,
+  truncated, or reinterpreted.
+- Values must match the declared type; type coercion is not performed. Duplicate object keys
+  are rejected.
+- Size limits: serialized Task `input` is at most 256 KiB and serialized Task `output` is at
+  most 1 MiB (UTF-8 encoded). A result larger than the output limit must be stored as an
+  artifact and referenced from the output by an artifact reference under the retention
+  policy (`data-retention-and-recovery.md`). Narrower string-length or nesting limits may
+  come from the schema of the task type.
+- Validation failure returns a structured error with the failed rule and field path. It
+  does not echo payload values that could be sensitive.
+- A schema version that is unknown, missing, or not supported is rejected. The Task is never
+  reinterpreted under a different schema version, and no payload field is discarded to make
+  validation succeed.
+
+Input availability and amendment:
+
+- `input` is required at creation and must pass validation against the input schema.
+- `input` is immutable from the moment the Task enters `queued` and for the rest of its
+  life. Every Execution attempt of the Task, including every retry, uses this same immutable
+  input.
+- The only amendment boundary is `pending`: while a Task is `pending`, an authorized caller
+  may replace `input` with a new complete payload. The replacement is validated in full; a
+  rejected amendment leaves the previous input unchanged. After `queued`, no amendment
+  exists; a different input needs a new Task.
+- `task_type`, `task_type_version`, and schema validation of the stored input are
+  re-confirmed when the Task moves from `pending` to `queued`.
+
+Output availability:
+
+- `succeeded`: the Task stores the `output` produced by the successful attempt, after the
+  output passed validation against the output schema. This is the final result of the Task.
+- `failed` and `cancelled`: the Task stores no `output`. Attempt error summaries remain on
+  the Execution records.
+- If an attempt produces a result that fails output validation, that attempt is recorded as
+  failed with a non-retryable error kind (`output_invalid`), and the Task follows the
+  non-retryable failure rule.
+
+Secrets:
+
+- Task metadata (`task_id`, `source`, `task_type`, and so on), `input`, `output`, and error
+  messages must never contain a password, token, API key, private key, recovery code, or any
+  raw credential value. A secret reference name may appear only where a later phase defines
+  one; a reference name is data, not a grant.
+- Validation cannot reliably detect secret-looking values, so this is a normative rule that
+  all creators, task types, and interfaces must obey. Error reporting never echoes payload
+  values.
+
+### Task lifecycle and invariants
+
+There are six states. Non-final states: `pending`, `queued`, `running`. Final states:
+`succeeded`, `failed`, `cancelled`.
 
 ```text
-  pending -> queued -> running -> succeeded
-                    |   |
-                    |   +-> failed -> queued (retry) | failed (final)
-                    +-> cancelled
-  any non-final state -> cancelled
+  (create, valid) -> pending -> queued -> running -> succeeded
+                       |          |          |-> queued (retry, delayed)
+                       |          |          |-> failed (final)
+                       |          |          |-> cancelled (cancel accepted; attempt ends)
+                       |          |-> cancelled
+                       |-> cancelled
 ```
 
-- **Pending**: defined but not ready to dispatch.
-- **Queued**: ready and waiting for a worker.
-- **Running**: at least one execution attempt is active.
-- **Succeeded**: a final attempt succeeded.
-- **Failed (final)**: attempts are exhausted or the error is not retryable.
-- **Cancelled**: stopped by user or system action.
+State transitions:
 
-### Assignment
+| From | To | Trigger | Preconditions |
+| --- | --- | --- | --- |
+| (new Task) | `pending` | Creation accepted and the Task is stored | Agent currently `enabled` (atomic check); task type and version known; input, priority, and retry policy valid |
+| `pending` | `queued` | Task declared ready (at creation when requested, or later) | Stored input re-validated; schema supported; no cancellation accepted |
+| `pending` | `cancelled` | Cancellation accepted | None |
+| `queued` | `running` | An Execution attempt starts for this Task | Agent currently `enabled`, verified atomically by the Agent fencing guarantee; no cancellation accepted; retry delay elapsed (`next_attempt_at` absent or not in the future) |
+| `running` | `succeeded` | The active attempt succeeded and its result passed output validation | Validated output stored atomically with the state |
+| `running` | `queued` | The active attempt failed with a retryable error kind and attempts remain | No cancellation accepted; `attempts_used < max_attempts`; `next_attempt_at` and a new `queue_seq` set atomically |
+| `running` | `failed` | The active attempt failed | Non-retryable error kind, or `attempts_used = max_attempts`, or invalid output |
+| `running` | `cancelled` | Cancellation was accepted and the active attempt reached a final state | Task stores no output |
+| `queued` | `cancelled` | Cancellation accepted | No attempt active |
 
-- A Task belongs to exactly one Agent.
-- A queued Task is acquired by any worker that can run that agent's task type, subject to
-  permissions and concurrency limits.
+Every other transition is forbidden and explicitly rejected. This includes every transition
+from a final state, every return to `pending`, `pending` to `running`, and every transition
+from a state to itself. Terminal states are never reopened; repeating the work requires a
+new Task.
+
+Rules for each state:
+
+- **Creation validation failure.** If any creation rule fails (Agent not `enabled`, unknown
+  task type or version, invalid input, priority out of range, invalid retry policy),
+  creation is rejected with a structured error. Nothing is stored, no Task state exists for
+  the request, and no identifier is consumed.
+- **`pending`**: the Task is stored but is not eligible for dispatch. No assignment and no
+  Execution attempt may be created for it. Only here may `input` be amended and `priority`
+  changed.
+- **`queued`**: eligible for dispatch, with no active attempt. While the owning Agent is not
+  `enabled`, the Task stays `queued` and no attempt starts (Agent rule; no hidden work). A
+  retry delay blocks start before `next_attempt_at`. `queue_seq` is set when the Task enters
+  `queued`, and again on each return from `running` to `queued`.
+- **`running`**: exactly one Execution attempt is active for the Task. The Task stays
+  `running` until that attempt ends. Accepting cancellation while `running` does not change
+  the Task state by itself and does not start another attempt. When the active attempt ends,
+  the Task becomes `cancelled` and stores no output, even if the attempt itself recorded
+  success or failure. A cancellation request that arrives after the Task is already in a
+  final state is rejected as an invalid transition.
+- **`succeeded`**: final. The validated output is stored. No further attempt can start.
+- **`failed`**: final. Attempts are exhausted or a non-retryable failure occurred. No
+  output is stored; the error summary of the last Execution is the diagnostic record.
+- **`cancelled`**: final. Stop was requested by a user or the system. No output is stored.
+
+Cancellation and Execution relationship:
+
+- Accepting cancellation of a `queued` Task moves it directly to `cancelled`. Accepting
+  cancellation of a `running` Task records the cancellation request and signals the active
+  attempt through the cooperative cancellation rules of the Execution contract (signal and
+  bounded timeout). The Execution contract owns the attempt's final state and timing; this
+  contract owns the Task's final state. Running side effects do not stop instantly and are
+  not undone.
+- Cancelling a `pending` Task moves it directly to `cancelled`.
+
+Task state vs. Execution attempt:
+
+- A Task has one or more Execution attempts over its life; `attempts_used` counts attempts
+  started and never decreases. Attempt numbers start at `1` and equal the value of
+  `attempts_used` after the increment, up to `max_attempts`.
+- At most one Execution attempt is active at a time for one Task, and a Task is `running`
+  exactly while one attempt is active.
+- The Task holds logical state, policy, immutable input, final output, priority, and
+  provenance. The Execution holds the attempt's lease, worker reference, timestamps, error
+  summary, and outcome. The Task never stores lease, worker, or heartbeat fields.
+- Every accepted Task transition is one atomic operation that verifies the expected current
+  status and all preconditions and stores the new status, `updated_at`, and any related
+  fields (output, `next_attempt_at`, `queue_seq`, `attempts_used`) together. A rejected or
+  failed change leaves the complete previous Task state.
 
 ### Priority
 
-- Priority is an ordered value attached to the Task.
-- Higher priority Tasks are dispatched before lower priority Tasks among ready work.
-- Priority never bypasses permissions or human-approval rules.
-- The scheduling policy among equal priorities is a Phase 2+ design decision.
+- Priority is an integer with the exact domain `1` to `5`, where `1` is lowest, `3` is
+  normal, and `5` is highest. Values outside this range, non-integers, and `null` are
+  rejected. Priority is stored as an explicit integer.
+- Default resolution at creation, from most specific to least specific:
+  1. the explicit Task `priority`;
+  2. the Agent's `task_defaults.priority`, when set;
+  3. the platform default `3`.
+  A more specific explicit value is never overridden. The resolved value is stored on the
+  Task; a later change to Agent defaults does not change an existing Task.
+- Ordering among ready `queued` Tasks: higher priority is dispatched first. Among Tasks of
+  equal priority, the lower `queue_seq` is dispatched first (deterministic FIFO by queue
+  entry order). `queue_seq` is unique, so no further tie-break is needed.
+- Priority may be changed only while the Task is `pending` or `queued`, never while
+  `running` or final. A change is explicit, needs the same authorization as modifying the
+  Task, updates `updated_at`, and, for a `queued` Task, assigns a new `queue_seq` so the Task
+  takes the back of its new priority band. Priority is never raised by the Task itself or
+  by its Agent without an authorized operator action.
+- Priority never bypasses permissions, human approval requirements, Agent status, concurrency
+  limits, or safety policies.
+- This contract defines no starvation-prevention guarantee. A continuous stream of
+  higher-priority Tasks can delay lower-priority Tasks without a bound. Aging or another
+  fairness policy requires an explicit later contract change.
+- The concrete queue ordering and dispatch mechanism belong to the Scheduler and queue
+  phase (`p4`); this contract does not depend on any queue library.
 
-### Failure and retry
+### Retry policy
 
-- A Task has a retry policy: `max_attempts`, optional delay between attempts, and a list of
-  non-retryable error kinds.
+A Task has one retry policy, resolved and stored at creation with these fields:
+
+| Field | Meaning | Valid range | Platform default |
+| --- | --- | --- | --- |
+| `max_attempts` | Total Execution attempts allowed, including the first attempt | Integer `1` to `10` | `3` |
+| `retry_base_delay_seconds` | Delay before the first retry | Integer `1` to `3600` | `30` |
+| `retry_max_delay_seconds` | Maximum delay between attempts | Integer, at least `retry_base_delay_seconds`, at most `86400` | `600` |
+
+Count and precedence:
+
 - `max_attempts` is the total number of Execution attempts allowed, including the initial
-  attempt. It is an integer of at least `1`. The number of retries after the first attempt
-  is `max_attempts - 1`; a value of `1` means no retry.
-- Retry is a property of the Task. Each retry creates a new Execution attempt.
-- A non-retryable error fails the Task immediately.
-- The Agent default `task_defaults.max_attempts` and the Task's `max_attempts` use this same
-  term and meaning. An Agent default applies only when the Task does not set its own value.
-  The exact value domain and platform default belong to `p2-task`.
+  attempt. Retries after the first attempt equal `max_attempts - 1`. A value of `1` means no
+  retry.
+- Resolution at creation, from most specific to least specific: the explicit Task
+  `max_attempts`; then the Agent's `task_defaults.max_attempts`, when set; then the platform
+  default `3`. A more specific explicit value is never overridden. The resolved values are
+  stored explicitly in the Task `retry_policy`. Agent `task_defaults` defines only
+  `max_attempts` and `priority`; the two delay fields always use the Task value or their
+  platform default.
+- Later changes to Agent defaults never change an existing Task. The retry policy is fixed
+  at creation and immutable for the whole life of the Task, including before execution
+  begins. A different policy needs a new Task.
+- `attempts_used` is incremented by `1` in the same atomic operation that starts an
+  Execution attempt (`queued -> running`). It never exceeds `max_attempts`.
+
+Retry eligibility and delay:
+
+- After a failed attempt, a retry is allowed only when all of these hold: the error kind is
+  classified as retryable; no cancellation was accepted for the Task; and
+  `attempts_used < max_attempts`.
+- If a retry is allowed, the Task returns to `queued` with a delay. For retry number `k`
+  (`k = 1` is the first retry after the initial attempt, `1 <= k <= max_attempts - 1`):
+  `delay_k = min(retry_base_delay_seconds * 2^(k-1), retry_max_delay_seconds)`, and
+  `next_attempt_at = finished_at + delay_k` in UTC. The delay doubles per retry and is
+  capped by `retry_max_delay_seconds`; it never exceeds `86400` seconds.
+- **No jitter is used.** Delays are deterministic. Jitter must not be added without a
+  contract change. Rationale: Agent runs on a single local machine, so herd protection
+  across many hosts is not needed, and deterministic delays are easier to reason about and
+  test.
+- When the delay has elapsed, the Task is ready for dispatch again in `queued` state. It is
+  the same Task with the same `task_id` and immutable input; no new Task and no backlog entry
+  is created.
+- If a retry becomes due while the owning Agent is `disabled`, no Execution attempt starts;
+  the Task stays `queued` with no duplicate or hidden work. After the Agent is enabled again,
+  the Task may start when its delay has elapsed. This preserves the Agent lifecycle and
+  Schedule suppression rules.
+- When a retryable attempt fails and `attempts_used = max_attempts`, the Task moves to
+  `failed` (final): attempts are exhausted. A non-retryable error moves the Task to `failed`
+  immediately, whatever attempts remain.
+
+Error classes:
+
+- Every failed Execution records an error kind (see `## Execution`). Each error kind has a
+  fixed retryability classification: retryable (transient conditions such as a timeout, a
+  temporary unavailability, or an expired lease) or non-retryable (permanent conditions).
+  The error catalog and its classification belong to Phase 5 (`p5-retry`). An unknown or
+  unlisted error kind is non-retryable (fail closed).
+- These are always non-retryable: cancellation, invalid input or validation failure, unknown
+  task type or schema version, permission denial, approval denial or missing approval,
+  policy or safety denial, configuration error, and `output_invalid`.
+- Cancelling a Task, invalid input, and policy failures are never retried automatically.
+
+### Idempotency and duplicate prevention
+
+- `task_id` uniqueness is the primary Task identity rule: one identifier identifies one
+  Task for its whole life, including all its retries and Execution attempts.
+- Schedule occurrence uniqueness is a separate rule owned by `## Schedule`: the pair
+  (`schedule_id`, `scheduled_for`) is unique, and one occurrence creates at most one Task.
+  Recording the Task for an occurrence is atomic with the occurrence record; a repeated
+  evaluation returns the existing Task or records the occurrence as suppressed, and never
+  creates a second Task.
+- Retries create new Execution attempts under the same Task; they never create duplicate
+  Tasks.
+- Manual Task creation has no external idempotency key in this contract: repeated manual
+  requests create distinct Tasks. A general external idempotency API is not defined here.
 
 ### Relationship with executions
 
-- A Task has one or more Executions over its life.
-- Exactly zero or one Execution is active at a time for one Task.
-- A Task's final result is the result of its successful or final failed Execution.
+- A Task has one or more Execution attempts over its life; each attempt is a distinct
+  Execution record.
+- Exactly zero or one Execution attempt is active at a time for one Task.
+- A Task's final output exists only for `succeeded` and comes from its successful Execution.
+  Failed and cancelled Tasks have no output. Execution history is retained append-only under
+  ADR 0008 and `data-retention-and-recovery.md`, even after the Task reaches a final state.
+- Execution timeout and timing rules belong to `p2-execution`; this contract assigns the
+  Agent `task_defaults` timeout key there and defines no timeout value.
+
+### Boundaries deferred from this contract
+
+- Phase 3: persistence, unique constraints, compare-and-set, atomic `queue_seq` allocation,
+  and transaction mechanisms.
+- Phase 4 (`p4`): queue ordering and dispatch mechanism; Task creation for Schedule
+  occurrences.
+- Phase 5: Task type catalog and schema validation engine, error catalog and retryability
+  classification (`p5-retry`), dispatch fencing mechanism, and cooperative cancellation.
+- Phase 6: enforcement of permissions and approvals for Task creation, priority changes,
+  input amendments, and audit records.
+- API phase: endpoint shapes, status codes, and error payload format.
 
 ## Schedule
 
@@ -598,6 +866,9 @@ A time-based or recurring rule that determines when work should be created or di
   occurrence is idempotent; a repeated evaluation of the same occurrence must not create a
   second Task.
 - Duplicate prevention survives restarts because it is stored, not held only in memory.
+- This occurrence rule is separate from Task `task_id` uniqueness. It creates at most one
+  Task per occurrence; retries of that Task create new Execution attempts, never new Tasks
+  (see `## Task`, "Idempotency and duplicate prevention").
 
 ## Execution
 
@@ -631,7 +902,9 @@ A concrete execution instance or attempt of a task.
 
 ### Result and error handling
 
-- A successful Execution stores the structured result.
+- A successful Execution stores the structured result after it passes output validation
+  against the Task type's output schema. A result that fails validation is a failed attempt
+  with the non-retryable error kind `output_invalid` (see `## Task`).
 - A failed Execution stores an error kind, a short safe message, and optional diagnostic
   reference. It must not store secrets or credentials.
 - Large results are referenced by a stored artifact reference; the retention policy in
@@ -639,10 +912,15 @@ A concrete execution instance or attempt of a task.
 
 ### Retry semantics
 
-- A failed attempt is retryable when the error kind is retryable and the Task's
-  `max_attempts` is not reached (the total attempt count, including the first attempt).
-- The Task decides the next step: queue a new attempt or mark the Task failed.
-- An Execution attempt is never reused. Each retry is a new Execution.
+- A failed attempt is retryable only when its error kind is classified as retryable,
+  cancellation was not accepted for the Task, and the Task's `max_attempts` is not reached
+  (the total attempt count, including the first attempt; see `## Task`, "Retry policy"). Error
+  kinds and their retryability classification belong to the error catalog of Phase 5
+  (`p5-retry`); an unknown or unlisted error kind is non-retryable.
+- The Task decides the next step under its retry policy: return to `queued` with a computed
+  delay, or mark the Task `failed` (final).
+- An Execution attempt is never reused. Each retry is a new Execution attempt with the next
+  attempt number, starting at `1`.
 
 ### Cancellation
 
