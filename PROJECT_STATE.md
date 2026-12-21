@@ -758,9 +758,12 @@ Phase 2 Mission `p2-events` branch record (2026-12-21): branch
 documentation only: `docs/architecture/domain-model.md`,
 `docs/architecture/security-model.md`, `docs/architecture/data-retention-and-recovery.md`,
 `docs/decisions/0013-events-and-messages.md`, and `PROJECT_STATE.md`. The mission is not
-approved or closed; the roadmap checkbox `p2-events` is not checked. The mission commit
-SHA, Draft PR number and state, and CI run are recorded in the mission final report and
-in a follow-up state record because this file cannot contain the SHA of its own commit.
+approved or closed; the roadmap checkbox `p2-events` is not checked. Contract commit:
+`2cb75c3d22367e07a16dbfa246c540b1bd0e73b0` (parent
+`14a6f502cb8c83ffabd167dbd7e583fbce8075b4`). Draft PR #6 is OPEN, Draft, and unmerged
+(https://github.com/bagheri135/Agent/pull/6). The final mission head SHA and CI run are
+recorded in the mission final report and in the follow-up state record because this file
+cannot contain the SHA of its own commit.
 
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
@@ -882,11 +885,28 @@ that commit is pushed.
     changed). The `p2-worker` checkbox is checked on `main` after the merge.
   - Residual limitation: the Worker contract has no executable tests; implementation is
     deferred to later roadmap tasks.
+- PR #6: https://github.com/bagheri135/Agent/pull/6
+  - Phase 2 Mission `p2-events`, branch `feature/p2-events-contract`, base `main` at
+    `14a6f502cb8c83ffabd167dbd7e583fbce8075b4`.
+  - Status: **OPEN, Draft, unmerged** (`isDraft: true`, `mergedAt: null`). Not approved,
+    not merged, and roadmap checkbox `p2-events` is unchecked.
+  - Contract commit: `2cb75c3d22367e07a16dbfa246c540b1bd0e73b0` (parent
+    `14a6f502cb8c83ffabd167dbd7e583fbce8075b4`).
+  - Scope: `docs/architecture/domain-model.md`,
+    `docs/architecture/security-model.md`,
+    `docs/architecture/data-retention-and-recovery.md`,
+    `docs/decisions/0013-events-and-messages.md` (proposed), and `PROJECT_STATE.md`.
+    Documentation only; no code, test, schema, broker, transport, queue, API, runtime, or
+    roadmap change.
+  - Residual limitation: the Event/Message contract has no executable tests; persistence,
+    dispatch, permissions, audit, logging, and multi-agent behavior are deferred to later
+    phases.
 
 ## 18. Architecture Decision Records
 
 All ADRs are in `docs/decisions/`. ADR 0001 is unchanged. ADRs 0002-0012 were added in Phase 0
-and were approved by the user as Phase 0 work item 4.
+and were approved by the user as Phase 0 work item 4. ADR 0013 is proposed by the
+in-progress `p2-events` mission and awaits review.
 
 | ADR | Title | Status |
 | --- | --- | --- |
@@ -902,6 +922,7 @@ and were approved by the user as Phase 0 work item 4.
 | 0010 | Portability and Complete Environment Recovery | Accepted (format and tooling deferred) |
 | 0011 | Strict Adherence to the Approved Roadmap | Accepted |
 | 0012 | PROJECT_STATE.md as the Authoritative Project State Record | Accepted |
+| 0013 | Event Records and Messages as Separate Concepts | Proposed (review pending; transport and storage deferred) |
 
 Deferred technical selections: sandbox technology, extension contract format and version
 scheme, exact storage schema, scheduler library final choice, backup archive format.
