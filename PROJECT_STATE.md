@@ -272,7 +272,7 @@ attributes unchanged):
 | `uv sync --locked` | passed |
 | `uv run ruff check .` | All checks passed |
 | `uv run ruff format --check .` | 29 files already formatted |
-| `uv run pytest` | 1 passed in 0.71s |
+| `uv run pytest` | 1 passed |
 | `uv build` | wheel and sdist built; `dist/` removed and not committed |
 
 Additional manual verification on 2026-12-20:
