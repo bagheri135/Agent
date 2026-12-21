@@ -4,15 +4,16 @@ This file is the single authoritative record of the actual state of the Agent pr
 future implementation milestone must update this file before it can be accepted for review.
 
 - Last updated: 2026-12-21
-- Updated during: Phase 2 Mission `p2-task` approval closure preparation. The technical lead
-  independently reviewed and approved the Task contract at PR #3 head
-  `7b6a81de328190c9211137d992ebfa2ba994d024` on 2026-12-21; the roadmap checkbox `p2-task`
-  is checked in this commit. PR #3 is still open, Draft, and unmerged.
+- Updated during: post-merge state reconciliation for Phase 2 Mission `p2-task`. PR #3 was
+  merged into `main` by the technical lead as merge commit
+  `742bfc5eec8dd39ed60d9b2211ae961adf158e1f` on 2026-12-21; CI run 50782386341 on that SHA
+  succeeded; the roadmap checkbox `p2-task` is checked on `main`.
 - Status source: direct inspection of the local repository, remote GitHub state, GitHub API,
   and GitHub Actions runs on 2026-12-21.
-- Current repository baseline before this mission: `main` at
-  `59c7acc5b183640b57f64b5ea19d2c83d6791594` (CI run 50774635080, success). Earlier
-  verified states: `main` at `90451c4b1286ba46bfa5b9c99b5453f53ca1628e` (CI run 50773277579,
+- Current repository baseline: `main` at
+  `742bfc5eec8dd39ed60d9b2211ae961adf158e1f` (CI run 50782386341, success). Earlier
+  verified states: `main` at `59c7acc5b183640b57f64b5ea19d2c83d6791594` (CI run 50774635080,
+  success); `main` at `90451c4b1286ba46bfa5b9c99b5453f53ca1628e` (CI run 50773277579,
   success); PR #2 merge commit `632eb52fe93d8c39718d3bb4916172ccb1ea150b` (CI run 50772867522,
   success); PR #2 closure head `2b004e59ab9987d4517936a2840caff56fa9ecd3` (CI run
   50772686150, success); `27d36d91186b6a548d6749fd0c6bd3422713912a` (CI run 50762020928,
@@ -111,23 +112,25 @@ only explicitly approved checkbox states are synchronized there.
   - `p2-task` — «تعریف Task، ورودی، خروجی، اولویت و سیاست تکرار»: **approved and closed
     as a mission** by the technical lead on 2026-12-21 after independent review at PR #3
     head `7b6a81de328190c9211137d992ebfa2ba994d024`. It is documentation only (Task
-    contract in `docs/architecture/domain-model.md`). PR #3 remains open, Draft, and
-    unmerged; its roadmap checkbox `p2-task` is checked in the closure-preparation commit.
+    contract in `docs/architecture/domain-model.md`). PR #3 was merged into `main` by the
+    technical lead as merge commit `742bfc5eec8dd39ed60d9b2211ae961adf158e1f` on
+    2026-12-21; CI run 50782386341 on that SHA succeeded. Its roadmap checkbox `p2-task`
+    is checked on `main`.
   - No other Phase 2 task started; 2 of 9 Phase 2 tasks are checked.
 
 ## 5. Current Approved Phase
 
 - Active phase: **Phase 2 — Core Architecture & Domain Model** (in progress; 2 of 9 tasks
   checked). Missions `p2-agent` and `p2-task` are approved and closed; Phase 2 itself is not
-  closed. PR #3 (`p2-task`) is still open and unmerged on branch `feature/p2-task-contract`
-  and awaits the technical lead's final merge review.
+  closed. PR #3 (`p2-task`) is merged into `main` as merge commit
+  `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; CI run 50782386341 on the merge commit
+  succeeded.
 - Closed phases: **Phase 0 — تثبیت محصول و معماری** (closed by the independent architectural
   reviewer on 2026-12-20), **Phase 1 — Foundation — زیرساخت اولیه** (closed on 2026-12-21
   after PR #1 was merged into `main` as `666cf597...`), and Mission 2.1 (`p2-agent`,
   approved and closed on 2026-12-21; the Phase 2 phase itself stays open).
-- Next authorized work: none is authorized yet. PR #3 (`p2-task`) waits for the technical
-  lead to complete the final merge review and merge it. No later Phase 2 task
-  (`p2-execution` or later) is authorized until a separate mission is issued.
+- Next authorized work: none is authorized yet. No later Phase 2 task (`p2-execution` or
+  later) is authorized until the technical lead issues a separate mission.
 
 ## 6. Phase-by-Phase Progress
 
@@ -137,7 +140,7 @@ All 15 phases from the approved roadmap, in roadmap order:
 | --- | --- | --- | --- | --- |
 | Phase 0 | تثبیت محصول و معماری | 12 | Completed and closed | Approved and closed by the independent architectural reviewer on 2026-12-20; roadmap shows 12/12 tasks checked |
 | Phase 1 | Foundation — زیرساخت اولیه | 16 | Completed and closed | `src/agent/`, `tests/`, CI workflow; PR #1 merged into `main` as `666cf597...` on 2026-12-21; roadmap shows 16/16 tasks checked |
-| Phase 2 | Core Architecture & Domain Model | 9 | In progress | `p2-agent` and `p2-task` approved and closed as missions; PR #3 (`p2-task`) open and unmerged; 2/9 checked |
+| Phase 2 | Core Architecture & Domain Model | 9 | In progress | `p2-agent` and `p2-task` approved, closed, and merged (PR #3 merge `742bfc5...`); 2/9 checked |
 | Phase 3 | Database & Agent Registry | 8 | Not started | Roadmap only: `p3-*` |
 | Phase 4 | Scheduler & Durable Task Queue | 8 | Not started | Roadmap only: `p4-*` |
 | Phase 5 | Agent Runtime & Worker Engine | 8 | Not started | Roadmap only: `p5-*` |
@@ -271,7 +274,8 @@ verification requirements of each phase.
   normalized-name uniqueness; `revision` never reused across restore; and an explicit local
   operator request as the human decision before Phase 6 approval and audit exist.
 - Phase 2 Mission `p2-task` (approved and closed as a mission on 2026-12-21, documentation
-  only; PR #3 open and unmerged): the Task contract in `docs/architecture/domain-model.md`
+  only; PR #3 merged as `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`): the Task contract in
+  `docs/architecture/domain-model.md`
   was expanded. It now defines Task identity, ownership,
   timestamps, provenance, task type and version; the input and output payload contract with
   validation, size limits, immutability, and the secrets rule; the six-state Task lifecycle
@@ -489,11 +493,20 @@ was checked in `docs/roadmap/Agent_Roadmap.html`; the roadmap SHA-256 changed fr
 `53126f7d28594bad6dbb59755d5089c5225fe7038cbe94267cd336fadea0f121` to
 `efa2dba7613a629498edd9cab5bb71693b952ecd8b844a933216be8b9339e525` (131 tasks, 30 checked,
 Phase 0 12/12, Phase 1 16/16, Phase 2 2/9, Phases 3-14 0). Task IDs, titles, descriptions,
-order, and scope are unchanged. This closure-preparation commit is on branch
-`feature/p2-task-contract` in PR #3. PR #3 is still OPEN, Draft, and unmerged; no merge
-SHA exists yet and no CI run on `main` exists for this work. Its commit SHA and PR-head CI
-run are recorded in the closure report. Limitation: the documentation contract has no
+order, and scope are unchanged. This closure-preparation commit was made on branch
+`feature/p2-task-contract` in PR #3 as `fe65f928687caa342bd69b41c192a70a0e47d849`; CI on that
+PR head: run 50782004319 (success). Limitation: the documentation contract has no
 executable tests, and no Sourcery review was recorded on PR #3.
+
+Merge and reconciliation record (2026-12-21): PR #3 was merged into `main` by the technical
+lead as merge commit `742bfc5eec8dd39ed60d9b2211ae961adf158e1f` at 2026-12-21T10:39:40Z
+(GitHub mergedAt). The commit has one parent, `59c7acc5b183640b57f64b5ea19d2c83d6791594`, and
+carries all PR #3 changes. CI on `main` at the merge commit: run 50782386341 (success). The
+branch `feature/p2-task-contract` still exists and was not deleted. Final PR #3 scope:
+`docs/architecture/domain-model.md`, `PROJECT_STATE.md`, and
+`docs/roadmap/Agent_Roadmap.html` (only the `p2-task` checkbox attribute changed). This
+reconciliation commit on `main` changes only `PROJECT_STATE.md`; its SHA and CI run are
+recorded in the reconciliation report.
 
 ## 16. Git Branch and Commit Information
 
@@ -516,9 +529,11 @@ report. No active feature mission branch exists; merged branches are not deleted
 
 Phase 2 Mission `p2-task` branch record (2026-12-21): branch `feature/p2-task-contract`
 created from `main` at `59c7acc5b183640b57f64b5ea19d2c83d6791594`. Reviewed and approved head:
-`7b6a81de328190c9211137d992ebfa2ba994d024`. The approval closure-preparation commit is
-added on the same branch; PR #3 is open, Draft, and unmerged. `main` is unchanged at
-`59c7acc5b183640b57f64b5ea19d2c83d6791594`.
+`7b6a81de328190c9211137d992ebfa2ba994d024`. Approval closure-preparation commit:
+`fe65f928687caa342bd69b41c192a70a0e47d849` (CI run 50782004319, success on the PR head).
+PR #3 was merged into `main` as commit `742bfc5eec8dd39ed60d9b2211ae961adf158e1f` (CI run
+50782386341, success). `main` contained `742bfc5` at verification; branch
+`feature/p2-task-contract` still exists at `fe65f92` and was not deleted.
 
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
@@ -594,14 +609,16 @@ that commit is pushed.
 - PR #3: https://github.com/bagheri135/Agent/pull/3
   - Phase 2 Mission `p2-task`, branch `feature/p2-task-contract`, base `main` at
     `59c7acc5b183640b57f64b5ea19d2c83d6791594`.
-  - Verified with `gh pr view 3` on 2026-12-21: **OPEN**, **Draft**, not merged.
-  - Reviewed and approved head: `7b6a81de328190c9211137d992ebfa2ba994d024`. An approval
-    closure-preparation commit on the same branch checks only `p2-task` and updates this
-    file; its SHA is recorded in the closure report.
-  - Documentation only: `docs/architecture/domain-model.md`, `PROJECT_STATE.md`, and the
-    `p2-task` checkbox in `docs/roadmap/Agent_Roadmap.html`. No executable tests exist for
-    the contract; no Sourcery review was recorded on this PR.
-  - No merge commit exists yet.
+  - Verified with `gh pr view 3` on 2026-12-21: **MERGED** at 2026-12-21T10:39:40Z.
+  - Reviewed and approved head: `7b6a81de328190c9211137d992ebfa2ba994d024`. Approval
+    closure-preparation commit on the same branch: `fe65f928687caa342bd69b41c192a70a0e47d849`
+    (CI on that PR head: run 50782004319, success).
+  - Merge commit: `742bfc5eec8dd39ed60d9b2211ae961adf158e1f` (one parent,
+    `59c7acc5b183640b57f64b5ea19d2c83d6791594`). CI on `main` at the merge commit: run
+    50782386341 (success).
+  - Scope: `docs/architecture/domain-model.md`, `PROJECT_STATE.md`, and the `p2-task`
+    checkbox in `docs/roadmap/Agent_Roadmap.html`. Documentation only. No executable tests
+    exist for the contract; no Sourcery review was recorded on this PR.
 
 ## 18. Architecture Decision Records
 
@@ -635,8 +652,8 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
 - `p1-merge` is complete: the user approved the merge, PR #1 was merged into `main`, and
   the checkbox is checked in the repository roadmap.
 - Phase 0 is closed. Phase 2 is active. `p2-agent` and `p2-task` are approved and closed
-  as missions; Phase 2 itself is not closed. PR #3 (`p2-task`) is still open, Draft, and
-  unmerged; no later Phase 2 task is authorized.
+  as missions; Phase 2 itself is not closed. PR #3 (`p2-task`) is merged into `main` as
+  `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; no later Phase 2 task is authorized.
 - Repository security settings other than Private Vulnerability Reporting are unchanged;
   Dependabot security updates, non-provider secret scanning patterns, and secret scanning
   validity checks remain disabled. These are not part of approved scope in this mission.
@@ -663,9 +680,9 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
 - Phase 2 Mission 2.1 (`p2-agent`) is approved and closed; PR #2 was merged into `main` and
   the roadmap checkbox `p2-agent` is checked. Mission `p2-task` — «تعریف Task، ورودی،
   خروجی، اولویت و سیاست تکرار» — is approved and closed as a mission; its roadmap checkbox
-  `p2-task` is checked in the closure-preparation commit, and PR #3 is still open, Draft,
-  and unmerged. Phase 2 is in progress at 2 of 9 tasks checked; Phase 2 itself is not
-  closed. No later Phase 2 task is authorized.
+  `p2-task` is checked on `main`, and PR #3 is merged into `main` as commit
+  `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`. Phase 2 is in progress at 2 of 9 tasks checked;
+  Phase 2 itself is not closed. No later Phase 2 task is authorized.
 - Lifecycle semantics approved with `p2-agent` (recorded in the domain model after the
   independent review remediation): Disable blocks new work only; Stop does the same and requests
   cooperative cancellation of running or waiting attempts, without promising an instant
@@ -674,7 +691,7 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   transient state that is never stored. The Phase 3 roadmap item names enable, stop, disable,
   and archive, so the Phase 3 lifecycle implementation must follow these rules.
 - Task contract decisions approved with `p2-task` on 2026-12-21 (documentation only; PR #3
-  open and unmerged): priority domain `1` to
+  merged as `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`): priority domain `1` to
   `5` with platform default `3`; `max_attempts` range `1` to `10` with platform default
   `3`; deterministic exponential retry delay with no jitter (base `1` to `600` s, platform
   default `30` s; cap at least the base and at most `86400` s, platform default `600` s;
@@ -698,10 +715,11 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   They have no executable tests yet. They stay untested until Phase 3 and
   later phases implement them and add tests.
 - No Sourcery review was recorded on PR #3; the approval rests on the technical lead's
-  independent review.
-- Branch state vs. `main`: the `p2-task` contract and its checked checkbox exist only on
-  branch `feature/p2-task-contract` in PR #3 until the technical lead merges it. `main`
-  remains `59c7acc5b183640b57f64b5ea19d2c83d6791594`.
+  independent review. Limitation kept: the documentation contract still has no executable
+  tests.
+- Merge state: PR #3 is merged into `main` as commit
+  `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; the `p2-task` contract and its checked roadmap
+  checkbox are on `main` after the merge.
 
 ## 20. Deferred Ideas
 
@@ -716,11 +734,10 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 ## 21. Approved Next Step
 
 - Phase 2 is active (in progress; 2 of 9 tasks checked). Missions `p2-agent` and `p2-task`
-  are approved and closed; Phase 2 itself is not closed.
-- Next authorized work: the technical lead completes the final merge review and merges
-  PR #3 for `p2-task` — «تعریف Task، ورودی، خروجی، اولویت و سیاست تکرار» — which is still
-  open, Draft, and unmerged. No later Phase 2 task is authorized until a separate mission
-  is issued.
+  are approved, closed, and merged (PR #3 merge commit
+  `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`); Phase 2 itself is not closed.
+- Next authorized work: none is authorized yet. No later Phase 2 task (`p2-execution` or
+  later) is authorized until the technical lead issues a separate mission.
 
 ## 22. Recovery and Portability Status
 
