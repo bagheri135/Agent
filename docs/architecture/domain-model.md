@@ -172,8 +172,10 @@ Key rules:
   denies all actions. The Agent owns its grants, but ownership gives no authority to
   self-grant: an Agent, a plugin acting for it, or a Worker cannot create, widen, renew, or
   approve a grant for itself. A grant that is unknown, incomplete, or cannot be interpreted
-  is rejected and fails closed. The full grant schema and validation belong to task
-  `p2-plugin-contract`; this contract fixes attribution, ownership, and the fail-closed rule.
+  is rejected and fails closed. Task `p2-plugin-contract` fixes the permission concepts and
+  their separation into definition, grant, and enforcement; the full grant schema,
+  validation, and enforcement belong to Phase 6 (`p6-permissions`, `p6-approval`) and Phase
+  11 (`p11-permissions`, `p11-tests`).
 - `task_defaults` is owned by the Agent. Its supported keys are `priority`, `max_attempts`,
   and `timeout_seconds`. Their value domains, platform defaults, and precedence are defined
   in `## Task` ("Priority", "Retry policy", and "Timeout"): `priority` is `1` to `5` with
@@ -446,7 +448,8 @@ This contract fixes meaning and rules, not implementation:
   Execution start, and the cooperative cancellation used by Stop.
 - Deferred to Phase 13 (backup and restore): storing and reconciling the revision
   high-water mark during restore.
-- Deferred to later phases: permission-grant structure (`p2-plugin-contract`), timeout
+- Deferred to later phases: permission-grant structure and validation (`p6-permissions`,
+  `p11-permissions`), timeout
   enforcement, cancellation signaling, and grace period (`p5-timeout`), Worker
   implementation, leases, and heartbeats (`p5-workers`), Task type catalog and executable
   input/output schema validation implementation (`p5-runtime`), Task input, output,
@@ -1714,8 +1717,10 @@ Message rules:
   not a domain Event stream and grants no permission. A Worker cannot publish core domain
   Events directly or claim another `worker_id`; stale Worker Messages are fenced exactly as
   stale Executions are.
-- **Plugin**: a Plugin may declare Event subscriptions and message handlers only through the
-  extension contract and `p2-plugin-contract`. It receives only allowed Events and never
+- **Plugin**: a Plugin may declare Event subscriptions and message handlers only through
+  the documented Extension Points. The conceptual boundaries are defined under `## Plugin`
+  and `## Extension Point`; the subscription contract and its implementation belong to
+  Phase 11 (`p11-extension-api`, `p11-host`). It receives only allowed Events and never
   more than its Agent's permissions; untrusted Plugin isolation rules in ADR 0007 apply.
   A Plugin publishes only Plugin-namespaced types through core admission and cannot forge a
   core Event type or producer.
@@ -1856,7 +1861,8 @@ Responsibility split and deferred behavior:
 - Phase 8: structured logging and correlation ids (`p8-logs`); alert notification Events
   (`p8-alerts`); monitoring presentation.
 - Phase 10: multi-agent orchestration and decision audit (`p10-audit`).
-- Phase 11: plugin event subscription contract (`p2-plugin-contract`, later implementation).
+- Phase 11: plugin event subscription contract and implementation (`p11-extension-api`,
+  `p11-host`).
 - Phase 13: backup, restore, and retention implementation.
 - API phase: endpoint shapes, status codes, and error payload format.
 
@@ -1871,69 +1877,280 @@ Responsibility split and deferred behavior:
 
 ## Plugin
 
-An independently installable extension package that contributes capabilities to Agent.
+A Plugin is an independently versioned extension unit that contributes capabilities to
+Agent through documented Extension Points. It is an extension boundary, not a kind of
+Agent, Worker, Task, Execution, or security principal.
+
+### Responsibility and architectural boundary
+
+- A Plugin contributes only the capabilities that the core deliberately exposes through
+  Extension Points. It does not own core domain state, core data, storage, scheduling,
+  Execution results, Event records, audit history, or another Plugin's declarations or
+  permissions.
+- A Plugin does not implement, replace, or disable core enforcement of identity assignment,
+  permissions, approvals, isolation, confidentiality, Event and Message admission, or audit.
+  It cannot modify core tables, core modules, internal state, or security controls directly.
+- A Plugin acts only for a requesting Agent and only through an Extension Point for a
+  contribution that is enabled for that Agent. A Plugin has no authority of its own: it
+  cannot own Tasks, hold or grant permissions, approve an operation, or act as a Worker.
+- Plugin code and declarations are untrusted by default according to the trust levels in
+  `security-model.md`. Installation, registration, review, or enablement does not remove
+  permission checks, and `core` code shipped in this repository remains subject to policy.
+- A Plugin adds a bounded capability; it does not extend Agent by patching, wrapping, or
+  reimplementing core controls. Generic or internal core behavior is not a Plugin
+  responsibility.
+- This contract defines concepts only. It selects no runtime, executable format, package
+  manager, deployment model, installation mechanism, or implementation technology.
 
 ### Plugin identity and version
 
-- Stable plugin identifier (namespaced, for example a reverse-domain style name).
-- Semantic version: major, minor, patch.
-- Publisher information without requiring a centralized marketplace in early phases.
+- A Plugin has a stable namespaced plugin identifier (for example a reverse-domain style
+  name), a semantic version (major, minor, patch), and publisher information. A centralized
+  marketplace is not required by this contract.
+- Plugin identity is separate from `agent_id`, `worker_id`, Task, Schedule, Execution,
+  Event, and Message identities. It provides attribution and provenance for a contribution,
+  and supports compatibility, dependency, and audit records.
+- Plugin identity is not an authentication or authorization identity. It grants no
+  permission and cannot replace the acting Agent as the subject of a permission check. The
+  Agent is the security subject and the holder of the grant. When a Plugin acts, the acting
+  Agent remains the subject and the Plugin identity records which contribution acted.
 
-### Manifest
+### Manifest and declared contributions
 
-Every plugin declares a machine-readable manifest that includes:
+Every Plugin declares a conceptual manifest with:
 
 - Identity, version, and description.
-- Supported platform and Agent extension-contract version range.
-- Contributions: tools, task types, model providers, event subscribers, API extensions.
-- Required permissions, each with a reason.
-- Dependencies on other plugins with compatible version ranges.
-- Entry points that the core loads.
+- Supported platform and the range of Agent extension-contract versions it requires.
+- Declared contributions and the Extension Points they use: tools, task types, model
+  providers, Event subscribers, and API extensions.
+- Required permissions, each with a reason and scope (see `## Permission`).
+- Dependencies on other Plugins with compatible version ranges.
+- Publisher and provenance information needed for review and audit.
+
+The manifest is a declaration, not an executable interface and not a grant of permission.
+Its concrete format, encoding, entry-point mechanism, contract version scheme, and
+validation rules belong to the versioned extension-contract work in Phase 11
+(`p11-extension-api`, `p11-manifest`) under ADR 0005. "Entry points" in that future contract
+name where a contribution connects to an Extension Point; they do not define an execution
+mechanism here.
 
 ### Compatibility
 
-- A plugin declares which extension-contract versions it supports.
-- The core refuses to load a plugin whose contract requirement is not satisfied.
+- A Plugin declares which extension-contract versions it supports.
+- The core refuses to load or activate a Plugin whose contract requirement is not satisfied.
 - Major contract changes require a new contract version; old contracts stay supported for a
   documented window.
 
 ### Contributions
 
-- Plugins contribute capabilities and tools but do not modify core tables or core state
-  directly.
-- All contributions go through the extension contract and are subject to Agent permissions.
+- Plugins contribute capabilities and tools only through Extension Points. They do not
+  modify core tables, core state, or another Plugin directly.
+- Every contribution is subject to Agent permissions, operation classification, approval
+  rules, and isolation policy. A Plugin's declaration or contribution never expands the
+  acting Agent's permissions.
 
-### Permissions
+### Permissions declared by a Plugin
 
-- A plugin declares required permissions; it receives no permissions that are not granted.
-- Granting permissions to an Agent that uses a plugin capability is an explicit,
-  reviewable decision.
-- Plugin permissions cannot exceed the agent's effective permissions.
-- Permission declarations are visible before activation and recorded in audit history.
+- A Plugin declares each required permission with a reason and scope. The declaration is a
+  request for review, not a grant.
+- A Plugin receives no permission that is not explicitly granted to the acting Agent and
+  allowed by policy. It never receives an implicit general or administrative permission
+  because it is registered, installed, enabled, or used by an Agent with broad permissions.
+- Plugin permissions cannot exceed the Agent's effective permissions. Granting a permission
+  to an Agent that uses a Plugin capability is an explicit, reviewable decision by an
+  authorized principal.
+- Permission declarations are visible before activation and change, and are recorded in
+  audit history when audit exists. A Plugin cannot approve or widen its own permissions.
+- The authoritative security rules are in `security-model.md`; the terms are defined in
+  `## Permission` below.
 
 ### Dependencies
 
 - Plugin dependencies are declared with version ranges and resolved before activation.
 - Conflicting or missing dependencies block activation with a clear error.
-- Third-party Python package dependencies of a plugin are part of the dependency risk review.
+- Third-party package dependencies of a Plugin are part of the dependency risk review.
 
 ### Lifecycle
+
+The conceptual lifecycle is:
 
 ```text
   discovered -> verified -> installed -> enabled -> disabled -> uninstalled
 ```
 
-- **Discovered/Verified**: manifest read, compatibility and integrity checked.
-- **Installed**: files and metadata stored; not yet able to run.
-- **Enabled/Disabled**: active or inactive without deleting metadata.
-- **Uninstalled**: files removed; historical audit records remain.
+- **Discovered/Verified**: identity, version, compatibility, and declared permissions are
+  reviewed. Integrity and signature verification mechanisms are deferred (ADR 0007 and
+  `security-model.md`).
+- **Installed**: the Plugin is recorded as available but is not enabled and cannot run.
+- **Enabled/Disabled**: the Plugin is active or inactive for a permitted Agent capability
+  without erasing its record. Disabling removes its contributions from new use immediately.
+- **Uninstalled**: the Plugin is removed from active use; historical records remain.
 
-### Relationships with agents and tools
+The concrete install, update, removal, and activation mechanisms belong to Phase 11
+(`p11-manager`, `p11-host`). This section defines neither a plugin manager nor a deployment
+model.
 
-- Agents use plugin capabilities only through the Tool Registry and extension contract.
-- A disabled or uninstalled plugin stops contributing tools immediately.
-- OS-level isolation requirements for untrusted plugins are defined in ADR 0007 and
-  `security-model.md`. No plugin execution exists today.
+### Relationships with Agents and core components
+
+- Agents use Plugin capabilities only through the Tool Registry and documented Extension
+  Points, under the acting Agent's permissions and policy.
+- A disabled or uninstalled Plugin cannot be used for new extension invocations with
+  immediate effect. Disabling or uninstalling a Plugin does not implicitly cancel an
+  existing extension invocation or Execution; existing work follows the official Execution
+  cancellation and fencing rules. An existing Execution must not treat a disabled Plugin as
+  permission to start a new extension invocation.
+- A Plugin cannot bypass Worker ownership, capacity, lease, or fencing rules. A Worker never
+  grants a Plugin permission.
+- A Plugin cannot bypass the Event and Message contract, spoof a producer or core Event type,
+  or gain permission from Event or Message possession. Subscription and publication remain
+  subject to permissions and Phase 11 contract design.
+- OS-level isolation requirements for untrusted Plugins are defined in ADR 0007 and
+  `security-model.md`. No Plugin execution exists today, and execution of untrusted Plugin
+  code remains disabled until that isolation exists.
+
+## Extension Point
+
+An Extension Point is a named, documented, and versioned boundary owned by the core at which
+Plugins may contribute a defined kind of behavior or data within a declared contract. It is
+a deliberate seam for supported extensibility, not a handle to internal code, storage, or
+state.
+
+### Why Extension Points instead of open internal access
+
+- Open access to internal modules or storage would let a Plugin couple to implementation
+  details and bypass core invariants, identity assignment, permission checks, approvals, and
+  audit.
+- Extension Points keep those controls at one core-owned boundary and limit the blast
+  radius of a faulty or hostile Plugin.
+- Versioned contracts let the core change internals while preserving supported Plugin
+  behavior (ADR 0005).
+- Undeclared, unversioned, or unsupported use of core internals is not a supported extension
+  path and is denied by default.
+
+### Relationship between Plugins and Extension Points
+
+- An Extension Point is the supported place where a contribution attaches; a Plugin is the
+  contributor that declares and supplies that contribution.
+- A Plugin is not itself an Extension Point, and an Extension Point is not a Plugin. A
+  Plugin may use more than one Extension Point, and an Extension Point may accept
+  contributions from more than one Plugin, subject to compatibility and policy.
+- A contribution that is not declared against a documented Extension Point is not part of
+  the extension contract. It gets no compatibility guarantee and is not executable.
+- An Extension Point is not an API endpoint, hook framework, event bus, or runtime
+  mechanism. The concrete contract interfaces, invocation mechanism, version details, and
+  host communication model are deferred to Phase 11 (`p11-extension-api`, `p11-host`) under
+  ADR 0005.
+
+### Supported extensible behavior versus internal implementation
+
+- Supported extensible behavior is only the documented, versioned set of contributions that
+  an Extension Point explicitly accepts, with a declared contract version range.
+- Core modules, internal data structures, database tables, private state, internal control
+  traffic such as Worker leases and heartbeats, permission and approval decisions, and
+  audit implementation remain internal implementation details. They are not Extension
+  Points and cannot be replaced, wrapped, or bypassed by a Plugin.
+- A Plugin cannot use an Extension Point to change core behavior outside the contract, alter
+  another Plugin's contribution, read or write core storage directly, or disable a core
+  security control. Any contribution outside the supported contract fails closed.
+
+### Security and permission boundary
+
+- Invoking an extension is an operation under the acting Agent's security boundary. The core
+  checks effective permissions, operation classification, required approvals, and isolation
+  before extension use. Consistent with `## Agent`, Agent Disable prevents new Task
+  assignments and new Execution starts and does not implicitly cancel existing Executions;
+  an existing Execution may continue extension invocations already allowed for it, under
+  the official Execution cancellation and fencing rules. An Extension Point is not a trust
+  exception and never grants or widens permission.
+- The Plugin's own checks, declarations, or self-limitation are never sufficient to enforce
+  security. Enforcement belongs to the core at the Agent boundary; a Plugin cannot waive,
+  override, or replace it.
+- A denied extension invocation executes no Plugin code and has no side effect. Plugin
+  output and events remain untrusted data and are validated by the receiver under its own
+  contract and permissions.
+- Extension Points do not weaken Worker, Event, Message, or tenant isolation boundaries.
+  Untrusted Plugin execution remains disabled until ADR 0007 isolation requirements are met.
+
+## Permission
+
+A Permission is a named, scoped authorization to perform an action category on a target
+scope. The security policy, permission tuple, categories, and approval rules are defined in
+`security-model.md`. This section fixes the domain meaning of permission in relation to
+Plugin identity, capabilities, grants, and allowed operations.
+
+### Related concepts
+
+- **Plugin identity**: identifies the contributor of a capability for attribution and
+  provenance. It is not a permission and cannot hold or exercise a grant.
+- **Capability**: a thing an Agent may use, or a Plugin may contribute through an Extension
+  Point. Selecting or possessing a capability grants nothing.
+- **Requested permission**: a permission a Plugin declares in its manifest as required for
+  a contribution, with a reason and scope. It is a request, not an accepted permission.
+- **Granted permission**: an explicit authorization given to an Agent, with a grant source,
+  owner, reason, scope, and expiry when temporary, as required by `security-model.md` and
+  the Agent configuration contract.
+- **Effective permission**: the intersection of what the Agent was granted, what the Plugin
+  declares for the contribution, and what current policy allows. It is never wider than the
+  narrowest layer.
+- **Allowed operation**: a specific action on a specific target that passes the required
+  checks at the Agent boundary for the effective permission, operation class, and human
+  approval when required. Holding a permission does not allow operations outside its scope
+  or every operation the Agent could perform.
+
+### Definition, grant, and enforcement are separate
+
+1. **Definition** names permissions and their action categories and scopes. It is core policy
+   work; a Plugin or Agent does not define, modify, or waive the policy by declaring a
+   permission.
+2. **Grant** gives an Agent a permission through an explicit, reviewable decision by an
+   authorized principal. A grant records its owner, source, reason, scope, and any expiry.
+   Registering, installing, reviewing, or enabling a Plugin grants nothing. An Agent, a
+   Plugin acting for it, or a Worker cannot create, widen, renew, or approve its own grant.
+   Any increase in permissions requires a new explicit decision.
+3. **Enforcement** checks the effective permission, policy, operation classification, and
+   approval at the Agent boundary at operation time, and denies unless the operation is
+   explicitly allowed. Enforcement fails closed when a grant, declaration, policy, or check
+   is missing, unknown, invalid, or cannot be evaluated. Enforcement never relies on a
+   Plugin limiting itself.
+
+### Least privilege and explicit use
+
+- Default is deny. An Agent, Plugin, Extension Point contribution, Event, or Message has
+  only the permissions explicitly granted and allowed for the specific operation and scope.
+- A Plugin does not automatically receive the full permissions of the Agent that uses it.
+  A Plugin declaration cannot add a permission the Agent lacks, and an Agent grant cannot
+  make an undeclared Plugin capability allowed. Both are bounded by policy and approval.
+- Permission scope and temporary expiry are part of the permission, not suggestions. A
+  permission for one target, tool, Event type, or time interval does not authorize another.
+- Enabling a Plugin or an Agent grants no permission. Selecting a capability grants no
+  permission. Requesting a permission is not approval.
+
+### Behavior of a denied operation
+
+- A denied operation does not execute. It fails closed with no state change and no partial
+  side effect.
+- The caller receives an explicit denial. The denial must not reveal secrets or grant
+  authority, and a Plugin cannot catch a denial and continue through another path or
+  fallback.
+- A denial does not create, widen, renew, or imply a permission. Repeated attempts do not
+  escalate authority.
+- Denials and sensitive operations are subject to audit and approval rules in
+  `security-model.md` when those controls are implemented (Phase 6).
+- The concrete denial error format, permission catalog, identifiers, syntax, role
+  hierarchy, grant schema, validation, storage, consent user experience, and runtime
+  enforcement mechanism are not defined here. They are separate decisions for Phase 6
+  (`p6-permissions`, `p6-approval`, `p6-audit`) and Phase 11 (`p11-permissions`,
+  `p11-host`, `p11-tests`).
+
+### Boundary with Workers, Events, and Messages
+
+- A Worker enforces only the permissions of the Agent and Execution it runs; it never adds,
+  removes, delegates, or widens permissions for a Plugin or any other subject.
+- An Event or Message never carries or grants permission. Possessing an Event, Message, or
+  correlation identifier grants nothing, and a Plugin needs explicit permission plus an
+  allowed Extension Point to subscribe, read, or publish.
+- Plugin identity, permission declarations, and Extension Points do not weaken the
+  identity, provenance, fencing, or isolation rules of Workers, Events, or Messages.
 
 ## What this document does not decide
 

@@ -31,11 +31,19 @@ sandboxing, or audit logging. No such controls exist in the code today.
 
 ## Permission model
 
-A permission is a tuple: subject (agent, or plugin acting for an agent), action category,
-target scope, and grant source (default policy, user grant, temporary grant). Effective
-permission is the intersection of what the agent was granted and what the plugin declares and
+A permission is a named, scoped authorization to perform an action category on a target
+scope. It is a tuple: subject (the Agent), action category, target scope, and grant source
+(default policy, user grant, temporary grant). The Agent is the security subject and the
+holder of the grant. A Plugin is only attribution for an extension or capability used on
+behalf of that Agent; it never independently holds a permission or grant. Effective
+permission is the intersection of what the Agent was granted, what the Plugin declares and
 what the current policy allows. A subject never has more permission than the narrowest of
 those layers.
+Definition, grant, and enforcement are separate decisions (see
+`docs/architecture/domain-model.md`, `## Permission`). A declaration is a request, a grant is
+an explicit decision by an authorized principal, and enforcement is the core check at the
+Agent boundary before an operation. A Plugin cannot define, approve, grant, widen, renew, or
+waive a permission or an approval. A denied operation does not execute and fails closed.
 
 ## Agent permission categories
 
@@ -73,15 +81,40 @@ Rules for all categories:
 
 ### Permission declarations
 
-- The plugin manifest declares each required permission with a reason.
+- The plugin manifest declares each required permission with a reason and scope. A
+  declaration is a request for review, not an accepted permission or a grant.
 - Undeclared use of a capability is a policy violation and must fail closed.
 - Declared permissions are shown to the user before activation and change.
+- A Plugin does not automatically receive the full permissions of the Agent it serves. It
+  receives only what the effective intersection allows for the specific operation.
+- A Plugin identity, registration, review, installation, or enablement grants no permission
+  and does not make the Plugin's code or declarations trusted for authorization decisions.
 
 ### Permission review
 
 - Enabling a plugin shows its declared permissions and its dependency list.
 - Permission increases require a new explicit user approval.
 - An agent cannot enable a plugin or widen its own permissions.
+- Registration, installation, or enablement is not proof of trust and is not a permission
+  grant. Trust level and permission grant are separate; a verified Plugin still gets only its
+  granted, scoped permissions.
+
+### Extension point enforcement
+
+- Every extension invocation is an operation at the Agent boundary. The core enforces
+  effective permissions, operation classification, required human approval, and isolation
+  for extension use. Consistent with the Agent contract, Disable blocks new Task
+  assignments and new Execution starts and does not implicitly cancel existing Executions;
+  an existing Execution may continue extension invocations already allowed for it, under
+  the official Execution cancellation and fencing rules.
+- Enforcement must not rely on a Plugin limiting itself or on its declarations. A Plugin's
+  own check is not an enforcement control and is never trusted as one.
+- An Extension Point is not a security exception. A Plugin cannot use an Extension Point to
+  bypass core permission, approval, audit, isolation, or Worker, Event, and Message controls,
+  or to replace or disable them.
+- A denied extension invocation executes no Plugin code and has no side effect. Plugin
+  output, Events, and Messages are untrusted data; receivers validate them under their own
+  contract and permissions.
 
 ### Installation verification
 
@@ -110,7 +143,11 @@ Rules for all categories:
 ### Activation and deactivation
 
 - Activation is explicit per plugin and per agent capability.
-- Deactivation removes contributed tools immediately and stops new executions from using them.
+- Deactivation removes contributed tools from new extension invocations immediately. A
+  disabled or uninstalled Plugin cannot be used for a new extension invocation, and an
+  existing Execution must not treat a disabled Plugin as permission to start one.
+- Deactivation does not implicitly cancel an existing extension invocation or Execution;
+  existing work follows the official Execution cancellation and fencing rules.
 - Deactivation does not erase audit history.
 
 ### Isolation requirements
@@ -188,10 +225,23 @@ operations fail closed when the policy state is unknown.
 ## Relationship to the plugin system
 
 - Plugin contribution of tools never bypasses this model: a tool call still goes through the
-  Agent's permissions and the operation classification.
+  Agent's permissions and the operation classification. This applies to every Extension
+  Point, not only tools.
 - A plugin that declares fewer permissions never gains more. A plugin that declares more
   cannot use them unless the agent also has them and policy allows.
+- A Plugin's code or declarations are not trusted merely because the Plugin is registered,
+  reviewed, installed, or enabled. Authorization is enforced by the core, not by the Plugin.
+- Extension Points are the only supported extension path and never grant authority or expose
+  core internals. Undeclared or out-of-contract contributions fail closed.
+- The permission model is not weakened for Workers, Events, or Messages: a Worker never
+  grants permission, and an Event or Message never carries or grants permission. A Plugin
+  subscription or publication still needs explicit permission and allowed scope.
 - Untrusted plugin execution stays disabled until ADR 0007 isolation requirements are met.
+- Separate future decisions, not defined or implemented by the Phase 2 concept contract:
+  isolation technology and sandbox, verification of installation origin and integrity,
+  permission consent user experience, permission catalog and role model, and runtime
+  enforcement mechanisms. These are assigned to Phase 6 and Phase 11 (for example
+  `p6-permissions`, `p6-sandbox`, `p11-permissions`, `p11-isolation`, `p11-tests`).
 
 ## Related documents
 
