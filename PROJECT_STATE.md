@@ -4,15 +4,20 @@ This file is the single authoritative record of the actual state of the Agent pr
 future implementation milestone must update this file before it can be accepted for review.
 
 - Last updated: 2026-12-21
-- Updated during: Phase 2 Mission 2.1 (`p2-agent`) approval and closure. The technical lead
-  approved the reviewed head `eefa4bc392e336221911ef94a7d2409eaae30ffb`; the approved roadmap
-  task `p2-agent` was checked; PR #2 was merged into `main` as merge commit
+- Updated during: post-merge documentation consistency correction (2026-12-21) after the
+  Phase 2 Mission 2.1 (`p2-agent`) approval and closure. The technical lead approved the
+  reviewed head `eefa4bc392e336221911ef94a7d2409eaae30ffb`; the approved roadmap task
+  `p2-agent` was checked; PR #2 was merged into `main` as merge commit
   `632eb52fe93d8c39718d3bb4916172ccb1ea150b` on 2026-12-21 with CI green on `main`.
 - Status source: direct inspection of the local repository, remote GitHub state, GitHub API,
   and GitHub Actions runs on 2026-12-21.
-- Baseline before closure: `main` at `27d36d91186b6a548d6749fd0c6bd3422713912a`
-  (CI run 50762020928, success). Earlier baseline: merge commit
-  `666cf597fa31955a73ec1b3f0dcfea491fc2b274`, CI run 50754550488 (success).
+- Current repository baseline: `main` at `90451c4b1286ba46bfa5b9c99b5453f53ca1628e`
+  (CI run 50773277579, success). Earlier verified states: `main` after the PR #2 merge
+  commit `632eb52fe93d8c39718d3bb4916172ccb1ea150b` (CI run 50772867522, success); PR #2
+  closure head `2b004e59ab9987d4517936a2840caff56fa9ecd3` (CI run 50772686150, success);
+  baseline before closure `27d36d91186b6a548d6749fd0c6bd3422713912a` (CI run 50762020928,
+  success); PR #1 merge commit `666cf597fa31955a73ec1b3f0dcfea491fc2b274` (CI run
+  50754550488, success).
 
 Status labels used in this file:
 
@@ -43,13 +48,21 @@ only explicitly approved checkbox states are synchronized there.
 
 - URL: https://github.com/bagheri135/Agent
 - Default branch: `main`
-- Working branch: `feature/initial-bootstrap` (merged into `main` by PR #1; branch not deleted)
+- Current integration branch: `main` (latest baseline
+  `90451c4b1286ba46bfa5b9c99b5453f53ca1628e`). No active feature mission branch exists;
+  the last mission branch `feature/p2-agent-mission-2.1` was merged by PR #2 and is not
+  active.
+- Historical branch: `feature/initial-bootstrap` (merged into `main` by PR #1 in Phase 1;
+  branch not deleted)
 - Remote: `origin` -> https://github.com/bagheri135/Agent.git
 - Python package name: `agent`, version `0.1.0`
 - License file: `LICENSE` (Apache-2.0)
 - Approved roadmap: `docs/roadmap/Agent_Roadmap.html` (version 1.0, 15 phases, 131 tasks;
-  SHA-256 `c1784817053654401f51baae8d4df1f87912eaf85b81fbbab864edef805c5266` after checking
-  the approved task `p2-agent` (29 checked, Phase 2 1/9); before that tick the hash was
+  SHA-256 `53126f7d28594bad6dbb59755d5089c5225fe7038cbe94267cd336fadea0f121` after the
+  post-merge consistency correction (Phase 2 badge and note text only; 131 tasks, 29
+  checked, Phase 2 1/9); before that correction the hash was
+  `c1784817053654401f51baae8d4df1f87912eaf85b81fbbab864edef805c5266` (after checking the
+  approved task `p2-agent`); before that tick the hash was
   `99a3dbdf47b5713fb45a4fec4583583afb789b20121018f6325c6a674a873231` (28 checked, Phase 2
   0/9) and earlier hashes were
   `a7d448b0e682e6b1e040545757f0f127c836781cada64ae78a644e73ebe2d2c6`,
@@ -98,13 +111,15 @@ only explicitly approved checkbox states are synchronized there.
 ## 5. Current Approved Phase
 
 - Active phase: **Phase 2 — Core Architecture & Domain Model** (in progress; 1 of 9 tasks
-  checked). No mission is active right now.
+  checked). No mission is running right now; `p2-task` is authorized as the next mission and
+  has not started.
 - Closed phases: **Phase 0 — تثبیت محصول و معماری** (closed by the independent architectural
   reviewer on 2026-12-20), **Phase 1 — Foundation — زیرساخت اولیه** (closed on 2026-12-21
   after PR #1 was merged into `main` as `666cf597...`), and Mission 2.1 (`p2-agent`,
   approved and closed on 2026-12-21; the Phase 2 phase itself stays open).
-- Next authorized work: none is active. A later Phase 2 task (`p2-task` or later) must not
-  start until a separate mission is issued.
+- Next authorized work: `p2-task` — «تعریف Task، ورودی، خروجی، اولویت و سیاست تکرار».
+  It is authorized as the next mission but has not started. No later Phase 2 task
+  (`p2-execution` or later) is authorized until a separate mission is issued.
 
 ## 6. Phase-by-Phase Progress
 
@@ -416,8 +431,20 @@ the PR head: run 50772686150 (success). PR #2 was merged into `main` with merge 
 `632eb52fe93d8c39718d3bb4916172ccb1ea150b` at 2026-12-21T09:44:07Z using `gh pr merge 2
 --merge --match-head-commit 2b004e59ab9987d4517936a2840caff56fa9ecd3`. CI on `main` at the
 merge commit: run 50772867522 (success). The branch `feature/p2-agent-mission-2.1` was not
-deleted. This follow-up record on `main` changes only `PROJECT_STATE.md`; its own commit SHA
-and CI run are recorded in the closure report.
+deleted. The follow-up record commit on `main` after the merge (`90451c4`) changed only
+`PROJECT_STATE.md`; its CI run 50773277579 succeeded. That commit is the latest verified
+repository baseline before this consistency correction.
+
+Post-merge consistency correction (2026-12-21, documentation only): in
+`docs/roadmap/Agent_Roadmap.html`, the static note text now says Phase 2 is in progress with
+`p2-agent` approved and checked and 1 of 9 Phase 2 tasks complete, and the Phase 2 summary
+badge changed from «برنامه‌ریزی‌شده» to «در حال انجام». No checkbox, task id, title,
+description, order, phase structure, or scope changed. The roadmap SHA-256 changed from
+`c1784817053654401f51baae8d4df1f87912eaf85b81fbbab864edef805c5266` to
+`53126f7d28594bad6dbb59755d5089c5225fe7038cbe94267cd336fadea0f121` (131 tasks, 29 checked,
+Phase 0 12/12, Phase 1 16/16, Phase 2 1/9, Phases 3-14 0). This file also records the
+current `main` baseline, the branch state, and the next authorized task. No code, test,
+dependency, or workflow changed.
 
 ## 16. Git Branch and Commit Information
 
@@ -432,13 +459,17 @@ reviewed and approved head), and the closure commit
 #2 was merged into `main` as merge commit `632eb52fe93d8c39718d3bb4916172ccb1ea150b` (parents
 `27d36d91186b6a548d6749fd0c6bd3422713912a` and `2b004e59ab9987d4517936a2840caff56fa9ecd3`).
 CI on the closure head: run 50772686150 (success). CI on `main` after the merge: run
-50772867522 (success). The current head of `main` is this follow-up record; its SHA is
-recorded in the closure report.
+50772867522 (success). The follow-up documentation commit on `main` (`90451c4b1286ba46bfa5b9c99b5453f53ca1628e`)
+has CI run 50773277579 (success) and is the latest verified baseline recorded in this file
+before the post-merge consistency correction. That correction adds one more
+`PROJECT_STATE.md` commit on `main`; its SHA and CI run are recorded in the correction
+report. No active feature mission branch exists; merged branches are not deleted.
 
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
 
-- Working branch: `feature/initial-bootstrap` (merged into `main`; branch not deleted)
+- Historical working branch (Phase 1): `feature/initial-bootstrap` (merged into `main`;
+  branch not deleted)
 - PR #1 head commit: `3adb2f47927744bad7c3ad17513004fdc2839871`
 - PR #1 merge commit: `666cf597fa31955a73ec1b3f0dcfea491fc2b274`
 - `main`: `666cf597fa31955a73ec1b3f0dcfea491fc2b274` (after the merge)
@@ -562,8 +593,9 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   a dated clarification marks it as historical. Residual risk: older commits in Git history
   still contain the old wording; Git history was not rewritten.
 - Phase 2 Mission 2.1 (`p2-agent`) is approved and closed; PR #2 was merged into `main` and
-  the roadmap checkbox `p2-agent` is checked. No later Phase 2 task (`p2-task` or later) has
-  started; it needs a separate mission.
+  the roadmap checkbox `p2-agent` is checked. Phase 2 is in progress at 1 of 9 tasks. The
+  next authorized work is `p2-task` — «تعریف Task، ورودی، خروجی، اولویت و سیاست تکرار» —
+  authorized as the next mission and not started. No later Phase 2 task is authorized.
 - Lifecycle semantics approved with `p2-agent` (recorded in the domain model after the
   independent review remediation): Disable blocks new work only; Stop does the same and requests
   cooperative cancellation of running or waiting attempts, without promising an instant
@@ -579,8 +611,9 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   compare-and-set, archive precondition mechanisms), Phase 4 (Schedule suppression
   mechanism), Phase 5 (dispatch fencing and cooperative cancellation), Phase 6 (approval
   workflow and audit storage), Phase 13 (revision high-water mark on restore).
-- Residual risk: the new domain guarantees have no executable tests yet. They are
-  documentation only until Phase 3 and later phases implement and test them.
+- Residual risk: the Agent lifecycle and configuration guarantees are documentation only.
+  They have no executable implementation or tests yet. They stay untested until Phase 3 and
+  later phases implement them and add tests.
 
 ## 20. Deferred Ideas
 
@@ -594,9 +627,11 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 
 ## 21. Approved Next Step
 
-- Phase 2 is active. Mission 2.1 (`p2-agent`) is approved and closed; PR #2 is merged into
-  `main` and the roadmap checkbox is checked. No mission is active now. The next Phase 2
-  task (`p2-task` or later) starts only after a separate mission is issued.
+- Phase 2 is active (in progress; 1 of 9 tasks checked). Mission 2.1 (`p2-agent`) is
+  approved and closed; PR #2 is merged into `main` and the roadmap checkbox is checked.
+- Next authorized work: `p2-task` — «تعریف Task، ورودی، خروجی، اولویت و سیاست تکرار».
+  It is authorized as the next mission but has not started. No later Phase 2 task starts
+  until a separate mission is issued.
 
 ## 22. Recovery and Portability Status
 
