@@ -160,7 +160,11 @@ package build), because Markdown and HTML additions must not break repository ch
   matches the value above, and the only changes against the originally uploaded copy are the
   approved checkbox attributes (`p0-domain`, `p0-security`, `p0-adr`, `p0-acceptance`,
   `p0-recovery`, `p0-state-file`, `p1-pr-head`, `p1-security-setting`).
-- Confirm PR #1 stays OPEN and Draft and `main` is unchanged.
+- Confirm PR #1 stays OPEN and Draft and `main` is unchanged. (Clarification added
+  2026-12-21: this was a Phase 0 requirement at the time Phase 0 was finalized on
+  2026-12-20. It describes the Phase 0 state, not the current repository state; it is not a
+  requirement to keep PR #1 unmerged. With the user's approval, PR #1 was later merged into
+  `main` on 2026-12-21 as merge commit `666cf597fa31955a73ec1b3f0dcfea491fc2b274`.)
 
 ### 6. Required evidence
 
@@ -256,7 +260,10 @@ documents.
 - Commit SHAs and CI run URLs for the branch.
 - Local command outputs for all quality gates.
 - PR #1 link, OPEN and Draft, with description matching the final state; after merge, the
-  merge record.
+  merge record. (Clarification added 2026-12-21: this was an evidence requirement at the
+  time Phase 0 was finalized on 2026-12-20. It describes the evidence expected then, not the
+  current repository state. With the user's approval, PR #1 was later merged into `main` on
+  2026-12-21 as merge commit `666cf597fa31955a73ec1b3f0dcfea491fc2b274`.)
 
 ### 7. Conditions that block acceptance
 

@@ -46,8 +46,10 @@ only explicitly approved checkbox states are synchronized there.
 - Python package name: `agent`, version `0.1.0`
 - License file: `LICENSE` (Apache-2.0)
 - Approved roadmap: `docs/roadmap/Agent_Roadmap.html` (version 1.0, 15 phases, 131 tasks;
-  SHA-256 `a7d448b0e682e6b1e040545757f0f127c836781cada64ae78a644e73ebe2d2c6` after checking
-  `p1-merge` and correcting the static status note; earlier hashes were
+  SHA-256 `99a3dbdf47b5713fb45a4fec4583583afb789b20121018f6325c6a674a873231` after checking
+  `p1-merge` and correcting the Phase 1 status wording and the static status note; earlier
+  hashes were `a7d448b0e682e6b1e040545757f0f127c836781cada64ae78a644e73ebe2d2c6` (after
+  checking `p1-merge`, before the note correction),
   `da2f6ac3a08c4941d801d25ec043acf185303b2c9e30b6eb1ea19e4255682148` (after checking
   `p1-merge`) and `9a825bd060ea0f53361a2cdff3df1154088e6dee0037d4eef5988ddfb9146fdb` (before
   that tick)
@@ -331,9 +333,15 @@ Draft and merged into `main` with a merge commit (`gh pr ready 1`, then `gh pr m
 merge: run 50754550488 (success). After that, only the approved roadmap task `p1-merge`
 was checked in `docs/roadmap/Agent_Roadmap.html`. A later documentation sync
 (2026-12-21) corrected the static status note in the roadmap so it no longer says that
-PR #1 is Draft and unmerged; no task id, title, order, count, or checkbox was changed.
-The roadmap SHA-256 is now
-`a7d448b0e682e6b1e040545757f0f127c836781cada64ae78a644e73ebe2d2c6` (28 tasks checked,
+PR #1 is Draft and unmerged. One more documentation sync (2026-12-21) corrected the
+Phase 1 summary status wording and the Phase 1 introduction that still said PR #1 was not
+merged; the introduction now records the merge into `main` on 2026-12-21 with merge commit
+`666cf597fa31955a73ec1b3f0dcfea491fc2b274`. It also added dated clarifications to two
+Phase 0 acceptance statements in `docs/architecture/phase-acceptance-criteria.md` to say
+that they describe requirements and evidence at the time Phase 0 was finalized, not the
+current repository state; the Phase 0 criteria were not rewritten. No task id, title,
+description, order, count, or checkbox was changed. The roadmap SHA-256 is now
+`99a3dbdf47b5713fb45a4fec4583583afb789b20121018f6325c6a674a873231` (28 tasks checked,
 Phase 0 12/12, Phase 1 16/16). The commit that updates this file contains only this
 documentation sync and the `p1-merge` checkbox; a file cannot contain its own commit SHA,
 so that SHA and its CI run are recorded in the final report.
@@ -448,6 +456,10 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   page script can load older tick states from browser storage in a browser that opened it
   before; the checked attributes in the repository file remain authoritative. Scope, labels,
   identifiers, descriptions, and ordering stay immutable.
+- Documentation history: the Phase 0 acceptance criteria and this file keep historical
+  statements from earlier stages. Where a statement describes an earlier repository state,
+  a dated clarification marks it as historical. Residual risk: older commits in Git history
+  still contain the old wording; Git history was not rewritten.
 
 ## 20. Deferred Ideas
 
