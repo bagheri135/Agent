@@ -260,12 +260,14 @@ verification requirements of each phase.
 
 ## 15. Test and CI Results
 
-Local checks passed on 2026-12-20 on the current branch tree (branch head commit
-`f62c7ddd806d15a04dd03ae651e7adcce0684cc4`, after rebasing the branch onto latest
-`main` and resolving the README conflict; roadmap HTML inline script now enforces the
-v2 payload project identity validation; documentation, project state, and roadmap hash
-references updated; application code, tests, and roadmap checkbox
-attributes unchanged):
+Local checks passed on 2026-12-20 on the branch tree of commit
+`f62c7ddd806d15a04dd03ae651e7adcce0684cc4` (the branch head when the validation ran,
+after rebasing the branch onto latest `main` and resolving the README conflict; roadmap
+HTML inline script now enforces the v2 payload project identity validation; documentation,
+project state, and roadmap hash references updated; application code, tests, and roadmap
+checkbox attributes unchanged). The three commits after `f62c7dd` (`9851abb`, `aeba571`,
+`8cfcbb3`) change only `PROJECT_STATE.md`; they change no code, test, CI configuration,
+or roadmap file:
 
 | Check | Result |
 | --- | --- |
@@ -299,6 +301,7 @@ GitHub Actions (verified through `gh run list` on 2026-12-20):
 
 | Commit | Workflow | Result | Run |
 | --- | --- | --- | --- |
+| `8cfcbb3` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50707823810 |
 | `f62c7dd` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50686463102 |
 | `af1d1f2` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50644761700 |
 | `820b144` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50677875373 |
@@ -313,27 +316,33 @@ GitHub Actions (verified through `gh run list` on 2026-12-20):
 | `ff59a8e` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50589491224 |
 | `ffcf3e2` | CI (pull_request) | success | https://github.com/bagheri135/Agent/actions/runs/50588601611 |
 
-The last fully verified baseline is `f62c7dd`, which is also the latest completed CI run
-listed here. The commit that updates this file contains documentation corrections,
-roadmap hash reference updates, and the full validation re-run records; a file cannot
-contain its own commit SHA, so that SHA and its CI run are recorded in PR #1 and in
-the final report, and must be copied into this section at the next milestone update.
+The last fully verified baseline is `8cfcbb3`, the current branch head, which is also the
+latest completed CI run listed here. The local validation commands were run on the tree of
+`f62c7dd`; the commits after it (`9851abb`, `aeba571`, `8cfcbb3`) change only
+`PROJECT_STATE.md`, so the validated code, tests, CI configuration, and roadmap file are
+unchanged. The commit that updates this file contains only documentation corrections; a
+file cannot contain its own commit SHA, so that SHA and its CI run are recorded in PR #1
+and in the final report, and must be copied into this section at the next milestone update.
 
 ## 16. Git Branch and Commit Information
 
-Verified with Git and GitHub CLI on 2026-12-20; the branch was rebased onto latest `main`
-and the full validation was re-run on the rebased tree; these SHAs show the current branch
-head:
+Verified with Git and GitHub CLI on 2026-12-20; the branch was rebased onto latest `main`,
+the full validation was re-run on the rebased tree, and the project state was synchronized
+with the results; these SHAs show the current branch head:
 
 - Working branch: `feature/initial-bootstrap`
-- Local HEAD: `f62c7ddd806d15a04dd03ae651e7adcce0684cc4` (current branch head)
-- Remote `origin/feature/initial-bootstrap`: `f62c7ddd806d15a04dd03ae651e7adcce0684cc4`
-- PR #1 head commit: `f62c7ddd806d15a04dd03ae651e7adcce0684cc4` (matches local and remote)
+- Local HEAD: `8cfcbb3f91c2bd1ea47c9bb7ef5b4074e4a24583` (current branch head)
+- Remote `origin/feature/initial-bootstrap`: `8cfcbb3f91c2bd1ea47c9bb7ef5b4074e4a24583`
+- PR #1 head commit: `8cfcbb3f91c2bd1ea47c9bb7ef5b4074e4a24583` (matches local and remote)
 - `main`: `80907f82a68fde6d77c11002a99ec02ac677c624`
 - Working tree: clean
+- Branch commit count: 19 commits in total; 17 ahead of `main`, 0 behind.
 
-Recent history on the branch (newest first):
+Recent history on the branch (newest first, 19 commits):
 
+- `8cfcbb3` Simplify pytest result row
+- `aeba571` Correct pytest result row in project state
+- `9851abb` Synchronize project state with post-rebase validation results
 - `f62c7dd` Record latest baseline and CI result in project state
 - `4974ad3` Update project state with latest baseline and CI results
 - `617923d` Correct roadmap v2 payload project identity validation and update project state
@@ -354,21 +363,21 @@ Recent history on the branch (newest first):
 Special case for this file: `PROJECT_STATE.md` cannot contain the SHA of the commit that
 updates it. The next commit (this update of the document) advances the branch head above;
 its SHA is available in PR #1 and in the final report. The baseline recorded in this
-section is the current branch head; the final commit SHA is recorded in the final report.
-No earlier SHA in this section is presented as the current latest SHA after that commit
-is pushed.
+section is the current branch head at the time of writing; the commit SHA of this update is
+recorded in PR #1 and in the final report. No earlier SHA in this section is presented as
+the current latest SHA after that commit is pushed.
 
 ## 17. Open Pull Requests
 
 - PR #1: https://github.com/bagheri135/Agent/pull/1
   - Verified with `gh pr view 1` on 2026-12-20: OPEN, Draft, base `main`, head
-    `feature/initial-bootstrap`, merge state CLEAN, not merged.
-  - Head commit (after the rebase of the branch onto latest `main` and the resolution of
-    the README conflict): `f62c7ddd806d15a04dd03ae651e7adcce0684cc4`
+    `feature/initial-bootstrap`, mergeable clean, not merged.
+  - Head commit: `8cfcbb3f91c2bd1ea47c9bb7ef5b4074e4a24583`
     (equal to local and remote branch head).
-  - The rebase and the full validation re-run are recorded in this section; the actual SHA
-    and CI result of the commit that updates this document are shown in PR #1 and in the
-    final report.
+  - CI run on that head commit: https://github.com/bagheri135/Agent/actions/runs/50707823810 (success).
+  - The rebase, the full validation re-run, and the project state synchronization are
+    recorded in this section; the actual SHA and CI result of the commit that updates this
+    document are shown in PR #1 and in the final report.
   - Draft status is not changed; PR #1 must stay OPEN and Draft and must not be merged
     without explicit approval.
 
