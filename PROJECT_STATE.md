@@ -4,14 +4,14 @@ This file is the single authoritative record of the actual state of the Agent pr
 future implementation milestone must update this file before it can be accepted for review.
 
 - Last updated: 2026-12-21
-- Updated during: Phase 2 Mission 2.1 (`p2-agent`, documentation only). Status: **in progress**;
-  the work awaits independent review before any roadmap checkbox is ticked.
+- Updated during: Phase 2 Mission 2.1 (`p2-agent`) approval and closure. The technical lead
+  approved the reviewed head `eefa4bc392e336221911ef94a7d2409eaae30ffb`; the approved roadmap
+  task `p2-agent` was checked; PR #2 was merged into `main` with a merge commit.
 - Status source: direct inspection of the local repository, remote GitHub state, GitHub API,
   and GitHub Actions runs on 2026-12-21.
-- Verified baseline: `main` at `27d36d91186b6a548d6749fd0c6bd3422713912a`
-  (CI run https://github.com/bagheri135/Agent/actions/runs/50762020928, success). Earlier
-  baseline: merge commit `666cf597fa31955a73ec1b3f0dcfea491fc2b274`, CI run
-  https://github.com/bagheri135/Agent/actions/runs/50754550488 (success).
+- Baseline before closure: `main` at `27d36d91186b6a548d6749fd0c6bd3422713912a`
+  (CI run 50762020928, success). Earlier baseline: merge commit
+  `666cf597fa31955a73ec1b3f0dcfea491fc2b274`, CI run 50754550488 (success).
 
 Status labels used in this file:
 
@@ -47,10 +47,11 @@ only explicitly approved checkbox states are synchronized there.
 - Python package name: `agent`, version `0.1.0`
 - License file: `LICENSE` (Apache-2.0)
 - Approved roadmap: `docs/roadmap/Agent_Roadmap.html` (version 1.0, 15 phases, 131 tasks;
-  SHA-256 `99a3dbdf47b5713fb45a4fec4583583afb789b20121018f6325c6a674a873231` after checking
-  `p1-merge` and correcting the Phase 1 status wording and the static status note; earlier
-  hashes were `a7d448b0e682e6b1e040545757f0f127c836781cada64ae78a644e73ebe2d2c6` (after
-  checking `p1-merge`, before the note correction),
+  SHA-256 `c1784817053654401f51baae8d4df1f87912eaf85b81fbbab864edef805c5266` after checking
+  the approved task `p2-agent` (29 checked, Phase 2 1/9); before that tick the hash was
+  `99a3dbdf47b5713fb45a4fec4583583afb789b20121018f6325c6a674a873231` (28 checked, Phase 2
+  0/9) and earlier hashes were
+  `a7d448b0e682e6b1e040545757f0f127c836781cada64ae78a644e73ebe2d2c6`,
   `da2f6ac3a08c4941d801d25ec043acf185303b2c9e30b6eb1ea19e4255682148` (after checking
   `p1-merge`) and `9a825bd060ea0f53361a2cdff3df1154088e6dee0037d4eef5988ddfb9146fdb` (before
   that tick)
@@ -83,20 +84,26 @@ only explicitly approved checkbox states are synchronized there.
     checkbox is checked in the repository roadmap.
 - No application feature from the roadmap exists beyond the Phase 1 foundation.
 - Phase 2 (Core Architecture & Domain Model) started on 2026-12-21 after explicit
-  authorization from the technical lead and the user. Mission 2.1 (`p2-agent`) is
-  **in progress** and not complete. It is documentation only and awaits independent review.
-  No Phase 2 checkbox is checked in the roadmap; `p2-agent` must not be ticked before that
-  review.
+  authorization. Mission 2.1 (`p2-agent`, «تعریف موجودیت Agent، هویت، پیکربندی و
+  وضعیت‌ها») is **approved and closed**. The technical lead approved reviewed head
+  `eefa4bc392e336221911ef94a7d2409eaae30ffb`; the roadmap checkbox `p2-agent` is checked;
+  PR #2 was merged into `main` with a merge commit. The work is documentation only.
+- Phase 2 task status:
+  - `p2-agent`: approved by the technical lead on 2026-12-21 after independent review,
+    remediation of all 13 Sourcery findings, and Sourcery approval of the same head. It is
+    checked in the repository roadmap.
+  - No other Phase 2 task started; 1 of 9 Phase 2 tasks is checked.
 
 ## 5. Current Approved Phase
 
-- Active phase: **Phase 2 — Core Architecture & Domain Model**. Only Mission 2.1
-  (`p2-agent`) is authorized so far; it is in progress and awaits independent review.
+- Active phase: **Phase 2 — Core Architecture & Domain Model** (in progress; 1 of 9 tasks
+  checked). No mission is active right now.
 - Closed phases: **Phase 0 — تثبیت محصول و معماری** (closed by the independent architectural
-  reviewer on 2026-12-20) and **Phase 1 — Foundation — زیرساخت اولیه** (closed on
-  2026-12-21 after PR #1 was merged into `main` as `666cf597...`).
-- Next authorized work: independent review of the `p2-agent` definition. No later Phase 2
-  task (`p2-task` or later) may start before that review and separate authorization.
+  reviewer on 2026-12-20), **Phase 1 — Foundation — زیرساخت اولیه** (closed on 2026-12-21
+  after PR #1 was merged into `main` as `666cf597...`), and Mission 2.1 (`p2-agent`,
+  approved and closed on 2026-12-21; the Phase 2 phase itself stays open).
+- Next authorized work: none is active. A later Phase 2 task (`p2-task` or later) must not
+  start until a separate mission is issued.
 
 ## 6. Phase-by-Phase Progress
 
@@ -106,7 +113,7 @@ All 15 phases from the approved roadmap, in roadmap order:
 | --- | --- | --- | --- | --- |
 | Phase 0 | تثبیت محصول و معماری | 12 | Completed and closed | Approved and closed by the independent architectural reviewer on 2026-12-20; roadmap shows 12/12 tasks checked |
 | Phase 1 | Foundation — زیرساخت اولیه | 16 | Completed and closed | `src/agent/`, `tests/`, CI workflow; PR #1 merged into `main` as `666cf597...` on 2026-12-21; roadmap shows 16/16 tasks checked |
-| Phase 2 | Core Architecture & Domain Model | 9 | In progress | Mission 2.1 (`p2-agent`) documentation in progress; awaits independent review; 0/9 checked |
+| Phase 2 | Core Architecture & Domain Model | 9 | In progress | Mission 2.1 (`p2-agent`) approved and closed; PR #2 merged into `main`; 1/9 checked |
 | Phase 3 | Database & Agent Registry | 8 | Not started | Roadmap only: `p3-*` |
 | Phase 4 | Scheduler & Durable Task Queue | 8 | Not started | Roadmap only: `p4-*` |
 | Phase 5 | Agent Runtime & Worker Engine | 8 | Not started | Roadmap only: `p5-*` |
@@ -120,8 +127,8 @@ All 15 phases from the approved roadmap, in roadmap order:
 | Phase 13 | Reliability, Backup & Portability | 7 | Not started | Roadmap only: `p13-*` |
 | Phase 14 | Release & Open-Source Ecosystem | 9 | Not started | Roadmap only: `p14-*` |
 
-Total: 15 phases, 131 roadmap tasks; 28 tasks are checked in the repository roadmap (Phase 0:
-12 of 12; Phase 1: 16 of 16; Phases 2-14: 0). Roadmap checkbox process: the assistant reviews
+Total: 15 phases, 131 roadmap tasks; 29 tasks are checked in the repository roadmap (Phase 0:
+12 of 12; Phase 1: 16 of 16; Phase 2: 1 of 9 (`p2-agent`); Phases 3-14: 0). Roadmap checkbox process: the assistant reviews
 the evidence; after explicit approval, Freebuff updates the approved checkbox in the single
 authoritative repository roadmap (`docs/roadmap/Agent_Roadmap.html`), then commits and pushes
 the updated file. The user observes the updated roadmap in the project workspace or
@@ -224,13 +231,21 @@ verification requirements of each phase.
 
 - Conceptual definitions exist for six core concepts: Agent, Task, Schedule, Execution,
   Worker, Plugin (`docs/architecture/domain-model.md`).
-- Phase 2 Mission 2.1 (`p2-agent`, in progress, documentation only): the Agent entity
-  contract in `docs/architecture/domain-model.md` was expanded. It defines identity
+- Phase 2 Mission 2.1 (`p2-agent`, approved and closed, documentation only): the Agent
+  entity contract in `docs/architecture/domain-model.md` was expanded. It defines identity
   (`agent_id` UUID, mutable `name`, optional `description`), configuration ownership,
   validation, defaults and versioning (`schema_version`, `revision`), the lifecycle states
   (`created`, `disabled`, `enabled`, `archived`) with an explicit transition table, the
   invariants, the security rules for agent configuration, and the boundary between domain
-  concepts and future persistence or API code.
+  concepts and future persistence or API code. After independent review it also defines:
+  atomic accepted changes with their timestamps; configuration and lifecycle
+  compare-and-set; fencing of new Task assignment and Execution start after
+  Disable/Stop/Archive; Schedule suppression without backlog for disabled or archived
+  Agents; Archive preconditions (disabled, all Tasks final, all Schedules non-active);
+  `archived_at` if and only if archived; permission-grant attribution and no self-grant;
+  the single retry term `max_attempts` (total attempts including the first); atomic
+  normalized-name uniqueness; `revision` never reused across restore; and an explicit local
+  operator request as the human decision before Phase 6 approval and audit exist.
 - Detailed contracts for Task, Schedule, Execution, Worker, Plugin, events and the shared
   state machine remain assigned to the later Phase 2 tasks. They have not started.
 - No database models, tables, migrations, or domain code exist.
@@ -386,14 +401,28 @@ name uniqueness, revision never reused across restore, and clarification that an
 local operator request is the human decision before Phase 6 approval and audit exist.
 No code, test, workflow, dependency, or roadmap file changed.
 
+Approval and closure record (2026-12-21): the technical lead approved the reviewed head
+`eefa4bc392e336221911ef94a7d2409eaae30ffb` after independent review and remediation. Only the
+approved roadmap task `p2-agent` was checked in `docs/roadmap/Agent_Roadmap.html`; the
+roadmap SHA-256 changed from `99a3dbdf47b5713fb45a4fec4583583afb789b20121018f6325c6a674a873231`
+to `c1784817053654401f51baae8d4df1f87912eaf85b81fbbab864edef805c5266` (131 tasks, 29 checked,
+Phase 0 12/12, Phase 1 16/16, Phase 2 1/9). This closure update was committed to
+`feature/p2-agent-mission-2.1` and pushed to PR #2. PR #2 was merged into `main` with a merge
+commit after CI succeeded on the closure head. The closure head SHA, merge commit SHA, and
+CI runs on the closure head and on `main` are recorded in the closure report and in the
+follow-up record on `main`.
+
 ## 16. Git Branch and Commit Information
 
 Baseline for Phase 2 Mission 2.1 (2026-12-21): `main` at
 `27d36d91186b6a548d6749fd0c6bd3422713912a` (CI run 50762020928, success). The mission
 branch `feature/p2-agent-mission-2.1` was created from that baseline. Mission commits:
-`ac2290c3bb4e7ed673d4baad0369a912512e286e` (Agent definition and state record) followed by
-this record of PR #2 on the same branch. The final head SHA and CI run are recorded in the
-mission final report.
+`ac2290c3bb4e7ed673d4baad0369a912512e286e` (Agent definition and state record),
+`72c57e65555c274c0a9afd9d0dbb5cdf8f710230` (record PR #2),
+`eefa4bc392e336221911ef94a7d2409eaae30ffb` (remediation of the 13 review findings; the
+reviewed and approved head), and the closure commit that checks `p2-agent` and updates this
+file. PR #2 was merged into `main` with a merge commit. The closure head SHA, merge commit
+SHA, and CI run IDs are recorded in the closure report and in the follow-up record on `main`.
 
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
@@ -452,12 +481,15 @@ that commit is pushed.
   - CI run on `main` after the merge: https://github.com/bagheri135/Agent/actions/runs/50754550488 (success).
 - PR #2: https://github.com/bagheri135/Agent/pull/2
   - Phase 2 Mission 2.1 (`p2-agent`), branch `feature/p2-agent-mission-2.1`, base `main`.
-  - Verified with `gh pr view` on 2026-12-21: **OPEN**, in review. Documentation only;
-    `p2-agent` is in progress and no roadmap checkbox is ticked.
-  - Head commit at creation: `ac2290c3bb4e7ed673d4baad0369a912512e286e` ("Define Agent entity
-    identity, configuration, and lifecycle states (p2-agent)").
-  - This record is a follow-up commit on the same branch. The final head SHA and CI run are
-    in the mission final report.
+  - **MERGED** into `main` with a merge commit on 2026-12-21 after CI succeeded on the final
+    PR head. Documentation only plus the approved roadmap checkbox `p2-agent` and this state
+    record.
+  - Reviewed and approved head: `eefa4bc392e336221911ef94a7d2409eaae30ffb` (approved by the
+    technical lead and by Sourcery). Head commit at creation:
+    `ac2290c3bb4e7ed673d4baad0369a912512e286e`.
+  - The closure update (`p2-agent` checkbox and state record) was pushed to the same branch
+    and PR before the merge. The closure head SHA, merge commit SHA, and CI runs are recorded
+    in the closure report and in the follow-up record on `main`.
 
 ## 18. Architecture Decision Records
 
@@ -514,10 +546,11 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   statements from earlier stages. Where a statement describes an earlier repository state,
   a dated clarification marks it as historical. Residual risk: older commits in Git history
   still contain the old wording; Git history was not rewritten.
-- Phase 2 Mission 2.1 (`p2-agent`) is in progress and awaits independent review. Until that
-  review, no Phase 2 checkbox is ticked and no later Phase 2 task may start.
-- Lifecycle semantics for review (recorded in the domain model after the independent
-  review remediation): Disable blocks new work only; Stop does the same and requests
+- Phase 2 Mission 2.1 (`p2-agent`) is approved and closed; PR #2 was merged into `main` and
+  the roadmap checkbox `p2-agent` is checked. No later Phase 2 task (`p2-task` or later) has
+  started; it needs a separate mission.
+- Lifecycle semantics approved with `p2-agent` (recorded in the domain model after the
+  independent review remediation): Disable blocks new work only; Stop does the same and requests
   cooperative cancellation of running or waiting attempts, without promising an instant
   stop; both end in `disabled` and there is no `stopped` state; Archive is allowed only from
   `disabled` when all owned Tasks are final and all Schedules are non-active; `created` is a
@@ -546,9 +579,9 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 
 ## 21. Approved Next Step
 
-- Phase 2 is active. The only authorized work is Mission 2.1 (`p2-agent`), which is in
-  progress and awaits independent review. After review approval, the next step is given
-  separately. No later Phase 2 task may start before that review.
+- Phase 2 is active. Mission 2.1 (`p2-agent`) is approved and closed; PR #2 is merged into
+  `main` and the roadmap checkbox is checked. No mission is active now. The next Phase 2
+  task (`p2-task` or later) starts only after a separate mission is issued.
 
 ## 22. Recovery and Portability Status
 
