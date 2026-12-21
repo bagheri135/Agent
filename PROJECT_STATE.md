@@ -10,9 +10,11 @@ future implementation milestone must update this file before it can be accepted 
   `feature/p2-events-contract`. Scope: Event/Message contract in
   `docs/architecture/domain-model.md`, aligned rules in `docs/architecture/security-model.md`
   and `docs/architecture/data-retention-and-recovery.md`, proposed ADR 0013, and this file.
-  The roadmap is unchanged (131 tasks, 32 checked, 99 remaining, Phase 0 12/12, Phase 1
-  16/16, Phase 2 4/9); `p2-events` is not checked, and the mission is in closure prep and
-  is not merged. No implementation, schema, broker, queue, transport, API, or test change exists.
+  The approved `p2-events` checkbox is now checked in the roadmap (131 tasks, 33 checked,
+  98 remaining, Phase 0 12/12, Phase 1 16/16, Phase 2 5/9; SHA-256
+  `6462e5bb108d2b3ff7fda063d2b0db56b3ef043d3a0bdf79fdb2411b5c2df2b2`); the mission
+  remains in closure prep and PR #6 is not merged. No implementation, schema, broker,
+  queue, transport, API, or test change exists.
 - Status source: `git fetch` and direct inspection of the local repository, remote GitHub
   state, GitHub API, and GitHub Actions runs on 2026-12-21.
 - Historical verified `main` HEAD (at the previous consistency update):
@@ -70,8 +72,8 @@ only explicitly approved checkbox states are synchronized there.
   `main` as merge commit `7adc57670a180b0be305f86cda8302fa0731bf72` (CI run 50899238006,
   success). An active feature mission branch exists: `feature/p2-events-contract` (Phase 2
   Mission `p2-events`, closure prep; baseline `main` at
-  `14a6f502cb8c83ffabd167dbd7e583fbce8075b4`; not approved, not merged, roadmap checkbox
-  `p2-events` unchecked).
+  `14a6f502cb8c83ffabd167dbd7e583fbce8075b4`; not merged, roadmap checkbox
+  `p2-events` checked on the mission branch).
 - Historical verified `main` HEAD (at the previous consistency update):
   `95e25588963ed5070c18feb2877ca053969311df` (the post-merge reconciliation commit
   for PR #4; CI run 50791034371, success).
@@ -88,7 +90,10 @@ only explicitly approved checkbox states are synchronized there.
 - Python package name: `agent`, version `0.1.0`
 - License file: `LICENSE` (Apache-2.0)
 - Approved roadmap: `docs/roadmap/Agent_Roadmap.html` (version 1.0, 15 phases, 131 tasks;
-  SHA-256 `5eb0ecfd040f987510d28babb322006927acf9fc5a6b52d11c2714343cc83e62` after checking
+  SHA-256 `6462e5bb108d2b3ff7fda063d2b0db56b3ef043d3a0bdf79fdb2411b5c2df2b2` after checking
+  the approved task `p2-events` (131 tasks, 33 checked, 98 remaining, Phase 0 12/12,
+  Phase 1 16/16, Phase 2 5/9; only the `p2-events` checkbox changed); before that tick the
+  hash was `5eb0ecfd040f987510d28babb322006927acf9fc5a6b52d11c2714343cc83e62` after checking
   the approved task `p2-worker` in closure prep on branch `feature/p2-worker-contract`,
   now on `main` through PR #5 (131 tasks, 32 checked, 99 remaining, Phase 0 12/12,
   Phase 1 16/16, Phase 2 4/9; only the `p2-worker` checkbox changed); before that tick the
@@ -175,14 +180,15 @@ only explicitly approved checkbox states are synchronized there.
     (documentation-only mission; not merged); branch
     `feature/p2-events-contract`; baseline `main` at
     `14a6f502cb8c83ffabd167dbd7e583fbce8075b4` (CI run 50900906757, success); roadmap
-    checkbox `p2-events` is not checked.
-  - Other Phase 2 tasks not started; 4 of 9 Phase 2 tasks are checked on `main`
-    (`p2-agent`, `p2-task`, `p2-execution`, `p2-worker`).
+    checkbox `p2-events` is checked on the mission branch.
+  - Other Phase 2 tasks not started; 5 of 9 Phase 2 tasks are checked in the roadmap
+    (`p2-agent`, `p2-task`, `p2-execution`, `p2-worker`, `p2-events`; `p2-events` is on the
+    mission branch and not yet merged).
 
 ## 5. Current Approved Phase
 
-- Active phase: **Phase 2 — Core Architecture & Domain Model** (in progress; 4 of 9 tasks
-  checked on `main`, Phase 2 still open). Missions `p2-agent`, `p2-task`, `p2-execution`,
+- Active phase: **Phase 2 — Core Architecture & Domain Model** (in progress; 5 of 9 tasks
+  checked in the roadmap, Phase 2 still open). Missions `p2-agent`, `p2-task`, `p2-execution`,
   and `p2-worker` are approved, closed, and merged. PR #3 (`p2-task`) is merged into `main`
   as merge commit `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; CI run 50782386341 on the
   merge commit succeeded. PR #5 (`p2-worker`) is merged into `main` as merge commit
@@ -207,7 +213,7 @@ only explicitly approved checkbox states are synchronized there.
   `correlation_id` and `causation_id` are separate fields; `causation_id` reference
   validation and retention depend on the future transport and storage design. Branch
   `feature/p2-events-contract`; baseline `main` at
-  `14a6f502cb8c83ffabd167dbd7e583fbce8075b4`; roadmap checkbox `p2-events` is not checked.
+  `14a6f502cb8c83ffabd167dbd7e583fbce8075b4`; roadmap checkbox `p2-events` is checked.
 - Closed phases: **Phase 0 — تثبیت محصول و معماری** (closed by the independent architectural
   reviewer on 2026-12-20), **Phase 1 — Foundation — زیرساخت اولیه** (closed on 2026-12-21
   after PR #1 was merged into `main` as `666cf597...`), and Mission 2.1 (`p2-agent`,
@@ -226,7 +232,7 @@ All 15 phases from the approved roadmap, in roadmap order:
 | --- | --- | --- | --- | --- |
 | Phase 0 | تثبیت محصول و معماری | 12 | Completed and closed | Approved and closed by the independent architectural reviewer on 2026-12-20; roadmap shows 12/12 tasks checked |
 | Phase 1 | Foundation — زیرساخت اولیه | 16 | Completed and closed | `src/agent/`, `tests/`, CI workflow; PR #1 merged into `main` as `666cf597...` on 2026-12-21; roadmap shows 16/16 tasks checked |
-| Phase 2 | Core Architecture & Domain Model | 9 | In progress | `p2-agent`, `p2-task`, and `p2-execution` merged (PR #4 squash merge `d948bd9...`); `p2-worker` approved, closed, and merged by PR #5 (merge commit `7adc576...`); `p2-events` in closure prep (not checked); 4/9 checked |
+| Phase 2 | Core Architecture & Domain Model | 9 | In progress | `p2-agent`, `p2-task`, and `p2-execution` merged (PR #4 squash merge `d948bd9...`); `p2-worker` approved, closed, and merged by PR #5 (merge commit `7adc576...`); `p2-events` in closure prep (checkbox checked on mission branch); 5/9 checked |
 | Phase 3 | Database & Agent Registry | 8 | Not started | Roadmap only: `p3-*` |
 | Phase 4 | Scheduler & Durable Task Queue | 8 | Not started | Roadmap only: `p4-*` |
 | Phase 5 | Agent Runtime & Worker Engine | 8 | Not started | Roadmap only: `p5-*` |
@@ -240,10 +246,10 @@ All 15 phases from the approved roadmap, in roadmap order:
 | Phase 13 | Reliability, Backup & Portability | 7 | Not started | Roadmap only: `p13-*` |
 | Phase 14 | Release & Open-Source Ecosystem | 9 | Not started | Roadmap only: `p14-*` |
 
-Total: 15 phases, 131 roadmap tasks; 32 tasks are checked in the roadmap, 99 remain
-(Phase 0: 12 of 12; Phase 1: 16 of 16; Phase 2: 4 of 9 (`p2-agent`, `p2-task`,
-`p2-execution`, `p2-worker`); Phases 3-14: 0). All 32 checked tasks are on `main`;
-`p2-worker` is the latest checked task (PR #5 merged).
+Total: 15 phases, 131 roadmap tasks; 33 tasks are checked in the roadmap, 98 remain
+(Phase 0: 12 of 12; Phase 1: 16 of 16; Phase 2: 5 of 9 (`p2-agent`, `p2-task`,
+`p2-execution`, `p2-worker`, `p2-events`); Phases 3-14: 0). 32 checked tasks are on
+`main`; `p2-events` is the latest checked task on the mission branch (PR #6 not merged).
 Roadmap checkbox process: the assistant reviews
 the evidence; after explicit approval, Freebuff updates the approved checkbox in the single
 authoritative repository roadmap (`docs/roadmap/Agent_Roadmap.html`), then commits and pushes
@@ -415,7 +421,7 @@ verification requirements of each phase.
   the heartbeat time plus `lease_duration`, and the Worker heartbeat is the only lease
   renewal mechanism.
 - Phase 2 Mission `p2-events` (closure prep; documentation only; roadmap checkbox
-  unchecked): the Event and Message contract in `docs/architecture/domain-model.md` defines Events as
+  checked): the Event and Message contract in `docs/architecture/domain-model.md` defines Events as
   immutable past-tense fact records and Messages as delivery envelopes; identity, type and
   schema version, producer, subject references, occurrence time, correlation and causation
   metadata; the structured payload contract (JSON-compatible, full validation, 64 KiB
@@ -762,7 +768,7 @@ Phase 2 Mission `p2-events` branch record (2026-12-21): branch
 documentation only: `docs/architecture/domain-model.md`,
 `docs/architecture/security-model.md`, `docs/architecture/data-retention-and-recovery.md`,
 `docs/decisions/0013-events-and-messages.md`, and `PROJECT_STATE.md`. The mission is in
-closure prep and is not merged; the roadmap checkbox `p2-events` is not checked. Contract commit:
+closure prep and is not merged; the roadmap checkbox `p2-events` is checked. Contract commit:
 `2cb75c3d22367e07a16dbfa246c540b1bd0e73b0` (parent
 `14a6f502cb8c83ffabd167dbd7e583fbce8075b4`). Draft PR #6 is OPEN, Draft, and unmerged
 (https://github.com/bagheri135/Agent/pull/6). The final mission head SHA and CI run are
@@ -893,7 +899,7 @@ that commit is pushed.
   - Phase 2 Mission `p2-events`, branch `feature/p2-events-contract`, base `main` at
     `14a6f502cb8c83ffabd167dbd7e583fbce8075b4`.
   - Status: **OPEN, Draft, unmerged** (`isDraft: true`, `mergedAt: null`). In closure prep;
-    not merged, and roadmap checkbox `p2-events` is unchecked.
+    not merged; roadmap checkbox `p2-events` is checked on the mission branch.
   - Contract commit: `2cb75c3d22367e07a16dbfa246c540b1bd0e73b0` (parent
     `14a6f502cb8c83ffabd167dbd7e583fbce8075b4`).
   - Scope: `docs/architecture/domain-model.md`,
@@ -974,7 +980,7 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   PR #4 (squash merge `d948bd9f3d0a761139bace2e388cd4b716e6449b`). Mission `p2-worker` —
   «تعریف Worker، ظرفیت، سلامت و چرخه عمر» — is approved, closed, and merged through PR #5
   as merge commit `7adc57670a180b0be305f86cda8302fa0731bf72` (CI run 50899238006, success).
-  Phase 2 is in progress at 4 of 9 tasks checked on `main`; Phase 2 itself is not closed.
+  Phase 2 is in progress at 5 of 9 tasks checked in the roadmap; Phase 2 itself is not closed.
   Current mission: `p2-events` — «تعریف Event، پیام‌ها و ارتباط میان اجزا» — in closure
   prep; no later Phase 2 task is authorized until the technical lead issues a mission.
 - Lifecycle semantics approved with `p2-agent` (recorded in the domain model after the
@@ -1048,7 +1054,7 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   cannot renew or finalize it. These rules remain documentation only and have no
   executable tests.
 - Mission `p2-events` (closure prep; not merged; roadmap checkbox `p2-events`
-  unchecked): documentation-only Event/Message contract on branch
+  checked): documentation-only Event/Message contract on branch
   `feature/p2-events-contract`, baseline `main` at
   `14a6f502cb8c83ffabd167dbd7e583fbce8075b4` (CI run 50900906757, success). Changed files:
   `docs/architecture/domain-model.md`, `docs/architecture/security-model.md`,
@@ -1079,12 +1085,12 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 
 ## 21. Approved Next Step
 
-- Phase 2 is active (in progress; 4 of 9 tasks checked on `main`, Phase 2 open).
+- Phase 2 is active (in progress; 5 of 9 tasks checked in the roadmap, Phase 2 open).
   Missions `p2-agent`, `p2-task`, `p2-execution`, and `p2-worker` are approved, closed, and
   merged (PR #3 merge commit `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; PR #4 squash merge
   commit `d948bd9f3d0a761139bace2e388cd4b716e6449b`; PR #5 merge commit
   `7adc57670a180b0be305f86cda8302fa0731bf72`). Mission `p2-events` is in closure prep
-  (documentation only; not merged, roadmap checkbox `p2-events` unchecked).
+  (documentation only; not merged, roadmap checkbox `p2-events` checked).
 - Last closed mission: `p2-worker` — «تعریف Worker، ظرفیت، سلامت و چرخه عمر» — approved,
   closed, and merged; roadmap checkbox `p2-worker` is checked on `main`. Current mission:
   `p2-events` — «تعریف Event، پیام‌ها و ارتباط میان اجزا» — in closure prep. Next approved
