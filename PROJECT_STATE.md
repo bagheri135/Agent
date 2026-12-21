@@ -372,6 +372,20 @@ Phase 0 12/12, Phase 1 16/16, Phase 2 0/9). The mission branch is
 and PR #2 was opened for review. The final head SHA and its CI run are recorded in the
 mission final report because this file cannot contain the SHA of its own commit.
 
+Remediation after independent review (2026-12-21, still documentation only; `p2-agent` stays
+in progress and unchecked): all 13 automatic Sourcery review comments on PR #2 were
+triaged and accepted as valid; each was resolved in `docs/architecture/domain-model.md`, or
+its boundary was defined now and implementation deferred to a named later task. Added
+normative rules for atomic accepted changes with their timestamps, configuration and
+lifecycle compare-and-set, fencing of new Task assignment and Execution start after
+Disable/Stop/Archive, Schedule suppression for disabled or archived Agents without
+backlog, Archive preconditions (disabled, all Tasks final, all Schedules non-active),
+`archived_at` if and only if archived, permission-grant attribution and no self-grant,
+single retry term `max_attempts` (total attempts including the first), atomic normalized
+name uniqueness, revision never reused across restore, and clarification that an explicit
+local operator request is the human decision before Phase 6 approval and audit exist.
+No code, test, workflow, dependency, or roadmap file changed.
+
 ## 16. Git Branch and Commit Information
 
 Baseline for Phase 2 Mission 2.1 (2026-12-21): `main` at
@@ -502,16 +516,23 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   still contain the old wording; Git history was not rewritten.
 - Phase 2 Mission 2.1 (`p2-agent`) is in progress and awaits independent review. Until that
   review, no Phase 2 checkbox is ticked and no later Phase 2 task may start.
-- Open point for review, with the recommended resolution recorded in the domain model: the
-  Phase 3 roadmap item names the operations enable, stop, disable, and archive, while the
-  Phase 0 sketch lists the states `created -> disabled -> enabled -> archived`. This mission
-  treats `stop` as the intent that performs `enabled -> disabled` (no separate `stopped`
-  state) and treats `created` as a transient initial state that is never stored. A different
-  resolution must be decided before Phase 3 schema design.
+- Lifecycle semantics for review (recorded in the domain model after the independent
+  review remediation): Disable blocks new work only; Stop does the same and requests
+  cooperative cancellation of running or waiting attempts, without promising an instant
+  stop; both end in `disabled` and there is no `stopped` state; Archive is allowed only from
+  `disabled` when all owned Tasks are final and all Schedules are non-active; `created` is a
+  transient state that is never stored. The Phase 3 roadmap item names enable, stop, disable,
+  and archive, so the Phase 3 lifecycle implementation must follow these rules.
 - Dependencies on later Phase 2 tasks: the permission-grant structure inside agent
   configuration is completed by `p2-plugin-contract`; the value domain and defaults of
-  `task_defaults` are completed by `p2-task`. Until then, the Agent owns those keys but their
-  full typing is not fixed.
+  `task_defaults` are completed by `p2-task`. The term `max_attempts` (total attempts
+  including the first) is fixed now and both tasks must use it.
+- Implementation boundaries deferred with this contract: Phase 3 (transaction, uniqueness,
+  compare-and-set, archive precondition mechanisms), Phase 4 (Schedule suppression
+  mechanism), Phase 5 (dispatch fencing and cooperative cancellation), Phase 6 (approval
+  workflow and audit storage), Phase 13 (revision high-water mark on restore).
+- Residual risk: the new domain guarantees have no executable tests yet. They are
+  documentation only until Phase 3 and later phases implement and test them.
 
 ## 20. Deferred Ideas
 
