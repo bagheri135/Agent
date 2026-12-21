@@ -4,12 +4,13 @@ This file is the single authoritative record of the actual state of the Agent pr
 future implementation milestone must update this file before it can be accepted for review.
 
 - Last updated: 2026-12-21
-- Updated during: Phase 2 Mission `p2-worker` (documentation only; in progress). The
-  technical lead issued the mission; the Worker contract is being defined in
-  `docs/architecture/domain-model.md` and this file. The mission is not approved or merged
-  yet. A limited architecture clarification on 2026-12-21 separated Worker liveness from
-  Execution lease expiry and defined separate `heartbeat_interval` and `lease_duration`
-  parameters; the mission remains in progress.
+- Updated during: Phase 2 Mission `p2-worker` closure prep (documentation only). ChatGPT
+  approved the technical content of the Worker contract on head
+  `856cb09ab3466f77299fc7c034fff5a22410d992` (CI run 50897073260, success). This closure-prep
+  update ticks only `p2-worker` in the roadmap (131 tasks, 32 checked, 99 remaining, Phase
+  0 12/12, Phase 1 16/16, Phase 2 4/9) and records the mission as approved and closed in
+  closure prep. PR #5 is still OPEN, Draft, and unmerged; the branch is
+  `feature/p2-worker-contract`.
 - Status source: `git fetch` and direct inspection of the local repository, remote GitHub
   state, GitHub API, and GitHub Actions runs on 2026-12-21.
 - Historical verified `main` HEAD (at the previous consistency update):
@@ -64,8 +65,9 @@ only explicitly approved checkbox states are synchronized there.
 - Default branch: `main`
 - Current integration branch: `main`; the current `main` HEAD is the commit that updates
   this file; its SHA and CI run are recorded in the final report. An active feature
-  mission branch exists: `feature/p2-worker-contract` (Phase 2 Mission `p2-worker`, in
-  progress).
+  mission branch exists: `feature/p2-worker-contract` (Phase 2 Mission `p2-worker`;
+  technical content approved at head `856cb09ab3466f77299fc7c034fff5a22410d992`; closure prep
+  committed on that branch; PR #5 OPEN, Draft, and unmerged).
 - Historical verified `main` HEAD (at the previous consistency update):
   `95e25588963ed5070c18feb2877ca053969311df` (the post-merge reconciliation commit
   for PR #4; CI run 50791034371, success).
@@ -80,7 +82,11 @@ only explicitly approved checkbox states are synchronized there.
 - Python package name: `agent`, version `0.1.0`
 - License file: `LICENSE` (Apache-2.0)
 - Approved roadmap: `docs/roadmap/Agent_Roadmap.html` (version 1.0, 15 phases, 131 tasks;
-  SHA-256 `e102da4f5dfdda22933c21c89fc4ee08eb5e26406dd3f735aed566be8d3e9354` after checking
+  SHA-256 `5eb0ecfd040f987510d28babb322006927acf9fc5a6b52d11c2714343cc83e62` after checking
+  the approved task `p2-worker` in closure prep on branch `feature/p2-worker-contract`
+  (131 tasks, 32 checked, 99 remaining, Phase 0 12/12, Phase 1 16/16, Phase 2 4/9; only
+  the `p2-worker` checkbox changed); before that tick the hash was
+  `e102da4f5dfdda22933c21c89fc4ee08eb5e26406dd3f735aed566be8d3e9354` after checking
   the approved task `p2-execution`, now on `main` through PR #4 (131 tasks, 31
   checked, Phase 0 12/12, Phase 1 16/16, Phase 2 3/9); before that tick the hash was
   `efa2dba7613a629498edd9cab5bb71693b952ecd8b844a933216be8b9339e525` (131 tasks, 30 checked,
@@ -148,37 +154,44 @@ only explicitly approved checkbox states are synchronized there.
     squash merge commit `d948bd9f3d0a761139bace2e388cd4b716e6449b` at
     2026-12-21T11:24:38Z; CI run 50790000210 on that commit succeeded. Its roadmap checkbox
     `p2-execution` is checked on `main`.
-  - `p2-worker` — «تعریف Worker، ظرفیت، سلامت و چرخه عمر»: **in progress**
-    (documentation-only mission); branch `feature/p2-worker-contract`; scope
-    `docs/architecture/domain-model.md` and `PROJECT_STATE.md`; baseline `main` at
-    `0f7ae1d46367a4bdaf291e91714c7b36b7ea9c8a` (CI run 50817173954, success); not checked in
-    the roadmap.
-  - Other Phase 2 tasks not started; 3 of 9 Phase 2 tasks are checked on `main`
-    (`p2-agent`, `p2-task`, `p2-execution`).
+  - `p2-worker` — «تعریف Worker، ظرفیت، سلامت و چرخه عمر»: **approved and closed in
+    closure prep** (documentation-only mission). ChatGPT approved the technical content on
+    2026-12-21 at head `856cb09ab3466f77299fc7c034fff5a22410d992` (CI run 50897073260,
+    success). Branch `feature/p2-worker-contract`, baseline `main` at
+    `0f7ae1d46367a4bdaf291e91714c7b36b7ea9c8a` (CI run 50817173954, success); scope
+    `docs/architecture/domain-model.md`, `PROJECT_STATE.md`, and only the `p2-worker`
+    checkbox in the roadmap for closure prep. The `p2-worker` checkbox is checked in the
+    roadmap on the mission branch. PR #5 is still OPEN, Draft, and unmerged; merge is
+    pending the technical lead.
+  - Other Phase 2 tasks not started; 4 of 9 Phase 2 tasks are checked in the roadmap
+    (`p2-agent`, `p2-task`, `p2-execution` on `main`; `p2-worker` on the mission branch).
 
 ## 5. Current Approved Phase
 
-- Active phase: **Phase 2 — Core Architecture & Domain Model** (in progress; 3 of 9 tasks
-  checked on `main`). Missions `p2-agent`, `p2-task`, and `p2-execution` are approved,
-  closed, and merged; Phase 2 itself is not closed. PR #3 (`p2-task`) is merged into `main`
-  as merge commit `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; CI run 50782386341 on the
-  merge commit succeeded.
+- Active phase: **Phase 2 — Core Architecture & Domain Model** (in progress; 4 of 9 tasks
+  checked in the roadmap, Phase 2 still open). Missions `p2-agent`, `p2-task`, and
+  `p2-execution` are approved, closed, and merged; mission `p2-worker` is approved and
+  closed in closure prep, with PR #5 OPEN, Draft, and unmerged. PR #3 (`p2-task`) is merged
+  into `main` as merge commit `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; CI run 50782386341
+  on the merge commit succeeded.
 - Mission `p2-execution`: the Execution contract is approved by the technical lead and
   merged through PR #4 as squash merge commit
   `d948bd9f3d0a761139bace2e388cd4b716e6449b` (parent
   `05a4765e6949dee5318f5d340320ea2ee93f65e7`) at 2026-12-21T11:24:38Z. CI run 50790000210
   on the merge commit succeeded.
-- Mission `p2-worker` is **in progress**: the Worker contract (identity, ownership,
-  capacity, health, lifecycle, and Execution coordination) is being defined in
-  `docs/architecture/domain-model.md`; branch `feature/p2-worker-contract`; scope
-  `docs/architecture/domain-model.md` and `PROJECT_STATE.md`; not approved or merged.
+- Mission `p2-worker`: the Worker contract (identity, ownership, capacity, health,
+  lifecycle, and Execution coordination) in `docs/architecture/domain-model.md` is approved
+  by ChatGPT on head `856cb09ab3466f77299fc7c034fff5a22410d992` (CI run 50897073260, success)
+  and closed in closure prep (roadmap checkbox `p2-worker` checked on branch
+  `feature/p2-worker-contract`). PR #5 is OPEN, Draft, and unmerged.
 - Closed phases: **Phase 0 — تثبیت محصول و معماری** (closed by the independent architectural
   reviewer on 2026-12-20), **Phase 1 — Foundation — زیرساخت اولیه** (closed on 2026-12-21
   after PR #1 was merged into `main` as `666cf597...`), and Mission 2.1 (`p2-agent`,
   approved and closed on 2026-12-21; the Phase 2 phase itself stays open).
-- Last closed mission: `p2-execution` — «تعریف Execution، نتیجه، لاگ، خطا و زمان‌بندی
-  اجرا»; PR #4 is merged and closed. No later Phase 2 task (`p2-worker` or later) is
-  authorized until the technical lead issues a separate mission.
+- Last closed mission: `p2-worker` — «تعریف Worker، ظرفیت، سلامت و چرخه عمر» — approved
+  and closed in closure prep; PR #5 is OPEN, Draft, and unmerged. Last merged mission:
+  `p2-execution` (PR #4 merged and closed). No later Phase 2 task is authorized until the
+  technical lead issues a separate mission.
 
 ## 6. Phase-by-Phase Progress
 
@@ -188,7 +201,7 @@ All 15 phases from the approved roadmap, in roadmap order:
 | --- | --- | --- | --- | --- |
 | Phase 0 | تثبیت محصول و معماری | 12 | Completed and closed | Approved and closed by the independent architectural reviewer on 2026-12-20; roadmap shows 12/12 tasks checked |
 | Phase 1 | Foundation — زیرساخت اولیه | 16 | Completed and closed | `src/agent/`, `tests/`, CI workflow; PR #1 merged into `main` as `666cf597...` on 2026-12-21; roadmap shows 16/16 tasks checked |
-| Phase 2 | Core Architecture & Domain Model | 9 | In progress | `p2-agent`, `p2-task`, and `p2-execution` approved, closed, and merged (PR #4 squash merge `d948bd9...`); 3/9 checked |
+| Phase 2 | Core Architecture & Domain Model | 9 | In progress | `p2-agent`, `p2-task`, and `p2-execution` merged (PR #4 squash merge `d948bd9...`); `p2-worker` approved and closed in closure prep (PR #5 open Draft unmerged); 4/9 checked |
 | Phase 3 | Database & Agent Registry | 8 | Not started | Roadmap only: `p3-*` |
 | Phase 4 | Scheduler & Durable Task Queue | 8 | Not started | Roadmap only: `p4-*` |
 | Phase 5 | Agent Runtime & Worker Engine | 8 | Not started | Roadmap only: `p5-*` |
@@ -202,8 +215,11 @@ All 15 phases from the approved roadmap, in roadmap order:
 | Phase 13 | Reliability, Backup & Portability | 7 | Not started | Roadmap only: `p13-*` |
 | Phase 14 | Release & Open-Source Ecosystem | 9 | Not started | Roadmap only: `p14-*` |
 
-Total: 15 phases, 131 roadmap tasks; 31 tasks are checked on `main` (Phase 0: 12 of 12;
-Phase 1: 16 of 16; Phase 2: 3 of 9 (`p2-agent`, `p2-task`, `p2-execution`); Phases 3-14: 0).
+Total: 15 phases, 131 roadmap tasks; 32 tasks are checked in the roadmap, 99 remain
+(Phase 0: 12 of 12; Phase 1: 16 of 16; Phase 2: 4 of 9 (`p2-agent`, `p2-task`,
+`p2-execution`, `p2-worker`); Phases 3-14: 0). On branch
+`feature/p2-worker-contract`, `p2-worker` is the only newly checked task; the other 31
+checked tasks are already on `main`.
 Roadmap checkbox process: the assistant reviews
 the evidence; after explicit approval, Freebuff updates the approved checkbox in the single
 authoritative repository roadmap (`docs/roadmap/Agent_Roadmap.html`), then commits and pushes
@@ -357,8 +373,10 @@ verification requirements of each phase.
   contract (lease ownership, execution start, timeout independence, cancellation,
   completion, stale/fenced update rejection), invariants, recovery, and deferred boundaries.
   Worker identity never grants permissions.
-  Architecture clarification on 2026-12-21 (for independent review; mission still in
-  progress): Worker `lost` detection is independent of any single Execution lease expiry and
+  Technical content approved by ChatGPT on 2026-12-21 at head
+  `856cb09ab3466f77299fc7c034fff5a22410d992` (CI run 50897073260, success); closure prep only
+  afterwards. Architecture clarification on 2026-12-21: Worker `lost` detection is
+  independent of any single Execution lease expiry and
   is driven only by the Worker heartbeat (`worker_liveness_deadline`); one expired Execution
   lease becomes final `failed` (`lease_expired`) while a healthy Worker stays `ready` or
   `draining`. A `lost` Worker cannot renew leases or apply worker-driven transitions, but
@@ -673,6 +691,15 @@ success) are on that branch. PR #4 was squash-merged into `main` as
 `feature/p2-execution-contract` still exists and was not deleted; it is a historical merged
 branch and not an active mission branch.
 
+Phase 2 Mission `p2-worker` closure-prep record (2026-12-21): branch
+`feature/p2-worker-contract`, created from `main` at
+`0f7ae1d46367a4bdaf291e91714c7b36b7ea9c8a` (CI run 50817173954, success). Technical content
+approved by ChatGPT at head `856cb09ab3466f77299fc7c034fff5a22410d992` (CI run
+50897073260, success). This closure-prep commit ticks only the `p2-worker` checkbox in
+`docs/roadmap/Agent_Roadmap.html` and updates this file; its SHA and CI run are recorded in
+the closure-prep final report because this file cannot contain the SHA of its own commit.
+PR #5 is OPEN, Draft, and unmerged; the branch is not merged into `main`.
+
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
 
@@ -776,6 +803,19 @@ that commit is pushed.
   - Residual limitations: no executable tests cover the domain contract; no official
     Sourcery review was submitted (only a Sourcery bot issue comment with a reviewer guide
     and no inline comments); implementation remains deferred to later roadmap tasks.
+- PR #5: https://github.com/bagheri135/Agent/pull/5
+  - Phase 2 Mission `p2-worker`, branch `feature/p2-worker-contract`, base `main` at
+    `0f7ae1d46367a4bdaf291e91714c7b36b7ea9c8a`.
+  - Status: **OPEN, Draft, unmerged** (`isDraft: true`, `mergedAt: null`). Not merged and
+    not taken out of Draft.
+  - Technical content approved by ChatGPT on 2026-12-21 at head
+    `856cb09ab3466f77299fc7c034fff5a22410d992` (CI run 50897073260, success).
+  - Closure prep only: ticks the `p2-worker` checkbox in
+    `docs/roadmap/Agent_Roadmap.html` and updates this file. Closure-prep commit SHA and CI
+    run are recorded in the closure-prep final report because this file cannot contain the
+    SHA of its own commit.
+  - Residual limitation: the Worker contract has no executable tests; implementation is
+    deferred to later roadmap tasks.
 
 ## 18. Architecture Decision Records
 
@@ -840,9 +880,11 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   `p2-task` is checked on `main`, and PR #3 is merged into `main` as commit
   `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`. Mission `p2-execution` — «تعریف
   Execution، نتیجه، لاگ، خطا و زمان‌بندی اجرا» — is approved, closed, and merged through
-  PR #4 (squash merge `d948bd9f3d0a761139bace2e388cd4b716e6449b`). Phase 2 is in progress
-  at 3 of 9 tasks checked on `main` (`p2-agent`, `p2-task`, `p2-execution`); Phase 2 itself
-  is not closed. No later Phase 2 task is authorized.
+  PR #4 (squash merge `d948bd9f3d0a761139bace2e388cd4b716e6449b`). Mission `p2-worker` —
+  «تعریف Worker، ظرفیت، سلامت و چرخه عمر» — is approved and closed in closure prep at head
+  `856cb09ab3466f77299fc7c034fff5a22410d992` (PR #5 OPEN, Draft, unmerged). Phase 2 is in
+  progress at 4 of 9 tasks checked in the roadmap; Phase 2 itself is not closed. No later
+  Phase 2 task is authorized.
 - Lifecycle semantics approved with `p2-agent` (recorded in the domain model after the
   independent review remediation): Disable blocks new work only; Stop does the same and requests
   cooperative cancellation of running or waiting attempts, without promising an instant
@@ -898,8 +940,10 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   deferred to later roadmap tasks (`p5-runtime`, `p5-timeout`, `p5-workers`, `p5-retry`,
   `p5-results`, `p5-crash`, Phase 3 persistence); error catalog and retryability
   classification remain owned by `p5-retry`.
-- Mission `p2-worker` (in progress, not approved or merged; PR #5 still Draft and open): a
-  limited architecture clarification on 2026-12-21 resolves two review ambiguities.
+- Mission `p2-worker` (approved and closed in closure prep; PR #5 OPEN, Draft, unmerged):
+  technical content approved at head `856cb09ab3466f77299fc7c034fff5a22410d992` (CI run
+  50897073260, success). A limited architecture clarification on 2026-12-21 resolves two
+  review ambiguities.
   Worker liveness is independent of any single Execution lease expiry (a lost Worker is
   detected only from the Worker heartbeat deadline; one expired Execution lease makes only
   that Execution final `failed` with `lease_expired`). `heartbeat_interval` and
@@ -923,15 +967,17 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 
 ## 21. Approved Next Step
 
-- Phase 2 is active (in progress; 3 of 9 tasks checked on `main`). Missions `p2-agent`,
-  `p2-task`, and `p2-execution` are approved, closed, and merged (PR #3 merge commit
-  `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; PR #4 squash merge commit
-  `d948bd9f3d0a761139bace2e388cd4b716e6449b`); Phase 2 itself is not closed. Mission
-  `p2-worker` is in progress (branch `feature/p2-worker-contract`; not approved or merged).
-- Last closed mission: `p2-execution` — «تعریف Execution، نتیجه، لاگ، خطا و زمان‌بندی
-  اجرا». PR #4 is closed and merged; the roadmap checkbox is checked on `main`. No later
-  Phase 2 task is authorized until the technical lead issues the next mission and this
-  reconciliation is independently verified.
+- Phase 2 is active (in progress; 4 of 9 tasks checked in the roadmap, Phase 2 open).
+  Missions `p2-agent`, `p2-task`, and `p2-execution` are approved, closed, and merged
+  (PR #3 merge commit `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; PR #4 squash merge commit
+  `d948bd9f3d0a761139bace2e388cd4b716e6449b`); mission `p2-worker` is approved and closed in
+  closure prep (branch `feature/p2-worker-contract`, head
+  `856cb09ab3466f77299fc7c034fff5a22410d992`; PR #5 OPEN, Draft, unmerged).
+- Last closed mission: `p2-worker` — «تعریف Worker، ظرفیت، سلامت و چرخه عمر» — approved
+  and closed in closure prep; roadmap checkbox `p2-worker` is checked on the mission branch
+  only. Next approved step: technical lead review and merge decision for PR #5 closure-prep
+  head. No later Phase 2 task is authorized until the technical lead issues the next
+  mission.
 
 ## 22. Recovery and Portability Status
 
