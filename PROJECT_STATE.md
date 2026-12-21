@@ -4,17 +4,21 @@ This file is the single authoritative record of the actual state of the Agent pr
 future implementation milestone must update this file before it can be accepted for review.
 
 - Last updated: 2026-12-21
-- Updated during: post-merge state reconciliation for Phase 2 Mission `p2-execution`
-  (documentation only). The technical lead verified the closure-prep commit and merged
-  PR #4 into `main` as squash merge commit
+- Updated during: final post-merge consistency fix of `PROJECT_STATE.md` after Phase 2
+  Mission `p2-execution` (documentation only). The technical lead verified the closure-prep
+  commit and merged PR #4 into `main` as squash merge commit
   `d948bd9f3d0a761139bace2e388cd4b716e6449b` at 2026-12-21T11:24:38Z; CI run 50790000210
   on that commit succeeded; the roadmap checkbox `p2-execution` is checked on `main`.
-- Status source: direct inspection of the local repository, remote GitHub state, GitHub API,
-  and GitHub Actions runs on 2026-12-21.
-- Current `main` baseline before this reconciliation: PR #4 squash merge commit
+- Status source: `git fetch` and direct inspection of the local repository, remote GitHub
+  state, GitHub API, and GitHub Actions runs on 2026-12-21.
+- Actual `main` HEAD on GitHub at verification: `95e25588963ed5070c18feb2877ca053969311df`
+  (post-merge reconciliation commit for PR #4; parent
+  `d948bd9f3d0a761139bace2e388cd4b716e6449b`; CI run 50791034371, success). This consistency
+  fix changes only `PROJECT_STATE.md`; its commit SHA and CI run are recorded in the final
+  report because this file cannot contain the SHA of its own commit. Earlier verified
+  state: PR #4 squash merge commit
   `d948bd9f3d0a761139bace2e388cd4b716e6449b` (single parent
-  `05a4765e6949dee5318f5d340320ea2ee93f65e7`; CI run 50790000210, success). The
-  reconciliation commit changes only `PROJECT_STATE.md`. Earlier
+  `05a4765e6949dee5318f5d340320ea2ee93f65e7`; CI run 50790000210, success). Earlier
   verified states: `main` at `05a4765e6949dee5318f5d340320ea2ee93f65e7` (CI run 50783335829,
   success); `main` at `742bfc5eec8dd39ed60d9b2211ae961adf158e1f` (PR #3 merge
   commit, CI run 50782386341, success); `main` at
@@ -55,12 +59,18 @@ only explicitly approved checkbox states are synchronized there.
 
 - URL: https://github.com/bagheri135/Agent
 - Default branch: `main`
-- Current integration branch: `main` (latest baseline
-  `90451c4b1286ba46bfa5b9c99b5453f53ca1628e`). No active feature mission branch exists;
-  the last mission branch `feature/p2-agent-mission-2.1` was merged by PR #2 and is not
-  active.
-- Historical branch: `feature/initial-bootstrap` (merged into `main` by PR #1 in Phase 1;
-  branch not deleted)
+- Current integration branch: `main` (actual GitHub HEAD at verification:
+  `95e25588963ed5070c18feb2877ca053969311df`, the post-merge reconciliation commit for
+  PR #4; CI run 50791034371, success). This consistency fix advances `main` by one
+  `PROJECT_STATE.md`-only commit; its SHA and CI run are in the final report. No active
+  feature mission branch exists.
+- Historical merged branches that still exist and are not active:
+  `feature/p2-execution-contract` (Phase 2 `p2-execution`, merged by PR #4 as squash commit
+  `d948bd9f3d0a761139bace2e388cd4b716e6449b`), `feature/p2-task-contract` (Phase 2
+  `p2-task`, merged by PR #3 as `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`),
+  `feature/p2-agent-mission-2.1` (Phase 2 `p2-agent`, merged by PR #2 as
+  `632eb52fe93d8c39718d3bb4916172ccb1ea150b`), and `feature/initial-bootstrap`
+  (merged into `main` by PR #1 in Phase 1; branch not deleted).
 - Remote: `origin` -> https://github.com/bagheri135/Agent.git
 - Python package name: `agent`, version `0.1.0`
 - License file: `LICENSE` (Apache-2.0)
@@ -576,7 +586,8 @@ Phase 2 Mission `p2-execution` work record (2026-12-21; contract approved, closu
   succeeded. Post-merge reconciliation on `main` changes only `PROJECT_STATE.md`; its SHA
   and CI run are recorded in the reconciliation final report because this file cannot
   contain the SHA of its own commit. The branch `feature/p2-execution-contract` still
-  exists and was not deleted.
+  exists and was not deleted; it is a historical merged branch and not an active mission
+  branch.
 - Existing CI checks (Ruff lint, Ruff format check, Pytest, package build) apply unchanged
   because this mission adds no executable code.
 
@@ -598,6 +609,12 @@ has CI run 50773277579 (success) and is the latest verified baseline recorded in
 before the post-merge consistency correction. That correction adds one more
 `PROJECT_STATE.md` commit on `main`; its SHA and CI run are recorded in the correction
 report. No active feature mission branch exists; merged branches are not deleted.
+Branch status verified on 2026-12-21 after the `p2-execution` merge: remote branches are
+`main`, `feature/initial-bootstrap`, `feature/p2-agent-mission-2.1`,
+`feature/p2-task-contract`, and `feature/p2-execution-contract`. The last four are
+historical merged branches, not active mission branches. `main` is the only integration
+branch; its actual GitHub HEAD at verification was
+`95e25588963ed5070c18feb2877ca053969311df`.
 
 Phase 2 Mission `p2-task` branch record (2026-12-21): branch `feature/p2-task-contract`
 created from `main` at `59c7acc5b183640b57f64b5ea19d2c83d6791594`. Reviewed and approved head:
@@ -614,8 +631,9 @@ Phase 2 Mission `p2-execution` branch record (2026-12-21): branch
 closure-preparation commit `b1a8e9a143558e33e4ab30fe14b5d02f40dab65d` (CI run 50789538102,
 success) are on that branch. PR #4 was squash-merged into `main` as
 `d948bd9f3d0a761139bace2e388cd4b716e6449b` (single parent
-`05a4765e6949dee5318f5d340320ea2ee93f65e7`) at 2026-12-21T11:24:38Z. The branch still
-exists and was not deleted.
+`05a4765e6949dee5318f5d340320ea2ee93f65e7`) at 2026-12-21T11:24:38Z. The branch
+`feature/p2-execution-contract` still exists and was not deleted; it is a historical merged
+branch and not an active mission branch.
 
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
