@@ -4,15 +4,15 @@ This file is the single authoritative record of the actual state of the Agent pr
 future implementation milestone must update this file before it can be accepted for review.
 
 - Last updated: 2026-12-21
-- Updated during: Phase 2 Mission `p2-plugin-contract` roadmap closure on
-  `feature/p2-plugin-contract` (documentation only; baseline `main` at
-  `c424a4377c2b5883f30f1957f76cf96b92e35d94`). The reviewer approved the PR #7 corrections;
-  only the existing `p2-plugin-contract` checkbox was ticked in
-  `docs/roadmap/Agent_Roadmap.html`. PR #7 remains OPEN, Draft, and unmerged. The roadmap
-  shows 131 tasks, 34 checked, 97 remaining, Phase 0 12/12, Phase 1 16/16, Phase 2 6/9;
-  SHA-256 `8898b89e0eb637910ccfb9aa7ab698a7dbcdc2a358547a04d8faa430d4e7599f`. No executable
-  implementation, permission catalog or syntax, manifest schema, runtime, broker, queue,
-  transport, API, or test change exists.
+- Updated during: Phase 2 Mission `p2-plugin-contract` post-merge reconciliation on `main`
+  (documentation only; only `PROJECT_STATE.md` changed). PR #7 was squash-merged into
+  `main` as merge commit `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b` (single parent
+  `c424a4377c2b5883f30f1957f76cf96b92e35d94`) at 2026-12-21T23:10:10Z. The mission is
+  approved, closed, and merged; the roadmap shows 131 tasks, 34 checked, 97 remaining,
+  Phase 0 12/12, Phase 1 16/16, Phase 2 6/9; SHA-256
+  `8898b89e0eb637910ccfb9aa7ab698a7dbcdc2a358547a04d8faa430d4e7599f`. CI run 50922110944 on
+  the merge commit succeeded. The next mission is not issued yet. No code, schema, API, or
+  test change exists.
 - Status source: `git fetch` and direct inspection of the local repository, remote GitHub
   state, GitHub API, and GitHub Actions runs on 2026-12-21.
 - Historical verified `main` HEAD (at the previous consistency update):
@@ -69,14 +69,17 @@ only explicitly approved checkbox states are synchronized there.
   this file; its SHA and CI run are recorded in the final report. PR #5 is merged into
   `main` as merge commit `7adc57670a180b0be305f86cda8302fa0731bf72` (CI run 50899238006,
   success). PR #6 (`p2-events`) is merged into `main` as squash merge commit
-  `38e1e3f8cca51cae672866aae698f7ce9078f1ae` (CI run 50912037773, success). Active mission
-  branch: `feature/p2-plugin-contract` (Phase 2 Mission `p2-plugin-contract`, Draft PR,
-  documentation only; baseline `main` at `c424a4377c2b5883f30f1957f76cf96b92e35d94`).
-  `feature/p2-events-contract` is a historical merged branch (not deleted).
+  `38e1e3f8cca51cae672866aae698f7ce9078f1ae` (CI run 50912037773, success). PR #7
+  (`p2-plugin-contract`) is merged into `main` as squash merge commit
+  `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b` (CI run 50922110944, success). No active feature
+  mission branch exists; `feature/p2-plugin-contract` is a historical merged branch (not
+  deleted), and `feature/p2-events-contract` is also a historical merged branch.
 - Historical verified `main` HEAD (at the previous consistency update):
   `95e25588963ed5070c18feb2877ca053969311df` (the post-merge reconciliation commit
   for PR #4; CI run 50791034371, success).
 - Historical merged branches that still exist and are not active:
+  `feature/p2-plugin-contract` (Phase 2 `p2-plugin-contract`, merged by PR #7 as squash merge
+  commit `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b`),
   `feature/p2-events-contract` (Phase 2 `p2-events`, merged by PR #6 as squash merge commit
   `38e1e3f8cca51cae672866aae698f7ce9078f1ae`),
   `feature/p2-worker-contract` (Phase 2 `p2-worker`, merged by PR #5 as merge commit
@@ -193,22 +196,25 @@ only explicitly approved checkbox states are synchronized there.
     `docs/architecture/data-retention-and-recovery.md`,
     `docs/decisions/0013-events-and-messages.md`, and `PROJECT_STATE.md`. The `p2-events`
     checkbox is checked on `main`.
-  - Other Phase 2 tasks not started; 5 of 9 Phase 2 tasks are checked on `main`
-    (`p2-agent`, `p2-task`, `p2-execution`, `p2-worker`, `p2-events`). `p2-plugin-contract`
-    is checked on the mission branch `feature/p2-plugin-contract` (PR #7 OPEN, Draft,
-    unmerged); `p2-lifecycle` and later Phase 2 tasks are not started.
+  - Other Phase 2 tasks not started; 6 of 9 Phase 2 tasks are checked on `main`
+    (`p2-agent`, `p2-task`, `p2-execution`, `p2-worker`, `p2-events`, `p2-plugin-contract`).
+    `p2-plugin-contract` was approved, closed, and merged by PR #7 (squash merge commit
+    `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b`; CI run 50922110944, success); the roadmap
+    checkbox is checked on `main`. `p2-lifecycle` and later Phase 2 tasks are not started.
 
 ## 5. Current Approved Phase
 
 - Active phase: **Phase 2 — Core Architecture & Domain Model** (in progress; 6 of 9 tasks
-  checked in the roadmap, Phase 2 still open; 5 of 9 are checked on `main` and
-  `p2-plugin-contract` is checked on the mission branch). Missions `p2-agent`, `p2-task`, `p2-execution`,
-  `p2-worker`, and `p2-events` are approved, closed, and merged. PR #3 (`p2-task`) is merged
+  checked in the roadmap and on `main`, Phase 2 still open). Missions `p2-agent`, `p2-task`,
+  `p2-execution`, `p2-worker`, `p2-events`, and `p2-plugin-contract` are approved, closed,
+  and merged. PR #3 (`p2-task`) is merged
   into `main` as merge commit `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; CI run 50782386341
   on the merge commit succeeded. PR #5 (`p2-worker`) is merged into `main` as merge commit
   `7adc57670a180b0be305f86cda8302fa0731bf72`; CI run 50899238006 on the merge commit
   succeeded. PR #6 (`p2-events`) is squash-merged into `main` as merge commit
   `38e1e3f8cca51cae672866aae698f7ce9078f1ae`; CI run 50912037773 on the merge commit
+  succeeded. PR #7 (`p2-plugin-contract`) is squash-merged into `main` as merge commit
+  `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b`; CI run 50922110944 on the merge commit
   succeeded.
 - Mission `p2-execution`: the Execution contract is approved by the technical lead and
   merged through PR #4 as squash merge commit
@@ -236,13 +242,13 @@ only explicitly approved checkbox states are synchronized there.
   reviewer on 2026-12-20), **Phase 1 — Foundation — زیرساخت اولیه** (closed on 2026-12-21
   after PR #1 was merged into `main` as `666cf597...`), and Mission 2.1 (`p2-agent`,
   approved and closed on 2026-12-21; the Phase 2 phase itself stays open).
-- Last closed mission: `p2-events` — «تعریف Event، پیام‌ها و ارتباط میان اجزا» — approved,
-  closed, and merged through PR #6 (squash merge commit
-  `38e1e3f8cca51cae672866aae698f7ce9078f1ae`). Current mission: `p2-plugin-contract` —
-  «تعریف مفاهیم Plugin، Extension Point و Permission» — is in progress on branch
-  `feature/p2-plugin-contract`; documentation only, the reviewer approved the corrections,
-  and the roadmap checkbox is ticked. PR #7 remains OPEN, Draft, and unmerged. No later
-  Phase 2 task is authorized until the technical lead issues a separate mission.
+- Last closed mission: `p2-plugin-contract` — «تعریف مفاهیم Plugin، Extension Point و
+  Permission» — approved, closed, and merged through PR #7 (squash merge commit
+  `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b`; CI run 50922110944, success); the roadmap
+  checkbox is checked on `main`. No next mission is issued yet. The next unchecked Phase 2
+  task in roadmap order is `p2-lifecycle` — «طراحی State Machine و انتقال‌های مجاز وضعیت» —
+  but no mission is issued for it. No later Phase 2 task is authorized until the technical
+  lead issues a separate mission.
 
 ## 6. Phase-by-Phase Progress
 
@@ -252,7 +258,7 @@ All 15 phases from the approved roadmap, in roadmap order:
 | --- | --- | --- | --- | --- |
 | Phase 0 | تثبیت محصول و معماری | 12 | Completed and closed | Approved and closed by the independent architectural reviewer on 2026-12-20; roadmap shows 12/12 tasks checked |
 | Phase 1 | Foundation — زیرساخت اولیه | 16 | Completed and closed | `src/agent/`, `tests/`, CI workflow; PR #1 merged into `main` as `666cf597...` on 2026-12-21; roadmap shows 16/16 tasks checked |
-| Phase 2 | Core Architecture & Domain Model | 9 | In progress | `p2-agent`, `p2-task`, and `p2-execution` merged (PR #4 squash merge `d948bd9...`); `p2-worker` approved, closed, and merged by PR #5 (merge commit `7adc576...`); `p2-events` approved, closed, and merged by PR #6 (squash merge `38e1e3f...`); `p2-plugin-contract` ticked on mission branch (PR #7 open, Draft, unmerged); 6/9 checked |
+| Phase 2 | Core Architecture & Domain Model | 9 | In progress | `p2-agent`, `p2-task`, and `p2-execution` merged (PR #4 squash merge `d948bd9...`); `p2-worker` approved, closed, and merged by PR #5 (merge commit `7adc576...`); `p2-events` approved, closed, and merged by PR #6 (squash merge `38e1e3f...`); `p2-plugin-contract` approved, closed, and merged by PR #7 (squash merge `b2fca1f...`); 6/9 checked |
 | Phase 3 | Database & Agent Registry | 8 | Not started | Roadmap only: `p3-*` |
 | Phase 4 | Scheduler & Durable Task Queue | 8 | Not started | Roadmap only: `p4-*` |
 | Phase 5 | Agent Runtime & Worker Engine | 8 | Not started | Roadmap only: `p5-*` |
@@ -268,9 +274,9 @@ All 15 phases from the approved roadmap, in roadmap order:
 
 Total: 15 phases, 131 roadmap tasks; 34 tasks are checked in the roadmap, 97 remain
 (Phase 0: 12 of 12; Phase 1: 16 of 16; Phase 2: 6 of 9 (`p2-agent`, `p2-task`,
-`p2-execution`, `p2-worker`, `p2-events`, `p2-plugin-contract`); Phases 3-14: 0). 33
-checked tasks are on `main`; `p2-plugin-contract` is checked on the mission branch (PR #7
-open, Draft, unmerged); `p2-events` is the latest checked task on `main` (PR #6 merged).
+`p2-execution`, `p2-worker`, `p2-events`, `p2-plugin-contract`); Phases 3-14: 0). All 34
+checked tasks are on `main`; `p2-plugin-contract` is the latest checked task (PR #7
+merged).
 Roadmap checkbox process: the assistant reviews
 the evidence; after explicit approval, Freebuff updates the approved checkbox in the single
 authoritative repository roadmap (`docs/roadmap/Agent_Roadmap.html`), then commits and pushes
@@ -413,8 +419,10 @@ verification requirements of each phase.
   error record contract; retry, cancellation, and fencing rules; and deferred boundaries.
   It also adds `timeout_seconds` to the Agent `task_defaults` and Task contracts and
   aligns the Worker lease-expiry wording.
-- Phase 2 Mission `p2-plugin-contract` (in progress; documentation only; roadmap checkbox
-  ticked on the mission branch; PR #7 open, Draft, unmerged): the conceptual Plugin, Extension Point, and Permission contract is defined in
+- Phase 2 Mission `p2-plugin-contract` (approved, closed, and merged on 2026-12-21 through
+  PR #7 as squash merge commit `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b`; CI run
+  50922110944, success; documentation only; roadmap checkbox checked on `main`): the
+  conceptual Plugin, Extension Point, and Permission contract is defined in
   `docs/architecture/domain-model.md` and aligned in `docs/architecture/security-model.md`.
   It defines the Plugin boundary and its separation from Agent, Worker, internal core
   components, and security principals; Extension Points as core-owned versioned seams and
@@ -476,8 +484,9 @@ verification requirements of each phase.
 ## 12. Plugin System Status
 
 - Status: planned; no code exists (Phase 6 and Phase 11 in the roadmap). Conceptual
-  Plugin, Extension Point, and Permission contract is defined and roadmap-ticked under
-  `p2-plugin-contract` (PR #7 open, Draft, unmerged); it is documentation only.
+  Plugin, Extension Point, and Permission contract is approved, closed, and merged under
+  `p2-plugin-contract` through PR #7 (squash merge commit
+  `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b`); it is documentation only.
 - Policy: plugin-first extensibility with versioned, stable extension contracts (ADRs 0004,
   0005).
 - Isolation policy: arbitrary third-party plugin execution must stay disabled until
@@ -818,10 +827,15 @@ Phase 2 Mission `p2-plugin-contract` branch record (2026-12-21): branch
 documentation only: `docs/architecture/domain-model.md`,
 `docs/architecture/security-model.md`, `PROJECT_STATE.md`, and the single existing
 `p2-plugin-contract` checkbox in `docs/roadmap/Agent_Roadmap.html` during roadmap closure.
-The contract commit SHA, roadmap-closure commit SHA, and Draft PR #7 number are recorded in
-the mission final reports because this file cannot contain the SHA of its own commit. Only
-`p2-plugin-contract` is ticked; no other task is changed. PR #7 remains OPEN, Draft, and
-unmerged.
+The contract commit SHA and roadmap-closure commit SHA are recorded in the mission final
+reports because this file cannot contain the SHA of its own commit. Only
+`p2-plugin-contract` is ticked; no other task is changed. PR #7 was squash-merged into
+`main` as merge commit `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b` (single parent
+`c424a4377c2b5883f30f1957f76cf96b92e35d94`) at 2026-12-21T23:10:10Z; CI run 50922110944 on
+the merge commit succeeded. The branch `feature/p2-plugin-contract` still exists and was
+not deleted. This post-merge reconciliation commit changes only `PROJECT_STATE.md`; its SHA
+and CI run are recorded in the reconciliation final report because this file cannot contain
+the SHA of its own commit.
 
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
@@ -965,6 +979,24 @@ that commit is pushed.
   - Residual limitation: the Event/Message contract has no executable tests; persistence,
     dispatch, permissions, audit, logging, and multi-agent behavior are deferred to later
     phases.
+- PR #7: https://github.com/bagheri135/Agent/pull/7
+  - Phase 2 Mission `p2-plugin-contract`, branch `feature/p2-plugin-contract`, base `main`
+    at `c424a4377c2b5883f30f1957f76cf96b92e35d94`.
+  - Verified with `gh pr view 7` on 2026-12-21: **MERGED** (`state: MERGED`,
+    `isDraft: false`, `mergedAt: 2026-12-21T23:10:10Z`), closed. PR head at merge:
+    `35d34471d10dd768274464cde99d0c26f0747a5a`.
+  - Merge commit: squash merge `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b` (single parent
+    `c424a4377c2b5883f30f1957f76cf96b92e35d94`). CI run 50922110944 on the merge commit
+    succeeded. PR head CI runs: 50917433898 on `20e22a5...`, 50919893400 on `eca3e5b...`,
+    and 50921504956 on `35d3447...`, all success.
+  - The `p2-plugin-contract` checkbox is checked on `main` after the merge.
+  - Scope: `docs/architecture/domain-model.md`, `docs/architecture/security-model.md`,
+    `PROJECT_STATE.md`, and only the `p2-plugin-contract` checkbox in
+    `docs/roadmap/Agent_Roadmap.html`. Documentation only; no code, test, schema, API,
+    runtime, or infrastructure change.
+  - Residual limitation: Plugin, Extension Point, and Permission concepts have no
+    executable tests; manifest schema, permission catalog, enforcement, runtime, and
+    isolation remain deferred to Phases 6 and 11.
 
 ## 18. Architecture Decision Records
 
@@ -1038,10 +1070,11 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   Mission `p2-events` — «تعریف Event، پیام‌ها و ارتباط میان اجزا» — is approved, closed,
   and merged through PR #6 (squash merge commit
   `38e1e3f8cca51cae672866aae698f7ce9078f1ae`; CI run 50912037773, success). Phase 2 is in
-  progress at 6 of 9 tasks checked in the roadmap (5 of 9 on `main`; `p2-plugin-contract`
-  ticked on the mission branch, PR #7 open, Draft, unmerged); Phase 2 itself is not closed.
-  The next mission is not issued yet; no later Phase 2 task is authorized until the
-  technical lead issues a mission.
+  progress at 6 of 9 tasks checked in the roadmap and on `main`; `p2-plugin-contract` is
+  approved, closed, and merged through PR #7 (squash merge commit
+  `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b`; CI run 50922110944, success); Phase 2 itself
+  is not closed. The next mission is not issued yet; no later Phase 2 task is authorized
+  until the technical lead issues a mission.
 - Lifecycle semantics approved with `p2-agent` (recorded in the domain model after the
   independent review remediation): Disable blocks new work only; Stop does the same and requests
   cooperative cancellation of running or waiting attempts, without promising an instant
@@ -1146,20 +1179,20 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 
 ## 21. Approved Next Step
 
-- Phase 2 is active (in progress; 6 of 9 tasks checked in the roadmap, 5 of 9 on `main`,
-  Phase 2 open). Missions `p2-agent`, `p2-task`, `p2-execution`, `p2-worker`, and
-  `p2-events` are approved, closed, and merged (PR #3 merge commit
+- Phase 2 is active (in progress; 6 of 9 tasks checked in the roadmap and on `main`, Phase
+  2 open). Missions `p2-agent`, `p2-task`, `p2-execution`, `p2-worker`, `p2-events`, and
+  `p2-plugin-contract` are approved, closed, and merged (PR #3 merge commit
   `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; PR #4 squash merge commit
   `d948bd9f3d0a761139bace2e388cd4b716e6449b`; PR #5 merge commit
   `7adc57670a180b0be305f86cda8302fa0731bf72`; PR #6 squash merge commit
-  `38e1e3f8cca51cae672866aae698f7ce9078f1ae`).
-- Last closed mission: `p2-events` — «تعریف Event، پیام‌ها و ارتباط میان اجزا» — approved,
-  closed, and merged; roadmap checkbox `p2-events` is checked on `main`. Current mission:
-  `p2-plugin-contract` — «تعریف مفاهیم Plugin، Extension Point و Permission» — is in
-  progress on branch `feature/p2-plugin-contract`; documentation only, the reviewer approved
-  the corrections, and the roadmap checkbox is ticked. PR #7 remains OPEN, Draft, and
-  unmerged. No later Phase 2 task is authorized until the technical lead issues the next
-  mission.
+  `38e1e3f8cca51cae672866aae698f7ce9078f1ae`; PR #7 squash merge commit
+  `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b`).
+- Last closed mission: `p2-plugin-contract` — «تعریف مفاهیم Plugin، Extension Point و
+  Permission» — approved, closed, and merged; roadmap checkbox `p2-plugin-contract` is
+  checked on `main`. The next mission is not issued yet. Next unchecked Phase 2 task in
+  roadmap order: `p2-lifecycle` — «طراحی State Machine و انتقال‌های مجاز وضعیت»; no mission
+  is issued for it. No later Phase 2 task is authorized until the technical lead issues
+  the next mission.
 
 ## 22. Recovery and Portability Status
 
