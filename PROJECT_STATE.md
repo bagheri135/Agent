@@ -368,15 +368,18 @@ unchanged. No new ADR was added: the definition refines ADR 0003 and changes no 
 architecture principle. The roadmap SHA-256 is unchanged:
 `99a3dbdf47b5713fb45a4fec4583583afb789b20121018f6325c6a674a873231` (131 tasks, 28 checked,
 Phase 0 12/12, Phase 1 16/16, Phase 2 0/9). The mission branch is
-`feature/p2-agent-mission-2.1`; its commit SHA, PR, and CI run are recorded in the mission
-final report because this file cannot contain the SHA of its own commit.
+`feature/p2-agent-mission-2.1`: commit `ac2290c3bb4e7ed673d4baad0369a912512e286e` was pushed
+and PR #2 was opened for review. The final head SHA and its CI run are recorded in the
+mission final report because this file cannot contain the SHA of its own commit.
 
 ## 16. Git Branch and Commit Information
 
 Baseline for Phase 2 Mission 2.1 (2026-12-21): `main` at
 `27d36d91186b6a548d6749fd0c6bd3422713912a` (CI run 50762020928, success). The mission
-branch `feature/p2-agent-mission-2.1` was created from that baseline. Its commit SHA and PR
-status are recorded in the mission final report.
+branch `feature/p2-agent-mission-2.1` was created from that baseline. Mission commits:
+`ac2290c3bb4e7ed673d4baad0369a912512e286e` (Agent definition and state record) followed by
+this record of PR #2 on the same branch. The final head SHA and CI run are recorded in the
+mission final report.
 
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
@@ -433,7 +436,14 @@ that commit is pushed.
     at 2026-12-21T07:49:45Z.
   - CI run on the PR head commit: https://github.com/bagheri135/Agent/actions/runs/50709313556 (success).
   - CI run on `main` after the merge: https://github.com/bagheri135/Agent/actions/runs/50754550488 (success).
-  - No other pull request exists.
+- PR #2: https://github.com/bagheri135/Agent/pull/2
+  - Phase 2 Mission 2.1 (`p2-agent`), branch `feature/p2-agent-mission-2.1`, base `main`.
+  - Verified with `gh pr view` on 2026-12-21: **OPEN**, in review. Documentation only;
+    `p2-agent` is in progress and no roadmap checkbox is ticked.
+  - Head commit at creation: `ac2290c3bb4e7ed673d4baad0369a912512e286e` ("Define Agent entity
+    identity, configuration, and lifecycle states (p2-agent)").
+  - This record is a follow-up commit on the same branch. The final head SHA and CI run are
+    in the mission final report.
 
 ## 18. Architecture Decision Records
 
