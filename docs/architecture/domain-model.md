@@ -49,7 +49,7 @@ Text form:
 
 - One **Agent** owns zero or more **Task** definitions.
 - One **Schedule** creates zero or one **Task** per due occurrence, for one Agent.
-- One **Task** has one or more **Execution** attempts.
+- One **Task** has zero or more **Execution** attempts (a Task cancelled before any attempt starts has none).
 - One **Execution** is run by at most one **Worker** at a time.
 - One **Worker** runs zero or more **Execution** attempts at the same time, up to its
   concurrency limit.
