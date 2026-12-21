@@ -16,6 +16,8 @@ domain code exists in Phase 0 or Phase 1.
 | Schedule | Timing rule | When work is due, timezone, active or suspended state | Task content, execution results |
 | Execution | Attempt record | One attempt of one task, timings, result, error, attempt number | Worker process state, schedule rules |
 | Worker | Runtime process | Lease, heartbeat, concurrency slots, process health | Agent identity, persistent task definitions |
+| Event | Immutable fact record | Identity, type and schema version, occurrence time, payload, provenance | Entity state, permissions, delivery |
+| Message | Communication envelope | Sender, recipient, message kind, payload or event reference, correlation metadata | Entity state, truth of facts |
 | Plugin | Extension package | Manifest, version, declared permissions, contributions | Core data, other plugins' permissions |
 
 ## Relationships
@@ -1522,6 +1524,340 @@ Rules:
 - Phase 13: backup, restore, retention implementation.
 - API phase: endpoint shapes, status codes, error payload format.
 
+## Event and Message
+
+An Event is an immutable record of a fact that already happened in the platform. A Message
+is a unit of communication sent between components. This section is the normative contract
+for events, messages, and inter-component communication (roadmap task `p2-events`). It adds
+a conceptual communication boundary and changes no approved Agent, Task, Schedule,
+Execution, or Worker contract. It defines concepts only: no broker, transport, queue, table,
+ORM class, API endpoint, or runtime code exists because of this section.
+
+### Terms, purpose, and boundaries
+
+- **Event**: a past-tense fact accepted by the platform, for example that an entity reached a
+  state, a Schedule occurrence was suppressed, or an Execution failed. An Event is not a
+  command, request, or instruction. An Event never asks a receiver to change state.
+- **Message**: a delivery envelope with one sender and one or more logical recipients. A
+  Message has exactly one kind: `event_notification` (references one Event), `command`,
+  `query`, or `reply`.
+- **Relationship**: an Event is the fact record; a Message is how a fact, request, or answer
+  travels. One Event may be delivered to zero, one, or many subscribers as separate
+  `event_notification` Messages with the same `event_id`. A Message is not an authoritative
+  record of state; only the owning entity state is authoritative.
+- Events are not logs, error records, audit records, or state transitions. Execution logs
+  are diagnostics (`## Execution`, Logs and diagnostics); error records describe failures;
+  audit records describe security-relevant actions; state changes follow the owning entity
+  contract. An Event may report an accepted change, but it never performs it.
+- A domain Event for a state change is recorded only for an accepted transition under the
+  owning entity contract (`created -> leased`, Task `running -> succeeded`, and so on).
+  Event recording never replaces the atomic state transition, and delivery failure never
+  rolls back an accepted state change.
+- Message and Event payloads are data, never instructions. Receiving code selects handling
+  only from trusted `event_type` or message contract metadata, never from payload content.
+
+### Event identity, provenance, and metadata
+
+| Field | Meaning | Rules |
+| --- | --- | --- |
+| `event_id` | Stable Event identifier | Required. System-generated RFC 9562 UUID (UUIDv4 default), canonical lowercase form. Immutable, globally unique, never reused. Generated when the Event is accepted for recording. |
+| `event_type` | Stable fact type | Required. Immutable namespaced identifier with a past-tense action name, owned by a trusted catalog; unknown, unqualified, or unregistered types are rejected. The catalog contents and owners are deferred to the implementing phases. |
+| `schema_version` | Payload schema version for this type | Required. Positive integer, fixed for the Event. Validated against (`event_type`, `schema_version`). An unknown, missing, or unsupported version is rejected; the payload is never reinterpreted under another version. |
+| `occurred_at` | Time the fact occurred | Required. UTC timestamp from the producer. Immutable. |
+| `recorded_at` | Time the platform accepted the Event record | Required. UTC timestamp assigned by the accepting platform. Immutable. It is not proof of global order. |
+| `producer` | Who reported the fact | Required. Typed reference: a platform component identifier, plus the owning `agent_id` or `worker_id` when the fact comes from an Agent or Worker action. Validated by the platform on admission; a sender cannot claim another producer. |
+| `subject` | Entity the fact is about | Required, at least one `(entity_type, entity_id)` pair using stable identifiers of known domain entities (for example `agent`, `task`, `schedule`, `execution`, `worker`, `plugin`). An Event never owns or mutates the referenced entity. |
+| `correlation_id` | Logical flow identifier | Optional UUID shared by Events and Messages of one flow (for example one Task lifecycle). It is trace metadata, never identity or authorization. |
+| `causation_id` | Immediate cause reference | Optional `event_id` or `message_id` of the record that directly caused this Event. If present it must reference an existing accepted record and must not form a cycle. |
+| `payload` | Structured fact data | Required. Validated in full against (`event_type`, `schema_version`) under "Event payload contract". |
+| `metadata` | Safe diagnostic metadata | Optional. A flat map of short string keys to short string values with a strict size limit. Never contains secrets or raw payload copies and never overrides identity, provenance, type, schema, or permissions. |
+
+Event rules:
+
+- Identity, type, schema version, occurrence time, producer, subject, payload, and recorded
+  metadata are immutable after acceptance. An accepted Event is never edited or deleted
+  individually; deletion follows only the explicit retention process in
+  `data-retention-and-recovery.md`.
+- `subject` references are stable identifiers, not copies of entity data. An Event may
+  remain after the referenced entity is archived or its state changes; the Event describes
+  only the fact at the time it was recorded.
+- `occurred_at` and `recorded_at` may differ because of processing delay or clock skew.
+  Neither timestamp defines a global ordering.
+
+### Event payload contract
+
+- Payload uses the same JSON-compatible value model as Task input and output: object, array,
+  string, finite number, boolean, and null, with no executable content. Binary data needs
+  an artifact reference under `data-retention-and-recovery.md`; it is not embedded.
+- Validation against (`event_type`, `schema_version`) is all-or-nothing. Missing required
+  fields and unknown fields are rejected. Duplicate object keys are rejected. No field is
+  coerced, truncated, defaulted, silently dropped, or reinterpreted. Explicit `null` is
+  distinct from an absent optional field.
+- Serialized Event `payload` is at most 64 KiB (UTF-8 encoded). Serialized `metadata` is at
+  most 8 KiB with at most 32 flat string entries. Larger data is not split across Events
+  or hidden in metadata; it is stored by the owning entity and referenced by stable ID.
+- Safe serialization: UTF-8 text and the JSON-compatible model only. No language-specific
+  object serialization, executable code, scripts, import paths, format strings, or shell
+  fragments. Payload content never selects a handler, permission, schema, or event type.
+- Validation failure returns a structured error naming the failed rule and field path and
+  never echoes payload values that may be sensitive.
+- Secrets: Event and Message payloads, metadata, types, error messages, and diagnostic
+  references must never contain a password, token, API key, private key, recovery code, or
+  any raw credential value, and must not carry sensitive personal data beyond the minimum
+  needed for the fact. A secret reference name may appear only where a later phase defines
+  one; it is data, not a grant. Validation cannot reliably detect secret-looking values, so
+  this is a normative rule for all producers and interfaces.
+
+### Event and delivery lifecycle
+
+An accepted Event record is immutable and has one state: recorded. Delivery is tracked
+separately per subscriber; the names below are conceptual and define no table or transport.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Recorded: Event validated and accepted
+  Recorded --> Pending: available to a matching subscriber
+  Pending --> Delivered: handed to subscriber
+  Delivered --> Acknowledged: processing committed idempotently
+  Delivered --> Failed: error or no acknowledgement
+  Failed --> Pending: retry with the same event_id
+  Acknowledged --> [*]
+```
+
+- **Create**: a producer reports a fact. The platform validates type, schema, payload,
+  provenance, and publish permission. On acceptance it assigns `event_id` and `recorded_at`
+  and records the immutable Event.
+- **Publish**: an accepted Event is made available to matching subscribers. Publication is
+  not a state change and may be attempted again with the same `event_id`.
+- **Consume**: a subscriber receives an `event_notification` Message or an equivalent
+  delivery of the Event. The subscriber validates the type and schema version before use and
+  applies its own permission check.
+- **Acknowledge**: a subscriber acknowledges only after its idempotent processing effect is
+  committed. A repeated or duplicate acknowledgement is harmless.
+- **Fail**: a subscriber processing error, or missing acknowledgement, marks that delivery
+  as failed for that subscriber. A permanently invalid Event (unknown type or version,
+  schema failure, missing permission) is rejected and is not retried indefinitely. Transient
+  failures may be retried under the retry rules below.
+- **Duplicate delivery**: a subscriber may receive the same Event more than once. This is
+  expected and allowed. Consumers must be idempotent per (subscriber identity, `event_id`);
+  a duplicate must not repeat a Task creation, Execution attempt, side effect, or other
+  state change. The duplicate-suppression record or idempotent operation is implementation
+  detail and must survive restart where the effect must survive restart.
+- **Idempotent processing**: every subscriber and every Message handler must treat repeated
+  processing of the same `event_id` or `message_id` as one logical operation. For side
+  effects, an idempotency key derived from that identifier must be used where the external
+  system supports idempotency. This contract does not promise exactly-once delivery or
+  exactly-once side effects.
+- **Ordering**: this contract guarantees no global order and no ordering between different
+  producers. Events and Messages carry `occurred_at`, `recorded_at`, `correlation_id`, and
+  `causation_id` only as metadata; consumers must not rely on timestamp order. If a later
+  contract defines ordering, it must state the scope and a sequence key explicitly.
+- **Atomic emission**: when a domain Event reports an accepted persisted state transition,
+  recording the Event and committing that transition must be one atomic operation in Phase
+  3 persistence. The state transition is authoritative; failure to deliver the Event never
+  reverts it.
+
+### Message envelope
+
+| Field | Meaning | Rules |
+| --- | --- | --- |
+| `message_id` | Stable Message identifier | Required. System-generated RFC 9562 UUID, canonical lowercase form. Immutable, globally unique, never reused. |
+| `kind` | Message purpose | Required. One of `event_notification`, `command`, `query`, `reply`. |
+| `sender` | Who sent the Message | Required. Same provenance rules as Event `producer`; validated by the platform. |
+| `recipient` | Logical target | Required. One or more logical component, Agent, or subscriber references. No network address or transport endpoint is defined here. |
+| `created_at` | Creation time | Required. UTC. Immutable. |
+| `message_type` | Message contract name | Required for `command`, `query`, and `reply`; absent for `event_notification`. |
+| `schema_version` | Message payload schema version | Required when `message_type` is present; same validation rules as Event `schema_version`. |
+| `event_id` | Referenced Event | Required only for `kind = event_notification`; forbidden for other kinds. The referenced Event must exist. |
+| `payload` | Structured message data | Required for `command`, `query`, `reply`; forbidden for `event_notification`. Same JSON-compatible, validation, size (64 KiB), safe-serialization, and secret rules as Event payload. |
+| `correlation_id`, `causation_id` | Trace metadata | Optional, same rules as Event metadata fields. A `reply` may also set `reply_to` to the `message_id` it answers. |
+
+Message rules:
+
+- A `command` or `query` requests an action or answer from the recipient's own contract; it
+  never bypasses that entity's state transition, permission, validation, cancellation, or
+  fencing rules.
+- A `reply` answers one `message_id`; a reply is data, not authority.
+- A `command`, `query`, or `reply` is itself untrusted input to the recipient. The
+  recipient validates it against its declared message contract and applies its own
+  permissions before acting.
+- Message persistence and trace storage are not defined here. Where Messages are persisted,
+  they follow the same retention and no-secret rules as Event records.
+
+### Communication boundaries
+
+- **Agent**: emits facts through the core transitions of its owned entities and receives
+  Messages as a capability. An Agent never reads or writes another entity's state directly.
+  Agent-to-Agent Messages are requests or data; the receiving Agent acts under its own
+  permissions and never gains permission from the sender.
+- **Task**: Task state changes follow `## Task`. Task Events report accepted transitions;
+  no command or Event may amend immutable input, retry policy, or final output outside the
+  Task contract. Duplicate Event or command delivery must not create a second Task or
+  Execution attempt.
+- **Schedule**: occurrence creation stays atomic under `## Schedule`. Scheduled work creates
+  a Task with occurrence uniqueness stored, not derived from Event delivery; a duplicated
+  Event or Message never creates a second Task for one occurrence.
+- **Execution**: Execution Events report accepted transitions under `## Execution`. Final
+  states are immutable. Replayed, duplicated, or late Event notifications and Messages
+  cannot overwrite a final outcome; normal fencing and lease rules still apply.
+- **Worker**: Worker Events are emitted by the platform after the Worker contract detects a
+  fact (for example `lost`). Worker heartbeat, lease renewal, and fencing control traffic is
+  not a domain Event stream and grants no permission. A Worker cannot publish core domain
+  Events directly or claim another `worker_id`; stale Worker Messages are fenced exactly as
+  stale Executions are.
+- **Plugin**: a Plugin may declare Event subscriptions and message handlers only through the
+  extension contract and `p2-plugin-contract`. It receives only allowed Events and never
+  more than its Agent's permissions; untrusted Plugin isolation rules in ADR 0007 apply.
+  A Plugin publishes only Plugin-namespaced types through core admission and cannot forge a
+  core Event type or producer.
+- **Internal future services** (for example an orchestrator, dispatcher, or monitoring
+  service): communicate through these documented Event and Message contracts and never by
+  direct access to another component's storage. A future service contract may refine
+  delivery but must preserve these identity, permission, and fencing rules.
+- **External communication**: email, chat, webhook, and other external Messages are separate
+  from internal Messages. They remain subject to Agent permissions and the human approval
+  requirements in `security-model.md`; an internal Event never authorizes an external send.
+
+### Reliability, delivery, and recovery
+
+Contractual guarantees:
+
+- An accepted Event has a unique immutable `event_id` and immutable content. A Message has a
+  unique immutable `message_id`.
+- Domain Event recording is atomic with its state transition where both are persisted
+  (Phase 3 requirement); entity state is authoritative, and delivery failure never rolls it
+  back.
+- Duplicate delivery is allowed and consumers must be idempotent per `event_id` or
+  `message_id`. Re-delivery uses the same identifier and never creates a new Event record.
+- A final entity state, Task occurrence uniqueness, and Execution fencing are never
+  weakened by Event or Message replay, duplication, or late arrival.
+- Recorded Events are persistent and included in backup under
+  `data-retention-and-recovery.md` (implementation in Phase 3 and Phase 13). After restore,
+  references and schema versions are checked before the system reports ready.
+- This contract promises no exactly-once delivery, no global ordering, no delivery latency,
+  and no durable delivery mechanism. It defines the rules any later delivery mechanism must
+  satisfy, not that such a mechanism exists.
+
+Responsibility split and deferred behavior:
+
+- The producer owns the correctness of the fact and its permission to publish. The delivery
+  mechanism, where implemented, owns transport, retries of the same Event, acknowledgement
+  tracking, and undelivered retention. A subscriber owns idempotent processing and
+  acknowledgement. A failed delivery retry never re-creates the business operation; it only
+  retries delivery or idempotent processing of the same Event or Message.
+- Deferred to Phase 3: event/message persistence schema, atomic recording, unique
+  constraints, and referential checks.
+- Deferred to Phase 4: dispatch, durable queue, and delivery mechanics (`p4-dispatch`).
+- Deferred to Phase 6: audit enforcement and the redaction layer (`p6-audit`).
+- Deferred to Phase 8: structured logging and correlation-id propagation (`p8-logs`), and
+  notification Events (`p8-alerts`).
+- Deferred to Phase 10: decision and coordination audit for multi-agent Messages
+  (`p10-audit`).
+- Deferred altogether until a documented decision: broker or transport technology, delivery
+  guarantee level per transport (for example best-effort or at-least-once), retry counts and
+  backoff, acknowledgement timeout, dead-letter or replay tooling, delivery cursor storage,
+  ordering keys or stream sequences, event type catalog format, schema registry technology,
+  and message retention durations.
+
+### Security and permissions
+
+- Events and Messages are not security principals and never grant permission. Receiving or
+  possessing an Event or Message grants no authority beyond existing Agent or plugin
+  permissions.
+- **Publish permission**: a producer needs permission to publish that `event_type` for the
+  referenced subjects, or acts as a platform component under configured policy. An Agent
+  acts only with its own permissions; a Plugin has no more than the Agent it serves; a
+  Worker has no permission of its own. Publishing is denied by default for unknown or
+  ungranted types.
+- **Subscribe and read permission**: a subscriber needs permission to receive that
+  `event_type` and the data it carries, scoped to its allowed subjects. Delivery is filtered
+  by the platform; an unauthorized subscriber is not sent the Event. Default deny applies.
+- **Injection and spoofing prevention**: the platform validates and assigns `event_id`,
+  `recorded_at`, `message_id`, producer/sender identity, `event_type` or `message_type`, and
+  `schema_version` on admission. A producer cannot assert another identity, emit a core type
+  from a Plugin namespace, or use metadata to override these fields. Messages arriving over
+  any future transport are validated the same way as internal calls; unknown types,
+  unsupported versions, invalid payloads, and unauthorized senders fail closed.
+- **Untrusted content**: payloads and metadata never become instructions, code, format
+  strings, or permission decisions. A receiver treats all Event and Message data as input
+  and validates it under its own contract.
+- **Sensitive data**: the secret prohibition above applies to Events, Messages, metadata,
+  error messages, and diagnostic references. The redaction layer required by
+  `security-model.md` and `data-retention-and-recovery.md` is a safety net, not permission
+  to include sensitive data.
+- **Audit boundary**: permission changes, approvals, denials, and sensitive actions remain
+  audit records under `security-model.md`; Events do not replace audit history.
+
+### Observability and retention
+
+- `correlation_id` links related Events and Messages in one logical flow and must be
+  propagated where the platform already has one (for example from a Task or an Execution
+  attempt). It is diagnostic metadata, never identity or authority.
+- `causation_id` identifies the immediate cause and supports causal tracing without
+  implying order between unrelated records.
+- `metadata` is safe, bounded diagnostic data. It must not contain secrets, raw sensitive
+  payload copies, or values that cannot be shown in logs. A diagnostic reference, where used,
+  is an opaque safe pointer with the same rule as Execution diagnostics.
+- Event records are separate from logs and audit records. Logs keep their own contract and
+  retention; correlation-id propagation in logs belongs to `p8-logs`, and monitoring and
+  alert presentation belongs to Phase 8. No monitoring feature exists yet.
+- Retention: events that record domain state changes are preserved with history under
+  `data-retention-and-recovery.md`; notification and other non-authoritative events may use
+  configurable retention defined by policy. Deletion is explicit, user-approved, recorded
+  in audit history, and blocked without a valid backup; it is never automatic. An Event
+  record's retention never authorizes deleting owning entity history.
+
+### Invariants
+
+1. An Event has one immutable `event_id`; a Message has one immutable `message_id`. Neither
+   identifier is ever reused or derived from host, process, sender-supplied name, or payload
+   content.
+2. An Event records a past fact and is never a command. No Event or Message changes entity
+   state directly; only the owning entity contract changes state.
+3. Owning entity state and final outcomes are authoritative. Late, duplicate, or replayed
+   Events and Messages never overwrite a final state or bypass fencing.
+4. Every Event payload is validated in full against (`event_type`, `schema_version`); unknown
+   types or versions and invalid payloads are rejected, never reinterpreted.
+5. Payloads are structured, bounded, and safe to serialize; they never contain executable
+   instructions, secrets, or sensitive data beyond the minimum.
+6. Producer/sender and subject references are validated stable references. Provenance and
+   type cannot be spoofed.
+7. Publishing and subscribing require explicit permission scoped to type and subject.
+   Events, Messages, and metadata grant no permission and cannot widen an Agent or Plugin.
+8. Duplicate delivery is permitted, and every consumer is idempotent per `event_id` or
+   `message_id`; one Event or command never creates a duplicate Task, Execution attempt, or
+   side effect.
+9. No global ordering is guaranteed. Causation references are acyclic, and timestamps are
+   metadata, not an ordering guarantee.
+10. Recording a domain Event is atomic with its persisted state transition; delivery failure
+    never rolls back entity state.
+11. Accepted Event records are immutable and retained under the retention policy. An Event
+    never owns entity data and never keeps an archived entity active.
+
+### Boundaries deferred from this contract
+
+- Phase 3: persistence, atomic transitions, unique constraints, and event/message storage.
+- Phase 4: dispatch ordering, durable queue, and delivery mechanism (`p4-dispatch`).
+- Phase 5: runtime, Worker, timeout, and crash behavior (`p5-runtime`, `p5-workers`,
+  `p5-timeout`, `p5-crash`); control traffic such as heartbeats follows those contracts.
+- Phase 6: permission and approval enforcement, audit records, and the redaction layer
+  (`p6-audit`).
+- Phase 8: structured logging and correlation ids (`p8-logs`); alert notification Events
+  (`p8-alerts`); monitoring presentation.
+- Phase 10: multi-agent orchestration and decision audit (`p10-audit`).
+- Phase 11: plugin event subscription contract (`p2-plugin-contract`, later implementation).
+- Phase 13: backup, restore, and retention implementation.
+- API phase: endpoint shapes, status codes, and error payload format.
+
+### Non-goals
+
+- Selecting a broker, transport, queue, pub/sub product, database schema, or wire format.
+- Exactly-once delivery, global ordering, guaranteed delivery timing, or durable delivery as
+  a promise of this contract.
+- Replacing Execution logs, audit records, entity state transitions, or the permission model.
+- Defining a workflow engine, a distributed tracing system, an event type catalog, or a
+  schema registry implementation.
+
 ## Plugin
 
 An independently installable extension package that contributes capabilities to Agent.
@@ -1595,3 +1931,5 @@ Every plugin declares a machine-readable manifest that includes:
 - Extension contract format.
 - Sandbox technology.
 - API endpoint shapes.
+- Event or Message transport, broker, queue, wire format, delivery guarantee level, event
+  type catalog contents, or schema registry technology.

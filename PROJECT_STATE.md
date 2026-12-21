@@ -4,14 +4,15 @@ This file is the single authoritative record of the actual state of the Agent pr
 future implementation milestone must update this file before it can be accepted for review.
 
 - Last updated: 2026-12-21
-- Updated during: Phase 2 Mission `p2-worker` post-merge reconciliation on `main`
-  (documentation only; only `PROJECT_STATE.md` changed). ChatGPT approved the technical
-  content of the Worker contract on head `856cb09ab3466f77299fc7c034fff5a22410d992` (CI run
-  50897073260, success) and merged PR #5 into `main` as merge commit
-  `7adc57670a180b0be305f86cda8302fa0731bf72` at 2026-12-21T21:07:03Z. The `p2-worker`
-  checkbox is on `main` (131 tasks, 32 checked, 99 remaining, Phase 0 12/12, Phase 1
-  16/16, Phase 2 4/9). CI run 50899238006 on the merge commit succeeded. Next authorized
-  mission: `p2-events` — «تعریف Event، پیام‌ها و ارتباط میان اجزا» (not started).
+- Updated during: Phase 2 Mission `p2-events` — «تعریف Event، پیام‌ها و ارتباط میان اجزا»
+  (documentation only; in progress). Baseline `main` HEAD:
+  `14a6f502cb8c83ffabd167dbd7e583fbce8075b4` (CI run 50900906757, success). Branch:
+  `feature/p2-events-contract`. Scope: Event/Message contract in
+  `docs/architecture/domain-model.md`, aligned rules in `docs/architecture/security-model.md`
+  and `docs/architecture/data-retention-and-recovery.md`, proposed ADR 0013, and this file.
+  The roadmap is unchanged (131 tasks, 32 checked, 99 remaining, Phase 0 12/12, Phase 1
+  16/16, Phase 2 4/9); `p2-events` is not checked, and the mission is not approved or
+  closed. No implementation, schema, broker, queue, transport, API, or test change exists.
 - Status source: `git fetch` and direct inspection of the local repository, remote GitHub
   state, GitHub API, and GitHub Actions runs on 2026-12-21.
 - Historical verified `main` HEAD (at the previous consistency update):
@@ -67,8 +68,10 @@ only explicitly approved checkbox states are synchronized there.
 - Current integration branch: `main`; the current `main` HEAD is the commit that updates
   this file; its SHA and CI run are recorded in the final report. PR #5 is merged into
   `main` as merge commit `7adc57670a180b0be305f86cda8302fa0731bf72` (CI run 50899238006,
-  success). No active feature mission branch exists; `feature/p2-worker-contract` is a
-  historical merged branch (not deleted).
+  success). An active feature mission branch exists: `feature/p2-events-contract` (Phase 2
+  Mission `p2-events`, in progress; baseline `main` at
+  `14a6f502cb8c83ffabd167dbd7e583fbce8075b4`; not approved, not merged, roadmap checkbox
+  `p2-events` unchecked).
 - Historical verified `main` HEAD (at the previous consistency update):
   `95e25588963ed5070c18feb2877ca053969311df` (the post-merge reconciliation commit
   for PR #4; CI run 50791034371, success).
@@ -168,6 +171,11 @@ only explicitly approved checkbox states are synchronized there.
     baseline `main` at `0f7ae1d46367a4bdaf291e91714c7b36b7ea9c8a` (CI run 50817173954,
     success); scope `docs/architecture/domain-model.md`, `PROJECT_STATE.md`, and only the
     `p2-worker` checkbox in the roadmap. The `p2-worker` checkbox is checked on `main`.
+  - `p2-events` — «تعریف Event، پیام‌ها و ارتباط میان اجزا»: **in progress**
+    (documentation-only mission; not approved or closed); branch
+    `feature/p2-events-contract`; baseline `main` at
+    `14a6f502cb8c83ffabd167dbd7e583fbce8075b4` (CI run 50900906757, success); roadmap
+    checkbox `p2-events` is not checked.
   - Other Phase 2 tasks not started; 4 of 9 Phase 2 tasks are checked on `main`
     (`p2-agent`, `p2-task`, `p2-execution`, `p2-worker`).
 
@@ -191,15 +199,20 @@ only explicitly approved checkbox states are synchronized there.
   closed in closure prep, and merged through PR #5 as merge commit
   `7adc57670a180b0be305f86cda8302fa0731bf72` at 2026-12-21T21:07:03Z (CI run 50899238006,
   success). The `p2-worker` checkbox is checked on `main`.
+- Mission `p2-events` is **in progress** (documentation only; not approved or closed): the
+  Event, Message, and inter-component communication contract is being defined in
+  `docs/architecture/domain-model.md`, with aligned security and retention rules and a
+  proposed ADR 0013. Branch `feature/p2-events-contract`; baseline `main` at
+  `14a6f502cb8c83ffabd167dbd7e583fbce8075b4`; roadmap checkbox `p2-events` is not checked.
 - Closed phases: **Phase 0 — تثبیت محصول و معماری** (closed by the independent architectural
   reviewer on 2026-12-20), **Phase 1 — Foundation — زیرساخت اولیه** (closed on 2026-12-21
   after PR #1 was merged into `main` as `666cf597...`), and Mission 2.1 (`p2-agent`,
   approved and closed on 2026-12-21; the Phase 2 phase itself stays open).
 - Last closed mission: `p2-worker` — «تعریف Worker، ظرفیت، سلامت و چرخه عمر» — approved,
   closed, and merged through PR #5 (merge commit
-  `7adc57670a180b0be305f86cda8302fa0731bf72`). Next authorized mission: `p2-events` —
-  «تعریف Event، پیام‌ها و ارتباط میان اجزا» (not started). No later Phase 2 task is
-  authorized until the technical lead issues a separate mission.
+  `7adc57670a180b0be305f86cda8302fa0731bf72`). Current authorized mission: `p2-events` —
+  «تعریف Event، پیام‌ها و ارتباط میان اجزا» — in progress, awaiting independent review. No
+  later Phase 2 task is authorized until the technical lead issues a separate mission.
 
 ## 6. Phase-by-Phase Progress
 
@@ -209,7 +222,7 @@ All 15 phases from the approved roadmap, in roadmap order:
 | --- | --- | --- | --- | --- |
 | Phase 0 | تثبیت محصول و معماری | 12 | Completed and closed | Approved and closed by the independent architectural reviewer on 2026-12-20; roadmap shows 12/12 tasks checked |
 | Phase 1 | Foundation — زیرساخت اولیه | 16 | Completed and closed | `src/agent/`, `tests/`, CI workflow; PR #1 merged into `main` as `666cf597...` on 2026-12-21; roadmap shows 16/16 tasks checked |
-| Phase 2 | Core Architecture & Domain Model | 9 | In progress | `p2-agent`, `p2-task`, and `p2-execution` merged (PR #4 squash merge `d948bd9...`); `p2-worker` approved, closed, and merged by PR #5 (merge commit `7adc576...`); 4/9 checked |
+| Phase 2 | Core Architecture & Domain Model | 9 | In progress | `p2-agent`, `p2-task`, and `p2-execution` merged (PR #4 squash merge `d948bd9...`); `p2-worker` approved, closed, and merged by PR #5 (merge commit `7adc576...`); `p2-events` in progress (not checked); 4/9 checked |
 | Phase 3 | Database & Agent Registry | 8 | Not started | Roadmap only: `p3-*` |
 | Phase 4 | Scheduler & Durable Task Queue | 8 | Not started | Roadmap only: `p4-*` |
 | Phase 5 | Agent Runtime & Worker Engine | 8 | Not started | Roadmap only: `p5-*` |
@@ -397,6 +410,23 @@ verification requirements of each phase.
   with `lease_duration >= 2 * heartbeat_interval`; lease renewal sets `lease_expires_at` to
   the heartbeat time plus `lease_duration`, and the Worker heartbeat is the only lease
   renewal mechanism.
+- Phase 2 Mission `p2-events` (in progress; documentation only; not approved or closed):
+  the Event and Message contract in `docs/architecture/domain-model.md` defines Events as
+  immutable past-tense fact records and Messages as delivery envelopes; identity, type and
+  schema version, producer, subject references, occurrence time, correlation and causation
+  metadata; the structured payload contract (JSON-compatible, full validation, 64 KiB
+  payload limit, safe serialization, explicit secret ban); the event and per-subscriber
+  delivery lifecycle (create, publish, consume, acknowledge, fail, duplicate delivery,
+  idempotent processing, no ordering guarantee); communication boundaries for Agent, Task,
+  Schedule, Execution, Worker, Plugin, and future internal services; reliability and
+  recovery rules (state change is atomic with Event recording, delivery failure never rolls
+  back state, duplicate-safe consumers, no exactly-once or durable-delivery promise);
+  publish/subscribe permissions and spoofing prevention; observability and retention
+  boundaries; invariants; and deferred non-goals (broker, transport, queue, schema, catalog,
+  retry policy). `security-model.md` adds event/message permission rules,
+  `data-retention-and-recovery.md` adds Event record retention and no-secret rules, and
+  proposed ADR 0013 records the separation. These rules remain documentation only and have
+  no executable tests.
 - No database models, tables, migrations, or domain code exist.
 - Concrete persistence design is deferred to Phase 3.
 
@@ -722,6 +752,16 @@ This reconciliation commit changes only `PROJECT_STATE.md`; its SHA and CI run a
 recorded in the reconciliation final report because this file cannot contain the SHA of
 its own commit.
 
+Phase 2 Mission `p2-events` branch record (2026-12-21): branch
+`feature/p2-events-contract`, created from `main` at
+`14a6f502cb8c83ffabd167dbd7e583fbce8075b4` (CI run 50900906757, success). Mission scope is
+documentation only: `docs/architecture/domain-model.md`,
+`docs/architecture/security-model.md`, `docs/architecture/data-retention-and-recovery.md`,
+`docs/decisions/0013-events-and-messages.md`, and `PROJECT_STATE.md`. The mission is not
+approved or closed; the roadmap checkbox `p2-events` is not checked. The mission commit
+SHA, Draft PR number and state, and CI run are recorded in the mission final report and
+in a follow-up state record because this file cannot contain the SHA of its own commit.
+
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
 
@@ -982,6 +1022,20 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   final state, a lease can still be valid after the Worker is `lost`, and the lost Worker
   cannot renew or finalize it. These rules remain documentation only and have no
   executable tests.
+- Mission `p2-events` (in progress; not approved or closed; roadmap checkbox `p2-events`
+  unchecked): documentation-only Event/Message contract on branch
+  `feature/p2-events-contract`, baseline `main` at
+  `14a6f502cb8c83ffabd167dbd7e583fbce8075b4` (CI run 50900906757, success). Changed files:
+  `docs/architecture/domain-model.md`, `docs/architecture/security-model.md`,
+  `docs/architecture/data-retention-and-recovery.md`,
+  `docs/decisions/0013-events-and-messages.md` (proposed), and `PROJECT_STATE.md`.
+  Open decisions kept deferred to avoid premature lock-in: broker/transport/queue choice,
+  delivery guarantee level per transport, retry counts and backoff, acknowledgement timeout,
+  dead-letter/replay tooling, delivery cursor storage, ordering keys or stream sequences,
+  event type catalog format, schema registry technology, and message retention durations.
+  Residual risk: all Event and Message rules are documentation only with no executable
+  tests; atomic Event recording and delivery mechanics are deferred to Phase 3/4/6/8/10;
+  no exactly-once delivery, global ordering, or durable delivery is promised.
 
 ## 20. Deferred Ideas
 
@@ -999,11 +1053,13 @@ Recorded only as deferred items; they are not approved scope and add no phases:
   Missions `p2-agent`, `p2-task`, `p2-execution`, and `p2-worker` are approved, closed, and
   merged (PR #3 merge commit `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; PR #4 squash merge
   commit `d948bd9f3d0a761139bace2e388cd4b716e6449b`; PR #5 merge commit
-  `7adc57670a180b0be305f86cda8302fa0731bf72`).
+  `7adc57670a180b0be305f86cda8302fa0731bf72`). Mission `p2-events` is in progress
+  (documentation only; not approved, not merged, roadmap checkbox `p2-events` unchecked).
 - Last closed mission: `p2-worker` — «تعریف Worker، ظرفیت، سلامت و چرخه عمر» — approved,
-  closed, and merged; roadmap checkbox `p2-worker` is checked on `main`. Next approved
-  mission: `p2-events` — «تعریف Event، پیام‌ها و ارتباط میان اجزا» (not started). No later
-  Phase 2 task is authorized until the technical lead issues the next mission.
+  closed, and merged; roadmap checkbox `p2-worker` is checked on `main`. Current mission:
+  `p2-events` — «تعریف Event، پیام‌ها و ارتباط میان اجزا». Next approved step: independent
+  review of the `p2-events` contract and its Draft PR. No later Phase 2 task is authorized
+  until the technical lead issues the next mission.
 
 ## 22. Recovery and Portability Status
 

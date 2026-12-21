@@ -23,6 +23,7 @@ Windows and Ubuntu in either direction, for all features that are platform-suppo
 | Schedules | Rules, timezone, active or suspended state | Preserve; back up |
 | Execution history | Attempts, timings, states, worker references | Preserve; back up; append-only |
 | Execution results | Result payloads and artifact references | Preserve; back up; large artifacts may be archived |
+| Event records | Domain state-change Events, notification Events, correlation and causation metadata | Domain state-change Events preserved with history and backed up; notification and non-authoritative Events use configurable retention; no secrets |
 | Audit records | Permission changes, approvals, denials, sensitive actions | Preserve; append-only; never deleted automatically |
 | Application configuration | Non-secret settings, `.env.example` values | Preserve; back up |
 | Plugin manifests and versions | Identity, version, declared permissions, dependencies | Preserve; back up |
@@ -64,10 +65,22 @@ Windows and Ubuntu in either direction, for all features that are platform-suppo
 - Deletion is recorded in audit history (what was deleted, when, by whom, why).
 - Audit records and permission history are never deleted automatically.
 
+### Event and message retention
+
+- Event records that report domain state changes are preserved with Execution and Task
+  history and are included in backups. Notification Events and other non-authoritative
+  Events may follow a configurable retention policy defined by the implementing phase.
+- Event and Message payloads and metadata follow the same no-secret rule as logs, results,
+  and audit details. Messages are retained only where a later phase defines storage and
+  trace retention for them.
+- Event records are append-only after acceptance. Deleting an Event requires the same
+  explicit, user-approved process and valid-backup check as other history deletion, and is
+  recorded in audit history. Deleting Event records never deletes owning entity history.
+
 ### Preventing sensitive data in logs
 
 - Secrets, tokens, passwords, and raw credential values must never enter logs, error
-  messages, task results, or audit details.
+  messages, task results, Event or Message payloads and metadata, or audit details.
 - Agents and plugins receive secret references; resolution happens at the point of use.
 - A redaction layer filters known secret values and common credential patterns before log
   storage.

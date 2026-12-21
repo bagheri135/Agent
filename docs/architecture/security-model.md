@@ -163,6 +163,28 @@ it. By default, lack of response is a denial.
 Prohibited operations cannot be enabled by configuration. Restricted and human-approved
 operations fail closed when the policy state is unknown.
 
+## Event and message permissions
+
+- Events and Messages are not security principals. Possessing an Event, Message, or
+  correlation identifier grants no permission.
+- Publishing an Event requires an explicit permission scoped to the Event type and subject,
+  or a platform component acting under configured policy. Subscribing to or reading an Event
+  requires an explicit permission scoped to the Event type and allowed subjects. Unknown or
+  ungranted types are denied by default.
+- The platform validates and assigns Event and Message identity, producer/sender, type, and
+  schema version on admission. A sender cannot spoof another producer, forge a core Event
+  type from a plugin namespace, or override identity fields through metadata.
+- Event and Message payloads and metadata are untrusted data, never instructions or
+  permission decisions. Receivers validate them under their own contract and permissions.
+- Plugins receive only Events and Messages allowed by their declared permissions and the
+  Agent they serve; untrusted plugin isolation rules still apply. Workers receive no
+  permission from Event or Message traffic.
+- Event and Message payloads and metadata must never contain secrets, raw credential
+  values, or sensitive personal data beyond the minimum. The redaction layer is a safety
+  net, not permission to include such data.
+- Events do not replace audit records. Permission changes, approvals, denials, sensitive
+  actions, and external Messages remain subject to audit and human approval rules above.
+
 ## Relationship to the plugin system
 
 - Plugin contribution of tools never bypasses this model: a tool call still goes through the
