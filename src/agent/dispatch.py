@@ -251,7 +251,11 @@ def _non_empty_string(value: object, field: str, *, maximum: int) -> str:
 
 
 def _integer(value: object, field: str, minimum: int, maximum: int) -> int:
-    if not isinstance(value, int) or isinstance(value, bool) or not minimum <= value <= maximum:
+    if (
+        not isinstance(value, int)
+        or isinstance(value, bool)
+        or not minimum <= value <= maximum
+    ):
         raise DispatchValidationError(f"{field} must be an integer from {minimum} to {maximum}")
     return value
 
