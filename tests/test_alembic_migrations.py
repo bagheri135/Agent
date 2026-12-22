@@ -77,7 +77,7 @@ def test_baseline_revision_is_a_valid_root_revision_with_no_domain_schema() -> N
         / "migrations"
         / "versions"
         / "0001_initial_schema_baseline.py"
-    )"
+    )
     spec = spec_from_file_location("agent_initial_migration", revision_path)
     assert spec is not None and spec.loader is not None
     module = module_from_spec(spec)
