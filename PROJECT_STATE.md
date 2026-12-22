@@ -1528,7 +1528,7 @@ At the end of every milestone:
 - Freebuff validated exact SHA `9d70d618d251bce67c929b026400a1310a9c207b`: `uv sync --locked` PASS; `uv run ruff check .` PASS; `uv run ruff format --check .` PASS (35 files); `uv run pytest` PASS (6 passed); `uv build` PASS (sdist and wheel). HEAD matched 1/1; working tree clean before and after; no errors or mismatches.
 - User authorized merge after validation. PR #19 squash-merged into `main` as commit `3b890e7af8e17493c25af663749a509c501613a5`.
 - Roadmap checkbox `p3-sqlalchemy` was checked by ChatGPT after review and validation; roadmap update commit `e8d8b2980f71c22dc87d6a707e49f0eac23b3d74`. Current expected roadmap progress: 131 tasks total, 39 checked, 92 unchecked; Phase 3 2/8.
-- Mission `p3-alembic` is accepted and closed on 2026-12-22; PR #20 was squash-merged into `main` as `fcbe406ecc7244c85d155293745965344dc874e4`, and its roadmap checkbox is checked. The next task in official order is `p3-registry` — «ساخت Agent Registry و عملیات CRUD»; its mission is authorized in section 27.
+- Missions `p3-alembic` and `p3-registry` are accepted and closed; see sections 27 and 30. The next task in official roadmap order is Phase 3 `p3-config` — «ذخیره و اعتبارسنجی تنظیمات مستقل هر ایجنت». It is authorized as the sole next mission; no later task is authorized.
 
 
 ## 26. Phase 3 `p3-alembic` — Migration Infrastructure Implementation and Validation (2026-12-22)
@@ -1695,3 +1695,37 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Validation status: **not yet validated by Freebuff**. Do not mark this mission accepted
   until ChatGPT independently reviews the exact PR diff and Freebuff reports all five
   commands against the exact PR head SHA.
+
+
+## 30. Phase 3 `p3-registry` — Technical Acceptance, Merge, Roadmap Synchronization, and Closure (2026-12-22)
+
+- Mission: `p3-registry` — «ساخت Agent Registry و عملیات CRUD».
+- PR #21: https://github.com/bagheri135/Agent/pull/21; branch
+  `feature/p3-agent-registry`; exact validated head
+  `3e81fd4bdedbcfc1718c9a350695600ec21a524b`.
+- Independent review accepted the exact PR diff as within the authorized mission. It adds
+  persistent Agent and AgentConfig mappings, atomic registration with the required default
+  configuration, normalized active-name uniqueness, Registry create/read/list/update,
+  migration revision `0002_agent_registry`, SQLite foreign-key enforcement, focused tests,
+  and directly affected documentation. No lifecycle transitions, configuration mutation API,
+  phase-wide integration suite, PostgreSQL acceptance, or other roadmap features were added.
+- Freebuff's exact-SHA validation report matched the PR head and reported a clean working tree
+  before and after. All five authorized commands passed: `uv sync --locked`,
+  `uv run ruff check .` (All checks passed), `uv run ruff format --check .`
+  (44 files already formatted), `uv run pytest` (24 passed, 0 failed), and
+  `uv build` (sdist and wheel). All command exit codes were 0; no errors were reported.
+- GitHub combined-status endpoint returned no status entries for the validated head; the
+  recorded acceptance evidence is the exact-SHA Freebuff report above.
+- With the user's explicit merge instruction, PR #21 was squash-merged into `main`.
+  Merge commit: `71d3427efaa84e3776d93d56705ee05b134fdd52`.
+- ChatGPT checked only the existing `p3-registry` checkbox in
+  `docs/roadmap/Agent_Roadmap.html` after merge and validation. Roadmap update commit:
+  `7281d18474f6766119bee533de07b11b769a04f2`. Progress is now 41/131 tasks overall;
+  Phase 3 is 4/8. No task, identifier, description, ordering, phase, or scope was changed.
+- The registry implementation and its default configuration provisioning are accepted on
+  `main`. The separate `p3-config` mission remains responsible for configuration retrieval
+  and mutation APIs, schema/document validation, revision concurrency control, and permission
+  grant validation.
+- Mission `p3-registry` is **accepted, merged, roadmap-closed, and complete**.
+- Authorized next mission, strictly in roadmap order: Phase 3 `p3-config` —
+  «ذخیره و اعتبارسنجی تنظیمات مستقل هر ایجنت». No later roadmap task is authorized.
