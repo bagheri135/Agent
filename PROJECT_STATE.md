@@ -1450,9 +1450,9 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 
 ## 21. Approved Next Step
 
-- Phase 2 is completed and closed on `main` at merge commit `30efa3750a3f08a75552599b6defa3d7743dc56b` (PR #14). The official roadmap has 131 tasks, 37 checked, 94 remaining; Phase 2 is 9/9.
-- Next roadmap phase: **Phase 3 — Database & Agent Registry**. Its first task is `p3-db-design` — «طراحی Schema و روابط دیتابیس».
-- `p3-db-design` is **not yet authorized or started**. The technical lead must issue a separate mission prompt defining scope, acceptance criteria, evidence, and review/closure workflow before implementation begins.
+- Phase 3 mission `p3-db-design` — «طراحی Schema و روابط دیتابیس» — is technically approved, merged, and closed on 2026-12-22 through PR #18, squash merge commit `0a2f078b0d7f8a72df98100c4be1871532a7bfdc`. The roadmap checkbox is checked after post-merge validation.
+- Post-merge validation on exact main SHA `0a2f078b0d7f8a72df98100c4be1871532a7bfdc` passed: `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest` (1 passed), and `uv build`. Freebuff reported clean working tree before/after and no mismatches.
+- Next roadmap task: Phase 3 `p3-sqlalchemy` — «پیاده‌سازی لایه SQLAlchemy و مدیریت Session». It is the next task in official roadmap order and is not yet authorized or started. A separate technical-lead mission prompt is required.
 
 ## 22. Recovery and Portability Status
 
@@ -1508,3 +1508,13 @@ At the end of every milestone:
   131 total, 37 checked, 94 remaining; Phase 2 9/9. This PR does not authorize Phase 3.
 - Status: review decision approved; formal Phase 2 closure on `main` is pending this
   PR's independent diff review and merge. The next roadmap task remains unauthorized.
+
+
+## 24. Phase 3 `p3-db-design` — Schema Design Acceptance and Post-Merge Validation (2026-12-22)
+
+- Mission: «طراحی Schema و روابط دیتابیس» (`p3-db-design`), documentation-only database schema proposal.
+- PR #18: https://github.com/bagheri135/Agent/pull/18; squash-merged into `main` as `0a2f078b0d7f8a72df98100c4be1871532a7bfdc`.
+- Accepted artifact: `docs/architecture/database-schema.md`; schema/domain consistency independently reviewed against domain model, security model, retention/recovery, and ADR 0013. It defines durable Schedule occurrence uniqueness and ownership integrity, configuration version/revision source of truth, lifecycle alignment, Execution lease model, Worker liveness distinction, Plugin states, and required Event persistence while keeping Message transport/delivery deferred. No runtime, ORM, migration, or database engine implementation is claimed.
+- Post-merge validation by Freebuff at exact SHA `0a2f078b0d7f8a72df98100c4be1871532a7bfdc`: fetch and fast-forward succeeded; `main` and `origin/main` matched the target SHA; working tree clean before and after; only `docs/architecture/database-schema.md` was in the merge commit. All five commands passed: `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest` (1 passed), and `uv build`. No errors or mismatches reported.
+- Roadmap synchronized by ChatGPT: only existing task `p3-db-design` checkbox checked; 131 tasks total, 38 checked, 93 unchecked; Phase 3 now 1/8. Roadmap SHA-256 after this checkbox update is pending local computation/verification.
+- Next task, strictly in roadmap order: `p3-sqlalchemy` — «پیاده‌سازی لایه SQLAlchemy و مدیریت Session». Not started; requires its own mission scope and acceptance criteria.
