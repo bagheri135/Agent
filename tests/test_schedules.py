@@ -121,7 +121,10 @@ def test_cron_uses_only_first_occurrence_during_dst_fold() -> None:
 def test_one_time_trigger_is_an_absolute_utc_instant() -> None:
     trigger = {"run_at": "2026-12-22T18:30:00+03:30"}
     assert next_fire_time(
-        "one_time", trigger, "UTC", datetime(2026, 12, 22, 14, 59, tzinfo=UTC)
+        "one_time",
+        trigger,
+        "UTC",
+        datetime(2026, 12, 22, 14, 59, tzinfo=UTC),
     ) == datetime(2026, 12, 22, 15, 0, tzinfo=UTC)
     assert next_fire_time(
         "one_time", trigger, "UTC", datetime(2026, 12, 22, 15, 0, tzinfo=UTC)
