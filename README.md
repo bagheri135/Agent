@@ -16,7 +16,7 @@
 
 Agent is designed to run on your own machine, manage multiple independent agents, and execute scheduled work without mandatory paid AI services. Deterministic, routine jobs will not require model calls. Local model providers such as Ollama will remain optional.
 
-> **Development status:** Phases 0–2 are complete and closed. Phase 3 is in progress: database schema design ([PR #18](https://github.com/bagheri135/Agent/pull/18)), SQLAlchemy session management ([PR #19](https://github.com/bagheri135/Agent/pull/19)), and Alembic migration infrastructure ([PR #20](https://github.com/bagheri135/Agent/pull/20)) are merged. Agent Registry persistence and CRUD are proposed in [PR #21](https://github.com/bagheri135/Agent/pull/21) and await exact-commit validation. The project is not yet at a feature-complete release stage. See [PROJECT_STATE.md](PROJECT_STATE.md) for the authoritative status.
+> **Development status:** Phases 0–2 are complete and closed. Phase 3 is in progress: database schema design ([PR #18](https://github.com/bagheri135/Agent/pull/18)), SQLAlchemy session management ([PR #19](https://github.com/bagheri135/Agent/pull/19)), and Alembic migration infrastructure ([PR #20](https://github.com/bagheri135/Agent/pull/20)) are merged. Agent Registry persistence and CRUD are implemented and merged through [PR #21](https://github.com/bagheri135/Agent/pull/21); configuration read/update and validation remain the next Phase 3 task. The project is not yet at a feature-complete release stage. See [PROJECT_STATE.md](PROJECT_STATE.md) for the authoritative status.
 
 ## Project principles
 
