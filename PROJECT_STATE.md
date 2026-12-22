@@ -2074,7 +2074,7 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 
 - Mission: the next official Roadmap task after accepted `p4-dispatch`: `p4-intervals` — «پشتیبانی از Interval، Cron و اجرای یک‌باره».
 - Main baseline: `79a405cb0102bcb892962cb396fa660d98a7cd94`; implementation branch: `feature/p4-intervals`.
-- Submitted implementation commits: `414e6a55eb68b2ed59b11994e71e502ad0b7c57b` (Schedule ORM mapping, migration 0004, trigger evaluator and Schedule service), followed by `bb74e7ad8af47b2c4d56359a3337f431fab65f6c` (trigger, persistence, migration and PostgreSQL test coverage).
+- Submitted implementation commits: `414e6a55eb68b2ed59b11994e71e502ad0b7c57b` (Schedule ORM mapping, migration 0004, trigger evaluator and Schedule service), `bb74e7ad8af47b2c4d56359a3337f431fab65f6c` (trigger, persistence, migration and PostgreSQL test coverage), and `4046b1acc4590ef13aec41901bec3c6e0808203d` (architecture, ADR, and project-state documentation).
 - Adds migration `0004_schedule_definitions` and the persistent `schedules` table with Agent ownership FK, task submission definition, trigger kind/document, IANA timezone, lifecycle status, and UTC timestamps.
 - Adds `ScheduleService` for validated create/get/list operations and deterministic `next_fire_time` calculations for Interval, five-field POSIX Cron, and one-time triggers.
 - Trigger contracts: Interval is anchored to an explicit timezone-aware start instant and bounded to 1–31,536,000 seconds; Cron supports numeric fields, lists, ranges, and steps with standard Sunday=0/7 and DOM/DOW OR semantics; one-time timestamps must include an explicit UTC offset and are canonicalized to UTC.

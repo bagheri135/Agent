@@ -39,6 +39,7 @@ def upgrade() -> None:
             name="ck_schedules_status",
         ),
         sa.CheckConstraint("length(name) <= 100", name="ck_schedules_name_length"),
+        sa.CheckConstraint("task_type_version >= 1", name="ck_schedules_task_type_version"),
         sa.CheckConstraint(
             "length(timezone) BETWEEN 1 AND 100",
             name="ck_schedules_timezone_length",

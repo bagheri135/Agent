@@ -211,6 +211,7 @@ class Schedule(Base):
             name="ck_schedules_status",
         ),
         CheckConstraint("length(name) <= 100", name="ck_schedules_name_length"),
+        CheckConstraint("task_type_version >= 1", name="ck_schedules_task_type_version"),
         CheckConstraint("length(timezone) BETWEEN 1 AND 100", name="ck_schedules_timezone_length"),
         ForeignKeyConstraint(
             ["agent_id"], ["agents.agent_id"], name="fk_schedules_agent", ondelete="RESTRICT"
