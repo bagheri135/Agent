@@ -223,7 +223,7 @@ erDiagram
     WORKERS o|--o{ EXECUTIONS : leases
 ```
 
-Plugin records are a separate registry; per-Agent capability selection is part of Agent configuration. Event/Message relationships are omitted until ADR 0013 and persistence scope are resolved.
+Plugin records are a separate registry; per-Agent capability selection is part of Agent configuration. Event records are persisted independently with polymorphic producer and subject references as defined in section 3; this logical overview does not draw those references as foreign-key relationships. Message records and delivery relationships remain outside this proposal.
 
 ## 5. Integrity, lifecycle, and transactional requirements
 
@@ -265,7 +265,7 @@ This proposal does not select or implement:
 - Alembic configuration, migration files, migration policy, and rollback strategy.
 - Exact Schedule definition format, daylight-saving resolution, cursor algorithm, and missed-occurrence recovery workflow.
 - Exact occurrence outcome vocabulary and Scheduler execution mechanics; durable uniqueness and atomicity remain required.
-- Event/Message storage and transport while ADR 0013 remains Proposed.
+- Message persistence, transport, delivery state, broker/queue selection, retry policy, and delivery guarantees remain deferred while ADR 0013 is Proposed. Event persistence schema and atomic recording are in scope here as required by the Phase 3 domain contract; this proposal does not select Event transport or delivery mechanics.
 - Permission grant tables, audit table schema, or enforcement; permission schema and enforcement are assigned to later roadmap tasks.
 - Secret manager, credential storage, or secret resolution.
 - Plugin sandbox technology, signature verification, or third-party execution.
