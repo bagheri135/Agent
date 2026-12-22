@@ -89,18 +89,20 @@ only explicitly approved checkbox states are synchronized there.
 
 - URL: https://github.com/bagheri135/Agent
 - Default branch: `main`
-- Current integration branch: `main`; the current `main` HEAD is the commit that updates
-  this file; its SHA and CI run are recorded in the final report. PR #5 is merged into
-  `main` as merge commit `7adc57670a180b0be305f86cda8302fa0731bf72` (CI run 50899238006,
-  success). PR #6 (`p2-events`) is merged into `main` as squash merge commit
-  `38e1e3f8cca51cae672866aae698f7ce9078f1ae` (CI run 50912037773, success). PR #7
-  (`p2-plugin-contract`) is merged into `main` as squash merge commit
+- Integration branch: `main`. PR #11 (`p2-adr` documentation/roadmap closure) is open and
+  unmerged; its active head branch is `docs/p2-adr-tick`, based on `main` at
+  `b04d8e3c6ecb360152fb9eb72bc6d171b85c9d0c` (PR head at the time of this record:
+  `583b2a3df07164bb73b4361280d39b6d4cc7d29b`). The `main` branch remains the integration
+  target and has not received the `p2-adr` checkbox or this PR's project-state update.
+  PR #5 is merged into `main` as merge commit `7adc57670a180b0be305f86cda8302fa0731bf72`
+  (CI run 50899238006, success). PR #6 (`p2-events`) is merged into `main` as squash
+  merge commit `38e1e3f8cca51cae672866aae698f7ce9078f1ae` (CI run 50912037773, success).
+  PR #7 (`p2-plugin-contract`) is merged into `main` as squash merge commit
   `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b` (CI run 50922110944, success). PR #8
   (`p2-lifecycle`) is merged into `main` as squash merge commit
-  `a63a959f179d817fc841163f6f231aade03f5a2f` (CI run 50941438190, success). No active
-  feature mission branch exists; `feature/p2-lifecycle-contract` is a historical merged
-  branch (not deleted), `feature/p2-plugin-contract` is a historical merged branch (not
-  deleted), and `feature/p2-events-contract` is also a historical merged branch.
+  `a63a959f179d817fc841163f6f231aade03f5a2f` (CI run 50941438190, success).
+  `feature/p2-lifecycle-contract`, `feature/p2-plugin-contract`, and
+  `feature/p2-events-contract` are historical merged branches (not deleted).
 - Historical verified `main` HEAD (at the previous consistency update):
   `95e25588963ed5070c18feb2877ca053969311df` (the post-merge reconciliation commit
   for PR #4; CI run 50791034371, success).
@@ -364,12 +366,17 @@ states in the workspace or repository and does not maintain a second local copy.
 - Repository documents: `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`,
   `LICENSE`, `.env.example`, `.gitattributes`.
 - Scope reference: `docs/roadmap/Agent_Roadmap.html` (scope and structure unchanged;
-  36 approved checkbox attributes synchronized: the six Phase 0 tasks,
-  `p1-pr-head`, `p1-security-setting`, `p1-merge`, and the Phase 2 tasks
+  exactly 36 approved checkbox attributes are checked: `p0-vision`, `p0-scope`,
+  `p0-public`, `p0-modular`, `p0-plugin`, `p0-state-rule`, `p0-state-file`,
+  `p0-domain`, `p0-security`, `p0-adr`, `p0-acceptance`, `p0-recovery`,
+  `p1-public-repo`, `p1-license`, `p1-python`, `p1-fastapi`, `p1-config`,
+  `p1-tests`, `p1-ruff`, `p1-ci`, `p1-build`, `p1-docs`, `p1-line-endings`,
+  `p1-httpx2`, `p1-pr-desc`, `p1-pr-head`, `p1-security-setting`, `p1-merge`,
   `p2-agent`, `p2-task`, `p2-execution`, `p2-worker`, `p2-events`,
   `p2-plugin-contract`, `p2-lifecycle`, and `p2-adr`).
 - Architecture documents: overview, domain model, security model, phase acceptance criteria
-  (all 15 phases), data retention and recovery, ADRs 0001-0012, and this file.
+  (all 15 phases), data retention and recovery, ADRs 0001-0013 (ADR 0013 remains Proposed),
+  and this file.
 - GitHub Private Vulnerability Reporting enabled on the repository (GitHub setting, not
   application code).
 
@@ -858,7 +865,7 @@ CI on the closure head: run 50772686150 (success). CI on `main` after the merge:
 has CI run 50773277579 (success) and is the latest verified baseline recorded in this file
 before the post-merge consistency correction. That correction adds one more
 `PROJECT_STATE.md` commit on `main`; its SHA and CI run are recorded in the correction
-report. No active feature mission branch exists; merged branches are not deleted.
+report. No active feature mission branch existed at that historical checkpoint; merged branches were not deleted.
 Branch status verified on 2026-12-21 after the `p2-execution` merge: remote branches are
 `main`, `feature/initial-bootstrap`, `feature/p2-agent-mission-2.1`,
 `feature/p2-task-contract`, and `feature/p2-execution-contract`. The last four are
@@ -1247,7 +1254,7 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   و تصمیمات در مستندات و ADR» — is approved and completed; the p2-adr
   checklist evidence (13-ADR audit accepted, domain-model review accepted,
   ADR 0013 stays Proposed, I-1 false positive, I-2 and I-3 not blockers, no
-  architectural correction and no new ADR) is recorded in section 16. No mission
+  architectural correction and no new ADR) is recorded in section 8. No mission
   after `p2-adr` is authorized without a separate technical-lead decision.
 - Repository security settings other than Private Vulnerability Reporting are unchanged;
   Dependabot security updates, non-provider secret scanning patterns, and secret scanning
