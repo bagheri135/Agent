@@ -195,9 +195,7 @@ def test_archived_agent_cannot_be_reenabled_or_modified(database):
 def test_unknown_agent_is_rejected(database):
     with pytest.raises(AgentNotFoundError):
         with database.session_scope() as session:
-            AgentLifecycleService(session).enable_agent(
-                "00000000-0000-0000-0000-000000000001"
-            )
+            AgentLifecycleService(session).enable_agent("00000000-0000-0000-0000-000000000001")
 
 
 def test_second_session_cannot_repeat_transition_after_commit(database):
