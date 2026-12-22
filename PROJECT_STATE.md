@@ -12,10 +12,10 @@ future implementation milestone must update this file before it can be accepted 
   review approved it on 2026-12-22. With explicit authorization, the `p2-lifecycle`
   checkbox was ticked in `docs/roadmap/Agent_Roadmap.html` and PR #8 targeting `main` was
   created for review. PR #8 is CLOSED and MERGED as squash merge commit
-  `a63a959f179d817fc841163f6f231aade03f5a2f` on 2026-12-22; `main` advanced from
-  `1319b393ec54ae154c02a48e2d0f7cb67584063b` to that squash commit and matches
-  `origin/main`; CI run 50941438190 on the squash commit succeeded; Sourcery approved PR
-  #8. Mission `p2-lifecycle` is approved, closed, and merged; the roadmap checkbox is
+  `a63a959f179d817fc841163f6f231aade03f5a2f` on 2026-12-22; at merge, `main` advanced from
+  `1319b393ec54ae154c02a48e2d0f7cb67584063b` to that squash commit (later commits may
+  advance `main` further); CI run 50941438190 on the squash commit succeeded; Sourcery
+  approved PR #8. Mission `p2-lifecycle` is approved, closed, and merged; the roadmap checkbox is
   ticked on `main`; architecture review and Sourcery review history is preserved in
   section 16. Approved next mission: `p2-adr` — «ثبت مدل دامنه و تصمیمات در مستندات و
   ADR» — authorized to start, not completed. Historical state before this merge:
@@ -102,6 +102,8 @@ only explicitly approved checkbox states are synchronized there.
   `95e25588963ed5070c18feb2877ca053969311df` (the post-merge reconciliation commit
   for PR #4; CI run 50791034371, success).
 - Historical merged branches that still exist and are not active:
+  `feature/p2-lifecycle-contract` (Phase 2 `p2-lifecycle`, merged by PR #8 as squash merge
+  commit `a63a959f179d817fc841163f6f231aade03f5a2f`),
   `feature/p2-plugin-contract` (Phase 2 `p2-plugin-contract`, merged by PR #7 as squash merge
   commit `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b`),
   `feature/p2-events-contract` (Phase 2 `p2-events`, merged by PR #6 as squash merge commit
@@ -281,7 +283,7 @@ only explicitly approved checkbox states are synchronized there.
   `a63a959f179d817fc841163f6f231aade03f5a2f`; CI run 50941438190, success); the roadmap
   checkbox is checked on `main`. No mission is currently in progress. Approved next
   mission: `p2-adr` — «ثبت مدل دامنه و تصمیمات در مستندات و ADR» — is authorized to
-  start and is not completed. No later Phase 2 task is authorized until the technical lead
+  start and is not completed. No task after `p2-adr` is authorized until the technical lead
   issues a separate mission.
 
 ## 6. Phase-by-Phase Progress
@@ -292,7 +294,7 @@ All 15 phases from the approved roadmap, in roadmap order:
 | --- | --- | --- | --- | --- |
 | Phase 0 | تثبیت محصول و معماری | 12 | Completed and closed | Approved and closed by the independent architectural reviewer on 2026-12-20; roadmap shows 12/12 tasks checked |
 | Phase 1 | Foundation — زیرساخت اولیه | 16 | Completed and closed | `src/agent/`, `tests/`, CI workflow; PR #1 merged into `main` as `666cf597...` on 2026-12-21; roadmap shows 16/16 tasks checked |
-| Phase 2 | Core Architecture & Domain Model | 9 | In progress | `p2-agent`, `p2-task`, and `p2-execution` merged (PR #4 squash merge `d948bd9...`); `p2-worker` approved, closed, and merged by PR #5 (merge commit `7adc576...`); `p2-events` approved, closed, and merged by PR #6 (squash merge `38e1e3f...`); `p2-plugin-contract` approved, closed, and merged by PR #7 (squash merge `b2fca1f...`); 6/9 checked |
+| Phase 2 | Core Architecture & Domain Model | 9 | In progress | `p2-agent`, `p2-task`, and `p2-execution` merged (PR #4 squash merge `d948bd9...`); `p2-worker` approved, closed, and merged by PR #5 (merge commit `7adc576...`); `p2-events` approved, closed, and merged by PR #6 (squash merge `38e1e3f...`); `p2-plugin-contract` approved, closed, and merged by PR #7 (squash merge `b2fca1f...`); `p2-lifecycle` approved, closed, and merged by PR #8 (squash merge `a63a959...`); 7/9 checked |
 | Phase 3 | Database & Agent Registry | 8 | Not started | Roadmap only: `p3-*` |
 | Phase 4 | Scheduler & Durable Task Queue | 8 | Not started | Roadmap only: `p4-*` |
 | Phase 5 | Agent Runtime & Worker Engine | 8 | Not started | Roadmap only: `p5-*` |
@@ -306,11 +308,11 @@ All 15 phases from the approved roadmap, in roadmap order:
 | Phase 13 | Reliability, Backup & Portability | 7 | Not started | Roadmap only: `p13-*` |
 | Phase 14 | Release & Open-Source Ecosystem | 9 | Not started | Roadmap only: `p14-*` |
 
-Total: 15 phases, 131 roadmap tasks; 35 tasks are checked in the roadmap on branch
-`feature/p2-lifecycle-contract`, 96 remain (Phase 0: 12 of 12; Phase 1: 16 of 16; Phase 2:
-7 of 9 (`p2-agent`, `p2-task`, `p2-execution`, `p2-worker`, `p2-events`,
-`p2-plugin-contract`, `p2-lifecycle`); Phases 3-14: 0). 34 checked tasks are on `main`;
-`p2-lifecycle` is the latest checked task and awaits PR review and merge.
+Total: 15 phases, 131 roadmap tasks; 35 tasks are checked in the roadmap and on `main`,
+96 remain (Phase 0: 12 of 12; Phase 1: 16 of 16; Phase 2: 7 of 9 (`p2-agent`, `p2-task`,
+`p2-execution`, `p2-worker`, `p2-events`, `p2-plugin-contract`, `p2-lifecycle`); Phases
+3-14: 0). All 35 checked tasks are on `main`; `p2-lifecycle` is the latest checked task
+(PR #8 merged).
 Roadmap checkbox process: the assistant reviews
 the evidence; after explicit approval, Freebuff updates the approved checkbox in the single
 authoritative repository roadmap (`docs/roadmap/Agent_Roadmap.html`), then commits and pushes
@@ -928,8 +930,10 @@ ticked only `p2-lifecycle` and PR #8 was opened. Historical state before the squ
 merge: `main` was at `1319b393ec54ae154c02a48e2d0f7cb67584063b`, PR #8 was open and
 unmerged, and the `p2-lifecycle` checkbox was ticked on the branch only. Current state:
 PR #8 is CLOSED and MERGED as squash merge commit
-`a63a959f179d817fc841163f6f231aade03f5a2f`; `main` and `origin/main` equal that commit;
-the `p2-lifecycle` checkbox is ticked on `main`; branch `feature/p2-lifecycle-contract`
+`a63a959f179d817fc841163f6f231aade03f5a2f`; at merge, `main` advanced from
+`1319b393ec54ae154c02a48e2d0f7cb67584063b` to that squash merge commit (later commits
+may advance `main` further); the `p2-lifecycle` checkbox is ticked on `main`; branch
+`feature/p2-lifecycle-contract`
 still exists and was not deleted (historical merged branch). Follow-up records: the second independent review of
 `6c6261b41348638dee831c5aeac9ef30db34574e` accepted the cross-entity atomicity section and
 the corrected state record, and required one timeout retry-classification correction in
@@ -1382,7 +1386,7 @@ Recorded only as deferred items; they are not approved scope and add no phases:
   approved, closed, and merged through PR #8; roadmap checkbox `p2-lifecycle` is checked
   on `main`; closure evidence is in section 16. Approved next mission: `p2-adr` — «ثبت
   مدل دامنه و تصمیمات در مستندات و ADR» — is authorized to start and is not completed.
-  No later Phase 2 task is authorized until the technical lead issues the next mission.
+  No task after `p2-adr` is authorized until the technical lead issues the next mission.
 
 ## 22. Recovery and Portability Status
 
