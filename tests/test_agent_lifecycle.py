@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import update
 
 from agent.configuration import ConfigurationValidationError
-from agent.db.models import Agent, AgentConfig
+from agent.db.models import AgentConfig
 from agent.db.session import Database
 from agent.lifecycle import (
     AgentInvalidTransitionError,
