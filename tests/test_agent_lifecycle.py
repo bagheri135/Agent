@@ -1,4 +1,4 @@
-from datetime import UTC
+from datetime import UTC, timedelta
 from pathlib import Path
 
 import pytest
@@ -7,10 +7,11 @@ from alembic.config import Config
 from sqlalchemy import update
 
 from agent.configuration import ConfigurationValidationError
-from agent.db.models import AgentConfig
+from agent.db.models import Agent, AgentConfig
 from agent.db.session import Database
 from agent.lifecycle import (
     AgentInvalidTransitionError,
+    AgentLifecycleConflictError,
     AgentLifecycleService,
 )
 from agent.registry import AgentNotFoundError, AgentRegistry
@@ -85,6 +86,27 @@ def test_enable_rejects_invalid_stored_configuration_without_mutation(database):
     assert after.status == "disabled"
     assert after.updated_at == before.updated_at
     assert after.configuration.revision == before.configuration.revision
+
+
+def test_enable_rejects_agent_change_after_configuration_validation(database, monkeypatch):
+    created = register_agent(database)
+    original_get = AgentConfigurationService.get_configuration
+
+    def get_then_change(service, agent_id):
+        record = original_get(service, agent_id)
+        service._session.execute(
+            update(Agent)
+            .where(Agent.agent_id == str(agent_id))
+            .values(updated_at=Agent.updated_at + timedelta(microseconds=1))
+        )
+        return record
+
+    monkeypatch.setattr(AgentConfigurationService, "get_configuration", get_then_change)
+    with pytest.raises(AgentLifecycleConflictError):
+        with database.session_scope() as session:
+            AgentLifecycleService(session).enable_agent(created.agent_id)
+
+    assert read_agent(database, created.agent_id).status == "disabled"
 
 
 def test_disable_stops_new_work_without_requesting_cancellation(database):
