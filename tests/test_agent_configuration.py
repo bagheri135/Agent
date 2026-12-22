@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import select, update
+from sqlalchemy import update
 
 from agent.configuration import (
     AgentConfigurationService,
@@ -68,6 +68,7 @@ def test_updates_complete_document_and_increments_revision_atomically(database):
             "parameters": {"temperature": 0.2},
         },
         "capabilities": ["files.read", "tasks.create"],
+        "permissions": [],
         "task_defaults": {"priority": 4, "max_attempts": 5, "timeout_seconds": 900},
     }
 
@@ -201,3 +202,24 @@ def test_unknown_agent_is_rejected(database):
             AgentConfigurationService(session).get_configuration(
                 "00000000-0000-0000-0000-000000000001"
             )
+
+
+def test_configuration_is_independent_per_agent(database):
+    first = _create_agent(database, "First")
+    second = _create_agent(database, "Second")
+
+    with database.session_scope() as session:
+        AgentConfigurationService(session).update_configuration(
+            first.agent_id,
+            expected_revision=1,
+            document={"task_defaults": {"priority": 5}},
+        )
+
+    with database.session_scope() as session:
+        first_config = AgentConfigurationService(session).get_configuration(first.agent_id)
+        second_config = AgentConfigurationService(session).get_configuration(second.agent_id)
+
+    assert first_config.revision == 2
+    assert first_config.document["task_defaults"] == {"priority": 5}
+    assert second_config.revision == 1
+    assert second_config.document["task_defaults"] == {}
