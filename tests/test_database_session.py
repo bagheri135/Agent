@@ -8,7 +8,9 @@ def test_engine_and_session_factory_are_configured() -> None:
     database = Database("sqlite:///:memory:")
 
     assert database.engine.url.database == ":memory:"
-    assert isinstance(database.session_factory(), Session)
+    session = database.session_factory()
+    assert isinstance(session, Session)
+    session.close()
 
     database.dispose()
 
@@ -29,9 +31,11 @@ def test_session_scope_commits_successful_work() -> None:
 def test_session_scope_rolls_back_and_reraises_exception() -> None:
     database = Database("sqlite:///:memory:")
 
+    with database.engine.begin() as connection:
+        connection.execute(text("CREATE TABLE records (value INTEGER)"))
+
     try:
         with database.session_scope() as session:
-            session.execute(text("CREATE TABLE records (value INTEGER)"))
             session.execute(text("INSERT INTO records (value) VALUES (9)"))
             raise RuntimeError("force rollback")
     except RuntimeError as error:
@@ -40,9 +44,7 @@ def test_session_scope_rolls_back_and_reraises_exception() -> None:
         raise AssertionError("session_scope must re-raise caller exceptions")
 
     with database.session_scope() as session:
-        assert session.scalar(
-            text("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='records'")
-        ) == 0
+        assert session.scalar(text("SELECT count(*) FROM records")) == 0
 
     database.dispose()
 
