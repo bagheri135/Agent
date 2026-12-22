@@ -2055,3 +2055,16 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Added migration `0003_durable_task_queue`, SQLAlchemy Task/QueueCounter mappings, `DispatchLayer`, real-file SQLite persistence/order/rollback tests, and PostgreSQL dispatch persistence coverage in the PostgreSQL CI path. Added ADR 0015 and the Dispatch architecture document.
 - No Roadmap checkbox was changed for this submission. `p4-dispatch` remains unchecked pending independent review, exact-SHA Freebuff validation, and CI.
 - Freebuff remains validation-only. ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
+
+
+## 42. Phase 4 `p4-dispatch` — Technical Acceptance, Merge, Roadmap Synchronization, and Closure (2026-12-22)
+
+- Mission: `p4-dispatch` — «ساخت Dispatch Layer و صف پایدار مبتنی بر دیتابیس».
+- PR #27: https://github.com/bagheri135/Agent/pull/27; branch `feature/p4-durable-dispatch`.
+- Final exact validated head: `c541fb791c66162ff2d807cba3eb7a5fcef017d8`. Freebuff confirmed the remote branch SHA and detached HEAD matched, the working tree was clean before and after, and all five authorized commands exited 0: `uv sync --locked`, `uv run ruff format --check .` (61 files), `uv run ruff check .`, `uv run pytest` (82 passed, 1 skipped because the local PostgreSQL URL was intentionally unset), and `uv build`.
+- GitHub Actions CI for the exact same SHA completed successfully (run `51195105695`). The PostgreSQL 16 service was healthy, the pinned PostgreSQL driver installed, and the CI test run completed with **83 passed**, proving the PostgreSQL compatibility and Dispatch persistence test executed rather than skipped. Ruff lint, formatting, and package build all succeeded.
+- Independent review covered the full PR diff, Dispatch transaction boundary, Task/QueueCounter mappings, migration and downgrade, SQLite persistence/order/rollback tests, PostgreSQL migration/Dispatch round-trip coverage, architecture documentation, and ADR 0015. The implementation preserves the roadmap boundary: no Task execution, Worker claim, retry engine, Schedule FK/idempotency, leases, or recovery was added.
+- PR #27 was squash-merged into `main` as `b27cd36df47c03db13368a8862a7b0f84209cc07`.
+- After merge, only the existing `p4-dispatch` checkbox was checked in `docs/roadmap/Agent_Roadmap.html`. The official Roadmap now contains 47 checked tasks out of 131; Phase 3 remains 8/8 and Phase 4 is 2/8. No task, identifier, title, order, phase, or scope was added or changed.
+- The durable Dispatch admission layer is accepted and available on `main`. The next authorized task in strict Roadmap order is Phase 4 `p4-intervals` — «پشتیبانی از Interval، Cron و اجرای یک‌باره». No later Phase 4 task is authorized until this task is accepted and closed.
+- ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization. Freebuff remains validation-only.
