@@ -2068,3 +2068,17 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - After merge, only the existing `p4-dispatch` checkbox was checked in `docs/roadmap/Agent_Roadmap.html`. The official Roadmap now contains 47 checked tasks out of 131; Phase 3 remains 8/8 and Phase 4 is 2/8. No task, identifier, title, order, phase, or scope was added or changed.
 - The durable Dispatch admission layer is accepted and available on `main`. The next authorized task in strict Roadmap order is Phase 4 `p4-intervals` — «پشتیبانی از Interval، Cron و اجرای یک‌باره». No later Phase 4 task is authorized until this task is accepted and closed.
 - ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization. Freebuff remains validation-only.
+
+
+## 43. Phase 4 `p4-intervals` — Persistent Schedule Definitions and Trigger Semantics Submitted (2026-12-22)
+
+- Mission: the next official Roadmap task after accepted `p4-dispatch`: `p4-intervals` — «پشتیبانی از Interval، Cron و اجرای یک‌باره».
+- Main baseline: `79a405cb0102bcb892962cb396fa660d98a7cd94`; implementation branch: `feature/p4-intervals`.
+- Submitted implementation commits: `414e6a55eb68b2ed59b11994e71e502ad0b7c57b` (Schedule ORM mapping, migration 0004, trigger evaluator and Schedule service), followed by `bb74e7ad8af47b2c4d56359a3337f431fab65f6c` (trigger, persistence, migration and PostgreSQL test coverage).
+- Adds migration `0004_schedule_definitions` and the persistent `schedules` table with Agent ownership FK, task submission definition, trigger kind/document, IANA timezone, lifecycle status, and UTC timestamps.
+- Adds `ScheduleService` for validated create/get/list operations and deterministic `next_fire_time` calculations for Interval, five-field POSIX Cron, and one-time triggers.
+- Trigger contracts: Interval is anchored to an explicit timezone-aware start instant and bounded to 1–31,536,000 seconds; Cron supports numeric fields, lists, ranges, and steps with standard Sunday=0/7 and DOM/DOW OR semantics; one-time timestamps must include an explicit UTC offset and are canonicalized to UTC.
+- Timezone contract: Cron retains an IANA timezone. Nonexistent local times during DST spring-forward are skipped; during a DST fall-back fold only the first local-time occurrence is selected. All calculated/persisted instants are UTC. These rules are documented in ADR 0016 and `docs/architecture/schedule-expressions.md`.
+- Tests cover persisted Schedule round-trip, interval anchoring, cron field semantics, DST gap/fold behavior, one-time strict-after semantics, invalid definitions, input JSON/size validation, migration upgrade/downgrade, and PostgreSQL Schedule persistence.
+- Explicit exclusions remain: Scheduler process/runtime, due-occurrence dispatch, Task-to-Schedule FK and occurrence uniqueness, idempotency, minute-level wake-up/misfire policy, concurrency/leases, recovery, Workers, and execution. No Roadmap checkbox has been changed.
+- This is an implementation submission only. Acceptance requires independent review, exact-SHA Freebuff validation, and GitHub CI including PostgreSQL 16. Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.

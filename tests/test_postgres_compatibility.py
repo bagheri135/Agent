@@ -13,6 +13,7 @@ from agent.configuration import AgentConfigurationService
 from agent.db.session import Database
 from agent.lifecycle import AgentLifecycleService
 from agent.registry import AgentNameConflictError, AgentRegistry
+from agent.schedules import ScheduleService
 
 ROOT = Path(__file__).resolve().parents[1]
 ALEMBIC_HEAD = "0004_schedule_definitions"
@@ -109,6 +110,23 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             persisted = DispatchLayer(session, _Accept()).get_task(queued.task_id)
             assert persisted.input_document == {"message": "postgres"}
             assert persisted.created_at.tzinfo is not None
+
+        with database.session_scope() as session:
+            schedule = ScheduleService(session).create_schedule(
+                agent_id=first.agent_id,
+                name="PostgreSQL cron",
+                task_type="example.echo",
+                task_type_version=1,
+                input_document={"message": "postgres schedule"},
+                schedule_kind="cron",
+                trigger_document={"expression": "*/10 * * * *"},
+                timezone="UTC",
+            )
+            assert schedule.status == "active"
+        with database.session_scope() as session:
+            stored_schedule = ScheduleService(session).get_schedule(schedule.schedule_id)
+            assert stored_schedule.trigger_document == {"expression": "*/10 * * * *"}
+            assert stored_schedule.agent_id == first.agent_id
 
         with database.session_scope() as session:
             stopped = AgentLifecycleService(session).stop_agent(first.agent_id)

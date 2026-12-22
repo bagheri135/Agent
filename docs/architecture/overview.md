@@ -24,7 +24,7 @@ component.
 | --- | --- | --- |
 | Agent Registry | Planned | Stores agent definitions, configuration, and responsibilities. |
 | Agent Runtime | Planned | Loads an agent and runs its tasks in an isolated context. |
-| Scheduler | Designed (Phase 4) | Dedicated long-lived process, independent of FastAPI lifecycle; due-occurrence evaluation only. Runtime implementation is pending. |
+| Scheduler | Designed (Phase 4) | Dedicated long-lived process remains pending; persistent Schedule definitions and deterministic Interval/Cron/One-shot trigger calculations are implemented. Runtime dispatch remains pending. |
 | Task Queue | Implemented (dispatch admission) | Database-backed Task persistence, validated queue admission, priority/FIFO ordering, and durable queue sequence; Worker acquisition and retries remain pending. |
 | Execution Workers | Planned | Take tasks from the queue and run them. |
 | Orchestrator | Planned | Coordinates agents, tasks, and lifecycle events. |
