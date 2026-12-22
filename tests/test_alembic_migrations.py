@@ -1,5 +1,5 @@
-from pathlib import Path
 import sqlite3
+from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
@@ -12,7 +12,7 @@ BASELINE_REVISION = "0001_initial_schema_baseline"
 
 def make_config(database_path: Path) -> Config:
     config = Config(str(ALEMBIC_INI))
-    config.set_main_option("sqlalchemy.url", f"sqlite:///{database_path.as_posix()}")
+    config.attributes["database_url"] = f"sqlite:///{database_path.as_posix()}"
     return config
 
 
