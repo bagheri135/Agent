@@ -4,12 +4,16 @@ This file is the single authoritative record of the actual state of the Agent pr
 future implementation milestone must update this file before it can be accepted for review.
 
 - Last updated: 2026-12-22
-- Updated during: Phase 2 Mission `p2-lifecycle` — «طراحی State Machine و انتقال‌های مجاز
-  وضعیت» — documentation only on branch `feature/p2-lifecycle-contract`, baseline `main` at
-  `1319b393ec54ae154c02a48e2d0f7cb67584063b`. The cross-entity lifecycle contract in
-  `docs/architecture/domain-model.md` is committed and pushed on the branch, with reviewed
-  architecture head `0c40f93e9420ae09979a36b8bbb212873989d851`; independent architecture
-  review approved it on 2026-12-22. With explicit authorization, the `p2-lifecycle`
+- Updated during: post-merge reconciliation of Phase 2 Mission `p2-lifecycle` — «طراحی
+  State Machine و انتقال‌های مجاز وضعیت» — documentation only on branch
+  `docs/p2-lifecycle-post-merge-reconciliation` (PR #9), baseline `main` at
+  `a63a959f179d817fc841163f6f231aade03f5a2f`. This reconciliation records the completed
+  lifecycle mission and PR #8 merge and corrects stale state wording; the lifecycle work
+  itself was completed on branch `feature/p2-lifecycle-contract`. The cross-entity
+  lifecycle contract in `docs/architecture/domain-model.md` was committed and pushed on
+  `feature/p2-lifecycle-contract`, with reviewed architecture head
+  `0c40f93e9420ae09979a36b8bbb212873989d851`; independent architecture review approved it
+  on 2026-12-22. With explicit authorization, the `p2-lifecycle`
   checkbox was ticked in `docs/roadmap/Agent_Roadmap.html` and PR #8 targeting `main` was
   created for review. PR #8 is CLOSED and MERGED as squash merge commit
   `a63a959f179d817fc841163f6f231aade03f5a2f` on 2026-12-22; at merge, `main` advanced from
