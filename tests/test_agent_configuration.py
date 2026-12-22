@@ -112,8 +112,16 @@ def test_missing_optional_keys_receive_defaults_on_write(database):
         ({"execution_mode": "unknown"}, "execution_mode", "execution_mode.unsupported"),
         ({"execution_mode": None}, "execution_mode", "execution_mode.unsupported"),
         ({"unexpected": True}, "$", "document.unknown_key"),
-        ({"model_provider": {"provider": "local", "model": "x"}}, "model_provider", "model_provider.forbidden_for_deterministic"),
-        ({"execution_mode": "model_assisted", "model_provider": {"provider": "", "model": "x"}}, "model_provider.provider", "model_provider.required_string"),
+        (
+            {"model_provider": {"provider": "local", "model": "x"}},
+            "model_provider",
+            "model_provider.forbidden_for_deterministic",
+        ),
+        (
+            {"execution_mode": "model_assisted", "model_provider": {"provider": "", "model": "x"}},
+            "model_provider.provider",
+            "model_provider.required_string",
+        ),
         ({"capabilities": ["files.read", "files.read"]}, "capabilities[1]", "capabilities.duplicate"),
         ({"capabilities": [" files.read"]}, "capabilities[0]", "capabilities.identifier_required"),
         ({"permissions": [{"action": "files.read"}]}, "permissions", "permissions.grant_contract_deferred"),
@@ -121,9 +129,42 @@ def test_missing_optional_keys_receive_defaults_on_write(database):
         ({"task_defaults": {"max_attempts": True}}, "task_defaults.max_attempts", "task_defaults.out_of_range"),
         ({"task_defaults": {"timeout_seconds": 0}}, "task_defaults.timeout_seconds", "task_defaults.out_of_range"),
         ({"task_defaults": {"unknown": 1}}, "task_defaults", "task_defaults.unknown_key"),
-        ({"execution_mode": "model_assisted", "model_provider": {"provider": "local", "model": "x", "parameters": {"api_key": "redacted"}}}, "model_provider.parameters", "secrets.raw_credentials_forbidden"),
-        ({"execution_mode": "model_assisted", "model_provider": {"provider": "local", "model": "x", "parameters": {"nullable": None}}}, "model_provider.parameters", "json.null_not_allowed"),
-        ({"execution_mode": "model_assisted", "model_provider": {"provider": "local", "model": "x", "parameters": {"endpoint": "https://example.invalid"}}}, "model_provider.parameters", "json.string_parameter_not_allowed"),
+        (
+            {
+                "execution_mode": "model_assisted",
+                "model_provider": {
+                    "provider": "local",
+                    "model": "x",
+                    "parameters": {"api_key": "redacted"},
+                },
+            },
+            "model_provider.parameters",
+            "secrets.raw_credentials_forbidden",
+        ),
+        (
+            {
+                "execution_mode": "model_assisted",
+                "model_provider": {
+                    "provider": "local",
+                    "model": "x",
+                    "parameters": {"nullable": None},
+                },
+            },
+            "model_provider.parameters",
+            "json.null_not_allowed",
+        ),
+        (
+            {
+                "execution_mode": "model_assisted",
+                "model_provider": {
+                    "provider": "local",
+                    "model": "x",
+                    "parameters": {"endpoint": "https://example.invalid"},
+                },
+            },
+            "model_provider.parameters",
+            "json.string_parameter_not_allowed",
+        ),
         ({"revision": 99}, "$", "document.unknown_key"),
     ],
 )
