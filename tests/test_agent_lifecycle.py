@@ -1,9 +1,9 @@
 from datetime import UTC
 from pathlib import Path
 
+import pytest
 from alembic import command
 from alembic.config import Config
-import pytest
 from sqlalchemy import update
 
 from agent.configuration import ConfigurationValidationError
