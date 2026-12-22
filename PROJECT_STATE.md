@@ -1517,4 +1517,22 @@ At the end of every milestone:
 - Accepted artifact: `docs/architecture/database-schema.md`; schema/domain consistency independently reviewed against domain model, security model, retention/recovery, and ADR 0013. It defines durable Schedule occurrence uniqueness and ownership integrity, configuration version/revision source of truth, lifecycle alignment, Execution lease model, Worker liveness distinction, Plugin states, and required Event persistence while keeping Message transport/delivery deferred. No runtime, ORM, migration, or database engine implementation is claimed.
 - Post-merge validation by Freebuff at exact SHA `0a2f078b0d7f8a72df98100c4be1871532a7bfdc`: fetch and fast-forward succeeded; `main` and `origin/main` matched the target SHA; working tree clean before and after; only `docs/architecture/database-schema.md` was in the merge commit. All five commands passed: `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest` (1 passed), and `uv build`. No errors or mismatches reported.
 - Roadmap synchronized by ChatGPT: only existing task `p3-db-design` checkbox checked; 131 tasks total, 38 checked, 93 unchecked; Phase 3 now 1/8. Roadmap SHA-256 after this checkbox update is pending local computation/verification.
-- Next task, strictly in roadmap order: `p3-sqlalchemy` — «پیاده‌سازی لایه SQLAlchemy و مدیریت Session». Not started; requires its own mission scope and acceptance criteria.
+- Next task, strictly in roadmap order: `p3-alembic` — «راه‌اندازی Alembic و Migrationهای نسخه‌بندی‌شده». PR #19 implemented and merged p3-sqlalchemy; details are recorded in section 25 below.
+
+
+## 25. Phase 3 `p3-sqlalchemy` — SQLAlchemy Session Layer (2026-12-22)
+
+- Mission `p3-sqlalchemy` implemented and independently validated. Scope: SQLAlchemy dependency, configured Engine/sessionmaker, transaction-scoped Session commit/rollback/close, Engine disposal, SQLite tests, and architecture documentation. Alembic/migrations, domain ORM entities, Registry/CRUD, Agent persistence, lifecycle behavior, PostgreSQL validation, and API endpoints were excluded.
+- PR #19: https://github.com/bagheri135/Agent/pull/19; final validated head `9d70d618d251bce67c929b026400a1310a9c207b`; squash merge commit `3b890e7af8e17493c25af663749a509c501613a5`.
+- Freebuff exact-head validation passed: `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest` (6 passed), and `uv build`. Working tree clean before/after; target SHA matched.
+- Roadmap task `p3-sqlalchemy` checked after review and validation; current main roadmap progress: 131 tasks, 39 checked, 92 unchecked; Phase 3 2/8.
+
+## 26. Phase 3 `p3-alembic` — Versioned Migration Infrastructure (2026-12-22)
+
+- Mission: implement existing roadmap task `p3-alembic` — «راه‌اندازی Alembic و Migrationهای نسخه‌بندی‌شده» only. Acceptance criteria: Alembic dependency and lockfile; root Alembic configuration; environment using existing `AGENT_DATABASE_URL` setting with online/offline support; valid root baseline revision; documented upgrade/current/history/downgrade commands and scope boundaries; focused SQLite tests for config discovery, upgrade, downgrade, repeatable cycle, and baseline metadata.
+- Branch: `feature/p3-alembic-migrations`, based on PR #19 merge commit `3b890e7af8e17493c25af663749a509c501613a5`. PR final head SHA and number will be recorded after creation.
+- Files: `pyproject.toml`, `uv.lock`, `alembic.ini`, `src/agent/db/migrations/env.py`, revision template, `0001_initial_schema_baseline`, five focused SQLite tests, `docs/architecture/alembic-migrations.md`, README, and this state record.
+- Explicitly excluded: domain ORM entities/tables, schema autogeneration, Registry/CRUD, Agent persistence/lifecycle, PostgreSQL validation, and API endpoints. The initial revision is intentionally empty and does not claim the proposed domain schema is implemented.
+- Roadmap unchanged pending independent review and validation: 131 tasks, 39 checked, 92 unchecked; Phase 3 2/8; `p3-alembic` unchecked.
+- Freebuff is to validate exact PR head with `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`, and `uv build`. ChatGPT has not run these commands. Freebuff remains validation-only; it must not edit, commit, push, merge, or tick the roadmap.
+- Next local validation mission must begin by fetching and fast-forwarding `main` before testing/checking roadmap counts, e.g. `git fetch origin main` then `git checkout main && git pull --ff-only origin main`, or an equivalent safe workflow. This is required to synchronize local Roadmap progress with GitHub main's 39 checked tasks.
