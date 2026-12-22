@@ -1,6 +1,6 @@
 # SQLAlchemy Engine and Session Layer
 
-**Status:** Implemented for Roadmap task p3-sqlalchemy; extended for Registry integrity by p3-registry.  
+**Status:** Implemented for p3-sqlalchemy and p3-registry; PostgreSQL 16 session and persistence compatibility is covered by p3-postgres.  
 **Scope:** Engine construction, configuration, Session factory, transaction boundary, rollback, resource cleanup, and SQLite foreign-key enforcement.
 
 ## Configuration
@@ -24,4 +24,4 @@ The application uses `AGENT_DATABASE_URL` via the existing Pydantic Settings env
 - The context manager owns transaction completion. Callers must not suppress errors inside the scope if they expect rollback.
 - Engine creation does not create domain tables or run migrations. Schema creation and migration policy belong to Alembic.
 - This layer does not define ORM entities, repositories, API endpoints, credentials storage, or database backup/recovery.
-- SQLite is the development/default local backend; PostgreSQL compatibility will be evaluated under the separate `p3-postgres` Roadmap task.
+- SQLite remains the development/default local backend. PostgreSQL 16 connection, transaction, and Registry behavior is exercised by p3-postgres; see [postgresql.md](postgresql.md).

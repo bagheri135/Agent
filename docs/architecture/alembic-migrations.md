@@ -1,6 +1,6 @@
 # Alembic Migration Infrastructure
 
-**Status:** Implemented for p3-alembic and extended by the p3-registry migration.  
+**Status:** Implemented for p3-alembic and p3-registry; PostgreSQL 16 migration compatibility is exercised by p3-postgres.  
 **Scope:** Versioned migration tooling and the linear schema history. The root baseline remains empty; Registry tables are introduced only by revision 0002_agent_registry.
 
 ## Configuration and runtime
@@ -33,5 +33,5 @@ Set `AGENT_DATABASE_URL` before running the commands to target a non-default dat
 ## Boundaries
 
 - No lifecycle transitions, configuration update API, schema autogeneration, or persistence for Task, Schedule, Execution, Worker, Plugin, Event, or Message.
-- No PostgreSQL compatibility claim; that belongs to the separate p3-postgres task.
+- PostgreSQL 16 migration compatibility is covered by [postgresql.md](postgresql.md); this does not establish a production migration lock or deployment procedure.
 - The baseline and SQLite migration smoke tests prove the versioned migration mechanism only, not the proposed schema's implementation or data recovery.

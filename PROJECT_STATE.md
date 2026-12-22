@@ -1952,3 +1952,33 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
   unchecked and is the next authorized roadmap item in strict existing order.
 - Mission `p3-tests` is **accepted, merged, roadmap-closed, and complete**. No later
   roadmap item is authorized until `p3-postgres` is accepted and closed.
+
+
+## 37. Phase 3 `p3-postgres` — Implementation Submitted for Exact-SHA Validation (2026-12-22)
+
+- Mission: PostgreSQL compatibility test and path documentation; existing roadmap item
+  `p3-postgres` only. Baseline `main`: `5ef3ae4549e7f20b4834b63afeed6d47e03cd91b`.
+- Branch: `feature/p3-postgres-compatibility`. Implementation scope: PostgreSQL 16 disposable CI service,
+  pinned test-only psycopg driver, real PostgreSQL migration/Registry/configuration/lifecycle
+  compatibility test, and PostgreSQL setup/dialect documentation.
+- SQLite remains the default local-first database. No runtime dependency, database credential,
+  production connection, new domain table, API, or runtime behavior is introduced.
+- The PostgreSQL test refuses to run unless `AGENT_TEST_POSTGRES_URL` names the dedicated
+  `agent_test` database and its public schema is empty; it performs a destructive
+  upgrade/downgrade/re-upgrade cycle only in that disposable database.
+- Roadmap checkbox remains unchanged and unchecked. Roadmap count remains 44/131; Phase 3
+  remains 7/8. No other roadmap item is included.
+- Initial CI on implementation SHA `f89211df235abc6a70a5cc0634121feb44495ee2`
+  started PostgreSQL 16 successfully and executed the integration test, but failed during
+  downgrade: PostgreSQL rejected `ALTER TABLE agents DROP CONSTRAINT fk_agents_config`
+  because deferred FK trigger events remained pending after row-level DELETEs in the same
+  Alembic transaction. The local Freebuff run did not exercise this path because the
+  PostgreSQL test was skipped without a local database URL.
+- Corrective change removes redundant row-level DELETEs from the PostgreSQL downgrade path:
+  dropping the disposable Registry tables already removes their rows, and avoids pending
+  deferred-trigger events before DDL. SQLite's separate downgrade path is unchanged.
+- Status: corrective commit submitted; exact-head Freebuff validation and a successful
+  PostgreSQL-enabled GitHub Actions run are required before acceptance. Do not merge or tick
+  `p3-postgres` until both pass and the complete PR diff is independently reviewed.
+- Freebuff remains validation-only and may run only the five authorized commands against the
+  exact SHA provided by ChatGPT. ChatGPT retains all implementation and Git responsibilities.
