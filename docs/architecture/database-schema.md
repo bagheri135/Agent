@@ -1,6 +1,6 @@
 # Database Schema Design
 
-**Status:** The agents and agent_configs tables and their Registry persistence are implemented by p3-registry; all other tables remain proposed.  
+**Status:** The agents and agent_configs tables are implemented by p3-registry. The tasks table and queue_counters allocator are implemented by p4-dispatch for durable admission; Schedule, occurrence, Execution, and Worker persistence remain deferred.  
 **Scope:** Logical relational schema and integrity requirements. The implemented Agent subset is described in agent-registry.md; this document remains the normative logical schema for deferred entities.
 
 This document translates the normative contracts in `domain-model.md`, `security-model.md`, and `data-retention-and-recovery.md` into a persistence model. The Agent subset described below is implemented by `p3-registry`; remaining tables and mechanisms are proposed or deferred.
@@ -60,7 +60,7 @@ This table does not store historical configuration snapshots. Revision values mu
 
 ### `tasks`
 
-One row per logical Task. The Task is distinct from its Execution attempts.
+One row per logical Task. The Task is distinct from its Execution attempts. The base Task columns and durable queue admission are implemented by p4-dispatch; Schedule ownership constraints, occurrence uniqueness, execution transitions, and Worker acquisition are intentionally deferred to their roadmap tasks.
 
 | Column | Logical type | Rules |
 |---|---|---|
@@ -86,6 +86,8 @@ One row per logical Task. The Task is distinct from its Execution attempts.
 **Constraints and indexes:** PK; FK to Agent; for Schedule-originated Tasks, a composite FK `(schedule_id, agent_id)` to a unique `(schedule_id, agent_id)` key on `schedules`, so a Task cannot reference another Agent's Schedule; check source shape (manual has no Schedule occurrence fields; schedule has both schedule_id and scheduled_for); check status domain; numeric/range checks; check output/status consistency; check attempts_used range; index for dispatch by `(agent_id, status, priority, queue_seq)`; index on created_at for history. A unique constraint on `(schedule_id, scheduled_for)` for Schedule-originated Tasks provides occurrence-level duplicate protection, in addition to the occurrence ledger below. Queue sequence allocation and lifecycle/fencing invariants require transactions.
 
 `max_attempts` has one persisted source of truth: the immutable `retry_policy.max_attempts` value. It is not duplicated as a second Task column. The Task's resolved retry policy and timeout are snapshots; later Agent defaults do not alter existing Tasks.
+
+**p4-dispatch implementation boundary:** The current migration stores `source_kind`, `schedule_id`, and `scheduled_for` for future Schedule-originated Tasks, but does not yet add a Schedule FK or occurrence uniqueness because the Schedule and idempotency tasks own those constraints. The queue admits only Task types accepted by an injected catalog validator. It persists the Task as `pending` and atomically transitions it to `queued` with a monotonically allocated `queue_seq`. A partial unique index enforces uniqueness among currently queued Tasks. Queue ordering is priority descending, then `queue_seq` ascending. Worker claim, retries, leases, and execution are not implemented here.
 
 ### `schedules`
 
