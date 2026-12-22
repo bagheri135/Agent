@@ -37,7 +37,9 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
         command.upgrade(config, "head")
         inspector = inspect(engine)
         assert set(inspector.get_table_names(schema="public")) == {
-            "alembic_version", "agents", "agent_configs"
+            "alembic_version",
+            "agents",
+            "agent_configs",
         }
         fks = {item["name"]: item for item in inspector.get_foreign_keys("agents")}
         assert fks["fk_agents_config"]["options"] == {"deferrable": True, "initially": "DEFERRED"}
@@ -90,12 +92,15 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").all() == []
         command.upgrade(config, "head")
         assert set(inspect(engine).get_table_names(schema="public")) == {
-            "alembic_version", "agents", "agent_configs"
+            "alembic_version",
+            "agents",
+            "agent_configs",
         }
         with engine.connect() as connection:
-            assert connection.exec_driver_sql(
-                "SELECT version_num FROM alembic_version"
-            ).scalar_one() == ALEMBIC_HEAD
+            assert (
+                connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one()
+                == ALEMBIC_HEAD
+            )
     finally:
         database.dispose()
         engine.dispose()
