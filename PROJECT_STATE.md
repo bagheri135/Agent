@@ -1579,38 +1579,54 @@ At the end of every milestone:
 
 ## 28. Authorized Mission — Phase 3 `p3-registry` (2026-12-22)
 
-**Objective:** implement the Agent Registry CRUD operations specified by the existing
-roadmap and Phase 3 acceptance criteria, using the already merged SQLAlchemy session layer
-and Alembic infrastructure.
+**Objective:** implement the Agent Registry operations specified by the existing roadmap and
+Phase 3 acceptance criteria, using the merged SQLAlchemy session layer and Alembic
+infrastructure, while preserving the normative Agent identity and persistence invariants.
 
 **Scope is strictly limited to the existing roadmap item `p3-registry`:**
-- Implement persistence/repository and domain-facing Registry operations to create, retrieve,
-  list, update, and delete Agent definitions only to the extent permitted by the approved
-  domain contract. Since the domain contract defines Archive as a lifecycle state and
-  preserves history, do not interpret CRUD "delete" as physical deletion; use the approved
-  archive semantics only if they are already explicitly allowed by the contract.
-- Persist the Agent identity and fields required by the accepted domain model and
-  `docs/architecture/database-schema.md`; use stable UUID identifiers, validated names,
-  normalized uniqueness key, descriptions, stored status values, and UTC timestamps.
-- Enforce database constraints and transaction boundaries required for Agent ownership and
-  uniqueness. Keep behavior portable between SQLite and PostgreSQL; do not introduce
-  undocumented SQLite-only SQL.
+- Implement Registry create, retrieve, list, and update operations for Agent definitions.
+  Do not implement physical delete: the normative domain contract explicitly prohibits hard
+  deletion, and Archive belongs to the separate `p3-lifecycle` roadmap task. Record this
+  limitation rather than inventing delete semantics.
+- Persist Agent identity and metadata required by the accepted domain model and
+  `docs/architecture/database-schema.md`: stable opaque UUID v4 identifiers, trimmed
+  human-readable names, NFC + case-folded + trimmed `name_key`, descriptions, stored status,
+  and UTC timestamps.
+- Store only `disabled`, `enabled`, or `archived` as persisted Agent statuses; successful
+  registration transitions transient `created` directly to `disabled`. Do not expose
+  enable/disable/stop/archive transitions in this mission.
+- Enforce normalized name uniqueness atomically among non-archived Agents. Concurrent
+  conflicting writes must not both succeed. Archived names may be reused by a new Agent with
+  a new UUID; no identifier is ever reused.
+- **Required initial configuration invariant:** the normative domain model and database
+  schema require exactly one configuration for every stored Agent, and registration must
+  create both records in one transaction. Therefore this Registry task must create the
+  documented schema-version-1 default configuration row atomically with each Agent:
+  `schema_version=1`, `revision=1`, `execution_mode="deterministic"`,
+  `capabilities=[]`, `permissions=[]`, and `task_defaults={}`; `config_document`
+  stores only the payload, not the schema_version/revision envelope. This is limited to
+  provisioning the valid default record needed by registration and does not implement the
+  `p3-config` task's configuration read/update API, general validation framework, revision
+  compare-and-set, or permission-grant validation.
 - Use the existing `Database` / `session_scope` infrastructure; do not create a second
   Engine/session lifecycle or bypass transaction management.
+- Add the first approved domain-table Alembic revision(s) needed for Agent and its mandatory
+  one-to-one default configuration. Keep the empty baseline revision immutable. Fresh
+  database upgrade and downgrade must work, and migration ordering must be linear and
+  reversible.
 - Add focused automated tests against a real temporary SQLite database file for Registry
-  create/read/list/update behavior, uniqueness conflicts (including archived-name reuse only
-  if consistent with the domain contract), transaction rollback, invalid inputs, and
-  referential/constraint behavior introduced by this task.
-- Update only the directly affected implementation documentation and `PROJECT_STATE.md`.
-  Keep Alembic baseline semantics intact; add a new migration only if this Registry task
-  introduces its first approved domain table(s), and ensure fresh-database upgrade and
-  downgrade behavior remains correct.
+  create/read/list/update behavior, default-config atomic provisioning, uniqueness conflicts
+  (including archived-name reuse), transaction rollback, invalid inputs, and constraints.
+- Update only directly affected implementation documentation and `PROJECT_STATE.md`.
+  Maintain the local-first default and avoid undocumented SQLite-only SQL; use portable
+  SQLAlchemy constructs and database constraints.
 
 **Explicit exclusions:**
-- Per-Agent configuration persistence/validation (`p3-config`).
-- Agent enable/stop/disable/archive lifecycle operations (`p3-lifecycle`).
+- Configuration update/read API, general configuration validation, schema upgrades, revision
+  compare-and-set, and permission grant validation (`p3-config`).
+- Agent enable/stop/disable/archive operations (`p3-lifecycle`).
 - Phase-wide integration test suite (`p3-tests`).
-- PostgreSQL validation task (`p3-postgres`).
+- PostgreSQL compatibility validation and path documentation (`p3-postgres`).
 - Schedule, Task, Execution, Worker, Plugin, Event, or Message persistence.
 - API endpoints, authentication/authorization, scheduler/runtime, UI, or any unlisted
   roadmap feature.
@@ -1622,17 +1638,13 @@ and Alembic infrastructure.
 - Read and follow `docs/architecture/domain-model.md`,
   `docs/architecture/database-schema.md`, and the Phase 3 section of
   `docs/architecture/phase-acceptance-criteria.md`.
-- Preserve immutable UUID identity, Agent name validation and uniqueness rules, and the
-  `created`-is-transient rule. Never persist `created` as a stored status.
-- Do not invent Agent lifecycle transitions. Registry CRUD must not silently enable,
-  disable, stop, or archive an Agent.
-- Do not physically delete an Agent or cascade-delete owned records. If the domain contract
-  does not yet authorize a delete operation, document the limitation and expose only safe
-  operations; do not invent semantics to satisfy a CRUD label.
-- Configuration is a separate one-to-one entity and its total-participation invariant is
-  owned by `p3-config`; do not prematurely implement configuration behavior here. Coordinate
-  schema choices so the later task can enforce Agent-plus-config atomic registration without
-  redesigning identity.
+- Preserve immutable UUID identity, Agent name validation and normalized uniqueness rules,
+  and the `created`-is-transient rule. Never persist `created` as a stored status.
+- Enforce `archived_at` iff status is `archived`; archived records are read-only.
+- Do not invent lifecycle transitions. Registry update must not silently enable, disable,
+  stop, or archive an Agent. Do not physically delete Agents or cascade-delete owned records.
+- Every stored Agent must have exactly one configuration from the instant registration
+  commits. Agent and default configuration creation must roll back together on any failure.
 - No secrets, credentials, or real user data in tests, fixtures, logs, or documentation.
 
 **Required implementation report:** changed files; design decisions and any unresolved
