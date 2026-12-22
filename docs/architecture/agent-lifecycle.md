@@ -23,8 +23,8 @@ Every other transition, including repeated operations, is rejected with a domain
 Each operation:
 1. Loads the current persisted Agent state.
 2. Checks the operation's required source state.
-3. For Enable, validates the complete stored configuration through `AgentConfigurationService`.
-4. Issues one conditional UPDATE requiring both the expected source status and the previously observed `updated_at`.
+3. For Enable, captures the Agent `updated_at` version before validating the complete stored configuration through `AgentConfigurationService`.
+4. Issues one conditional UPDATE requiring both the expected source status and that pre-validation `updated_at` version. A configuration or metadata write during validation therefore causes a conflict instead of enabling against a different version.
 5. Changes status and `updated_at` together; Archive also sets `archived_at` to that same monotonic UTC timestamp.
 
 The conditional update is the compare-and-set boundary. A concurrent metadata, configuration, or lifecycle write makes the observed timestamp stale and prevents this transition from overwriting it. The service never commits or closes the caller's Session. A rejected transition does not change status, configuration revision, or timestamps.
