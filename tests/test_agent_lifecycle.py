@@ -167,6 +167,11 @@ def test_archive_requires_disabled_state_and_sets_terminal_timestamps(database):
     assert stored.archived_at == archived.archived_at
     assert stored.updated_at == archived.updated_at
     assert stored.created_at.tzinfo == UTC
+    assert stored.updated_at > created.updated_at
+
+    with database.session_scope() as session:
+        replacement = AgentRegistry(session).register_agent("Lifecycle Agent")
+    assert replacement.agent_id != created.agent_id
 
 
 def test_archived_agent_cannot_be_reenabled_or_modified(database):
