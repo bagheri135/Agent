@@ -25,7 +25,7 @@ component.
 | Agent Registry | Planned | Stores agent definitions, configuration, and responsibilities. |
 | Agent Runtime | Planned | Loads an agent and runs its tasks in an isolated context. |
 | Scheduler | Designed (Phase 4) | Dedicated long-lived process, independent of FastAPI lifecycle; due-occurrence evaluation only. Runtime implementation is pending. |
-| Task Queue | Planned | Holds pending tasks with state and retry information. |
+| Task Queue | Implemented (dispatch admission) | Database-backed Task persistence, validated queue admission, priority/FIFO ordering, and durable queue sequence; Worker acquisition and retries remain pending. |
 | Execution Workers | Planned | Take tasks from the queue and run them. |
 | Orchestrator | Planned | Coordinates agents, tasks, and lifecycle events. |
 | Model Provider Interface | Planned | Abstracts model providers. Ollama is an optional provider. |
@@ -104,5 +104,6 @@ New components are added as new packages under `src/agent/` when their design is
 - [Phase 3 Integration Tests](phase3-integration-tests.md)
 - [PostgreSQL Compatibility and Test Path](postgresql.md)
 - [Scheduler Architecture](scheduler.md)
+- [Durable Dispatch and Task Queue](dispatch.md)
 - [Data Retention and Recovery](data-retention-and-recovery.md)
 - [Architecture Decision Records](../decisions/)

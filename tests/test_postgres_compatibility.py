@@ -15,7 +15,7 @@ from agent.lifecycle import AgentLifecycleService
 from agent.registry import AgentNameConflictError, AgentRegistry
 
 ROOT = Path(__file__).resolve().parents[1]
-ALEMBIC_HEAD = "0002_agent_registry"
+ALEMBIC_HEAD = "0003_durable_task_queue"
 
 
 def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
@@ -40,6 +40,8 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             "alembic_version",
             "agents",
             "agent_configs",
+            "queue_counters",
+            "tasks",
         }
         fks = {item["name"]: item for item in inspector.get_foreign_keys("agents")}
         assert fks["fk_agents_config"]["options"] == {"deferrable": True, "initially": "DEFERRED"}
@@ -57,6 +59,36 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             assert first.created_at.tzinfo is not None
             assert first.configuration.revision == 1
             assert len(registry.list_agents()) == 2
+
+        with database.session_scope() as session:
+            from agent.dispatch import DispatchLayer, TaskSubmission
+
+            class _Accept:
+                def validate_input(self, task_type: str, version: int, input_document: object) -> None:
+                    if task_type != "example.echo" or version != 1:
+                        raise ValueError("unsupported")
+
+            queued = DispatchLayer(session, _Accept()).enqueue(
+                TaskSubmission(
+                    agent_id=first.agent_id,
+                    task_type="example.echo",
+                    task_type_version=1,
+                    input_document={"message": "postgres"},
+                )
+            )
+            assert queued.status == "queued"
+            assert queued.queue_seq == 1
+
+        with database.session_scope() as session:
+            from agent.dispatch import DispatchLayer
+
+            class _Accept:
+                def validate_input(self, task_type: str, version: int, input_document: object) -> None:
+                    return None
+
+            persisted = DispatchLayer(session, _Accept()).get_task(queued.task_id)
+            assert persisted.input_document == {"message": "postgres"}
+            assert persisted.created_at.tzinfo is not None
 
         with pytest.raises(AgentNameConflictError):
             with database.session_scope() as session:
@@ -95,6 +127,8 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             "alembic_version",
             "agents",
             "agent_configs",
+            "queue_counters",
+            "tasks",
         }
         with engine.connect() as connection:
             assert (

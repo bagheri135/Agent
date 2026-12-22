@@ -2043,3 +2043,15 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - The Scheduler design and ADR 0014 are accepted on `main`. No Scheduler runtime, dependency, Schedule schema, queue, Dispatch implementation, API, Worker, or migration was introduced by this mission.
 - Mission `p4-scheduler` is **accepted, merged, roadmap-closed, and complete**. The next authorized task in strict Roadmap order is Phase 4 `p4-dispatch` — «ساخت Dispatch Layer و صف پایدار مبتنی بر دیتابیس». No later Phase 4 task is authorized until this task is accepted and closed.
 - ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization. Freebuff remains validation-only.
+
+
+## 41. Phase 4 `p4-dispatch` — Durable Dispatch Implementation Submitted (2026-12-22)
+
+- Mission: the next official Roadmap task after accepted `p4-scheduler`: `p4-dispatch` — «ساخت Dispatch Layer و صف پایدار مبتنی بر دیتابیس».
+- Main baseline: `c4356ce164985107b572608c6c7f2aeb52db5ffd`, containing PR #26 merge `de3bf56499fbfb67b53de73e39fb7cf2534531b0` and the verified `p4-scheduler` closure synchronization. The official Roadmap is 46/131; Phase 3 is 8/8; Phase 4 is 1/8.
+- Implementation branch: `feature/p4-durable-dispatch`.
+- Scope: database-backed Task persistence, transactional queue-sequence allocation, validated Dispatch admission, Agent-enabled gating, Agent-default snapshots, priority/FIFO ordering, and SQLite/PostgreSQL migration compatibility.
+- The Task type catalog is an injected validation boundary and remains a Phase 5 implementation. Schedule FK validation and occurrence idempotency, queue claiming, retries, Execution records, Worker leases, and recovery remain excluded and owned by their existing later Roadmap tasks.
+- Added migration `0003_durable_task_queue`, SQLAlchemy Task/QueueCounter mappings, `DispatchLayer`, real-file SQLite persistence/order/rollback tests, and PostgreSQL dispatch persistence coverage in the PostgreSQL CI path. Added ADR 0015 and the Dispatch architecture document.
+- No Roadmap checkbox was changed for this submission. `p4-dispatch` remains unchecked pending independent review, exact-SHA Freebuff validation, and CI.
+- Freebuff remains validation-only. ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
