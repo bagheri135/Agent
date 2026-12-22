@@ -1528,7 +1528,7 @@ At the end of every milestone:
 - Freebuff validated exact SHA `9d70d618d251bce67c929b026400a1310a9c207b`: `uv sync --locked` PASS; `uv run ruff check .` PASS; `uv run ruff format --check .` PASS (35 files); `uv run pytest` PASS (6 passed); `uv build` PASS (sdist and wheel). HEAD matched 1/1; working tree clean before and after; no errors or mismatches.
 - User authorized merge after validation. PR #19 squash-merged into `main` as commit `3b890e7af8e17493c25af663749a509c501613a5`.
 - Roadmap checkbox `p3-sqlalchemy` was checked by ChatGPT after review and validation; roadmap update commit `e8d8b2980f71c22dc87d6a707e49f0eac23b3d74`. Current expected roadmap progress: 131 tasks total, 39 checked, 92 unchecked; Phase 3 2/8.
-- Next task in official order: Phase 3 `p3-alembic` — Alembic migration infrastructure. Implementation is present in PR #20 and awaiting final validation and technical acceptance; no subsequent roadmap task is authorized.
+- Mission `p3-alembic` is accepted and closed on 2026-12-22; PR #20 was squash-merged into `main` as `fcbe406ecc7244c85d155293745965344dc874e4`, and its roadmap checkbox is checked. The next task in official order is `p3-registry` — «ساخت Agent Registry و عملیات CRUD»; its mission is authorized in section 27.
 
 
 ## 26. Phase 3 `p3-alembic` — Migration Infrastructure Implementation and Validation (2026-12-22)
@@ -1539,3 +1539,109 @@ At the end of every milestone:
 - Validation evidence for the pre-correction PR head `89f79a63ad89a903df4d4e7a4b87501c6d692b0f`: Freebuff reported `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest` (11 passed), and `uv build` all passed; working tree clean before and after. This evidence does not validate the final correction/synchronization commit; a fresh exact-SHA validation is required.
 - Roadmap status: `p3-alembic` remains unchecked until final review and exact-SHA validation are accepted. Current main baseline before synchronization had 39 of 131 tasks checked, including `p3-sqlalchemy`; expected count after later acceptance and checkbox update is 40 of 131, not 41.
 - Remaining gate: Freebuff must pull and validate the exact synchronization SHA; technical acceptance and PR merge decision follow only after that report. No next task is authorized before closure.
+
+
+## 27. Phase 3 `p3-alembic` — Technical Acceptance, Merge, and Closure (2026-12-22)
+
+- Final PR: #20, `https://github.com/bagheri135/Agent/pull/20`, branch
+  `feature/p3-alembic-migrations`, exact validated head
+  `2b61833cf2b44ae6ba0fce8b2b0af99f8525eadd`.
+- Independent GitHub inspection confirmed PR #20 was open, non-draft, mergeable, targeted
+  `main`, and its head SHA exactly matched the eighth Freebuff validation report. The
+  reviewed diff remained within the approved Alembic-only scope: runtime dependency and lock,
+  root configuration, settings-driven online/offline migration environment, reusable
+  revision template, empty baseline revision, SQLite tests, and migration documentation.
+- Technical review accepted the explicit precedence of `config.attributes["database_url"]`
+  for programmatic use and otherwise the resolved Agent `database_url` setting as the
+  authoritative source, including its default SQLite value. The baseline intentionally
+  creates no domain tables; `target_metadata` remains `None`. No Registry, ORM entities,
+  domain schema, PostgreSQL claim, API, or lifecycle behavior was introduced.
+- Freebuff's eighth exact-SHA validation report: `uv sync --locked` PASS;
+  `uv run ruff check .` PASS; `uv run ruff format --check .` PASS (39 files);
+  `uv run pytest` PASS (12 passed); `uv build` PASS (sdist and wheel). Git fetch and
+  checkout succeeded, HEAD equaled the target SHA, and the working tree was clean before
+  and after. GitHub's combined commit-status endpoint returned no status entries; the
+  recorded green evidence is the exact-SHA local validation report above.
+- With the user's explicit merge instruction, PR #20 was squash-merged into `main` on
+  2026-12-22 as `fcbe406ecc7244c85d155293745965344dc874e4`.
+- ChatGPT synchronized only the existing `p3-alembic` checkbox in
+  `docs/roadmap/Agent_Roadmap.html` on `main`; roadmap update commit:
+  `392242a0f19161986ee9235caac71a8c9c3cef7d`. The authoritative HTML now contains
+  40 checked tasks of 131 (91 unchecked); Phase 3 is 3/8. No task, label, identifier,
+  description, ordering, or phase scope was changed.
+- `README.md`, migration documentation, and this state record now reflect the merged
+  Alembic implementation. The previous section 26 statements about awaiting validation and
+  merge are historical pre-acceptance records; this section is the final closure record.
+- Mission `p3-alembic` is **accepted, merged, roadmap-closed, and complete**. No PostgreSQL
+  compatibility, domain ORM schema, or Registry behavior is implied by this acceptance.
+- Authorized next mission: Phase 3 `p3-registry` — «ساخت Agent Registry و عملیات CRUD»,
+  as scoped below. No later roadmap task is authorized.
+
+## 28. Authorized Mission — Phase 3 `p3-registry` (2026-12-22)
+
+**Objective:** implement the Agent Registry CRUD operations specified by the existing
+roadmap and Phase 3 acceptance criteria, using the already merged SQLAlchemy session layer
+and Alembic infrastructure.
+
+**Scope is strictly limited to the existing roadmap item `p3-registry`:**
+- Implement persistence/repository and domain-facing Registry operations to create, retrieve,
+  list, update, and delete Agent definitions only to the extent permitted by the approved
+  domain contract. Since the domain contract defines Archive as a lifecycle state and
+  preserves history, do not interpret CRUD "delete" as physical deletion; use the approved
+  archive semantics only if they are already explicitly allowed by the contract.
+- Persist the Agent identity and fields required by the accepted domain model and
+  `docs/architecture/database-schema.md`; use stable UUID identifiers, validated names,
+  normalized uniqueness key, descriptions, stored status values, and UTC timestamps.
+- Enforce database constraints and transaction boundaries required for Agent ownership and
+  uniqueness. Keep behavior portable between SQLite and PostgreSQL; do not introduce
+  undocumented SQLite-only SQL.
+- Use the existing `Database` / `session_scope` infrastructure; do not create a second
+  Engine/session lifecycle or bypass transaction management.
+- Add focused automated tests against a real temporary SQLite database file for Registry
+  create/read/list/update behavior, uniqueness conflicts (including archived-name reuse only
+  if consistent with the domain contract), transaction rollback, invalid inputs, and
+  referential/constraint behavior introduced by this task.
+- Update only the directly affected implementation documentation and `PROJECT_STATE.md`.
+  Keep Alembic baseline semantics intact; add a new migration only if this Registry task
+  introduces its first approved domain table(s), and ensure fresh-database upgrade and
+  downgrade behavior remains correct.
+
+**Explicit exclusions:**
+- Per-Agent configuration persistence/validation (`p3-config`).
+- Agent enable/stop/disable/archive lifecycle operations (`p3-lifecycle`).
+- Phase-wide integration test suite (`p3-tests`).
+- PostgreSQL validation task (`p3-postgres`).
+- Schedule, Task, Execution, Worker, Plugin, Event, or Message persistence.
+- API endpoints, authentication/authorization, scheduler/runtime, UI, or any unlisted
+  roadmap feature.
+- No changes to roadmap checkbox states during implementation. The `p3-registry`
+  checkbox remains unchecked until independent review, exact-SHA validation, and explicit
+  acceptance.
+
+**Architecture gates:**
+- Read and follow `docs/architecture/domain-model.md`,
+  `docs/architecture/database-schema.md`, and the Phase 3 section of
+  `docs/architecture/phase-acceptance-criteria.md`.
+- Preserve immutable UUID identity, Agent name validation and uniqueness rules, and the
+  `created`-is-transient rule. Never persist `created` as a stored status.
+- Do not invent Agent lifecycle transitions. Registry CRUD must not silently enable,
+  disable, stop, or archive an Agent.
+- Do not physically delete an Agent or cascade-delete owned records. If the domain contract
+  does not yet authorize a delete operation, document the limitation and expose only safe
+  operations; do not invent semantics to satisfy a CRUD label.
+- Configuration is a separate one-to-one entity and its total-participation invariant is
+  owned by `p3-config`; do not prematurely implement configuration behavior here. Coordinate
+  schema choices so the later task can enforce Agent-plus-config atomic registration without
+  redesigning identity.
+- No secrets, credentials, or real user data in tests, fixtures, logs, or documentation.
+
+**Required implementation report:** changed files; design decisions and any unresolved
+contract gaps; migration/revision details; exact test commands and outputs; Ruff/format/build
+results; exact branch HEAD; clean working-tree evidence; and explicit confirmation that
+excluded roadmap tasks and roadmap checkboxes were untouched.
+
+**Workflow:** implementation may proceed on a dedicated feature branch and PR. Freebuff is
+the implementer for this mission and must not merge or tick the roadmap. After the report,
+ChatGPT performs independent review and authorizes exact-SHA validation. The task is not
+complete until review, validation, merge, roadmap synchronization, and this state record
+are all closed.
