@@ -5,13 +5,11 @@ Revises:
 Create Date: 2026-12-22
 """
 
-from collections.abc import Sequence
-
 
 revision: str = "0001_initial_schema_baseline"
-down_revision: str | Sequence[str] | None = None
-branch_labels: str | Sequence[str] | None = None
-depends_on: str | Sequence[str] | None = None
+down_revision: str | tuple[str, ...] | None = None
+branch_labels: str | tuple[str, ...] | None = None
+depends_on: str | tuple[str, ...] | None = None
 
 
 def upgrade() -> None:
