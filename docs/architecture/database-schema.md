@@ -51,7 +51,7 @@ For an unambiguous persisted representation, this proposal stores the version en
 | `config_document` | JSON document | Required; complete validated payload excluding `schema_version` and `revision`; contains non-secret values and permitted secret-reference names only |
 | `updated_at` | UTC timestamp | Required; same accepted update as the Agent's `updated_at` |
 
-The 1:1 FK ensures every stored Agent has exactly one current configuration. Registration creates Agent and initial config atomically. Updates validate the whole reconstructed document, compare the expected revision, reject archived Agents, and atomically replace the complete payload while incrementing revision and updating both timestamps. Concurrent stale updates fail without partial writes. Status transitions do not change revision. Archived configurations are read-only.
+The primary-key/FK relationship guarantees at most one configuration row per Agent; by itself it does not guarantee that every Agent has a configuration. Total participation is a required cross-table invariant: registration must create the Agent and its configuration in one transaction, and restore/integrity validation must reject any Agent without exactly one configuration. The selected database implementation must enforce this invariant (for example, with a deferred constraint trigger or an equivalent transactionally enforced mechanism); application convention alone is insufficient. Updates validate the whole reconstructed document, compare the expected revision, reject archived Agents, and atomically replace the complete payload while incrementing revision and updating both timestamps. Concurrent stale updates fail without partial writes. Status transitions do not change revision. Archived configurations are read-only.
 
 This table does not store historical configuration snapshots. Revision values must never be reused, including after restore; the Phase 13 high-water-mark mechanism remains deferred.
 
@@ -80,7 +80,7 @@ One row per logical Task. The Task is distinct from its Execution attempts.
 | `output_document` | JSON/document | Present iff status is `succeeded`; validated; max 1 MiB; absent otherwise |
 | `created_at`, `updated_at` | UTC timestamps | Required; created_at immutable; updated_at never decreases |
 
-**Constraints and indexes:** PK; FK to Agent; optional composite FK to Schedule as supported by the selected mapping; check source shape (manual has no Schedule occurrence fields; schedule has both schedule_id and scheduled_for); check status domain; numeric/range checks; check output/status consistency; check attempts_used range; index for dispatch by `(agent_id, status, priority, queue_seq)`; index on created_at for history. A partial unique constraint on `(schedule_id, scheduled_for)` for Schedule-originated Tasks provides occurrence-level duplicate protection, in addition to the occurrence ledger below. Queue sequence allocation and lifecycle/fencing invariants require transactions.
+**Constraints and indexes:** PK; FK to Agent; for Schedule-originated Tasks, a composite FK `(schedule_id, agent_id)` to a unique `(schedule_id, agent_id)` key on `schedules`, so a Task cannot reference another Agent's Schedule; check source shape (manual has no Schedule occurrence fields; schedule has both schedule_id and scheduled_for); check status domain; numeric/range checks; check output/status consistency; check attempts_used range; index for dispatch by `(agent_id, status, priority, queue_seq)`; index on created_at for history. A unique constraint on `(schedule_id, scheduled_for)` for Schedule-originated Tasks provides occurrence-level duplicate protection, in addition to the occurrence ledger below. Queue sequence allocation and lifecycle/fencing invariants require transactions.
 
 `max_attempts` has one persisted source of truth: the immutable `retry_policy.max_attempts` value. It is not duplicated as a second Task column. The Task's resolved retry policy and timeout are snapshots; later Agent defaults do not alter existing Tasks.
 
@@ -115,7 +115,7 @@ Durable ledger for each evaluated occurrence. This table is required by the doma
 | `evaluated_at` | UTC timestamp | Required; when the occurrence decision was durably recorded |
 | `details` | JSON/document | Optional bounded, non-secret policy/result details; not an authoritative substitute for entity state |
 
-**Constraints:** composite PK/unique key `(schedule_id, scheduled_for)`; FK to Schedule; optional FK to Task; a Task may be linked to at most one occurrence. Recording the occurrence decision and creating its Task must be one atomic operation. Re-evaluation of an existing occurrence returns its recorded outcome and never creates a duplicate Task. The exact vocabulary and recovery workflow are Scheduler implementation decisions, but durable uniqueness is not optional.
+**Constraints:** composite PK/unique key `(schedule_id, scheduled_for)`; FK to Schedule; nullable FK to Task; unique constraint on non-null `task_id` so one Task cannot be linked to multiple occurrences; enforce that the linked Task's `schedule_id` and `scheduled_for` equal this occurrence's pair (via composite key/FK or equivalent transactionally enforced constraint). Recording the occurrence decision and creating its Task must be one atomic operation. Re-evaluation of an existing occurrence returns its recorded outcome and never creates a duplicate Task. The exact vocabulary and recovery workflow are Scheduler implementation decisions, but durable uniqueness is not optional.
 
 ### `executions`
 
@@ -177,22 +177,38 @@ One row per installed Plugin package/version identity, independent of per-Agent 
 | `manifest_document` | JSON/document | Required validated manifest; declared permissions are requests, not grants |
 | `origin` | text | Required provenance; sanitized |
 | `content_hash` | text | Nullable until integrity mechanism is implemented |
-| `status` | text/enum | Required approved installed/enabled/disabled/removed states |
+| `status` | text/enum | Required stored lifecycle state: `installed`, `enabled`, `disabled`, or `uninstalled`; `uninstalled` is terminal. Pre-installation `discovered` and `verified` candidates are not rows in this installed-Plugin registry. |
 | `installed_at`, `updated_at` | UTC timestamps | Required |
 
 Unique candidate constraint: `(plugin_key, version)`. Handling multiple origins or side-by-side versions requires implementation review. Arbitrary third-party Plugin execution remains prohibited until enforceable OS-level isolation is implemented and tested.
 
 Agent-to-Plugin capability selection remains in the Agent configuration payload. It is not equivalent to a permission grant. Plugin lifecycle state is global; capability selection is per Agent.
 
-## 3. Event and Message persistence — explicitly unresolved
+## 3. Event persistence; Message delivery remains deferred
 
-The domain model describes Event as an immutable fact record and Message as a communication envelope. ADR 0013 remains **Proposed** and explicitly defers transport and storage. Therefore this proposal does not finalize Event/Message tables, delivery cursors, ordering, acknowledgements, retries, or Message retention.
+The normative Event and Message contract in `domain-model.md` explicitly requires recorded Events to be persistent and backed up, and assigns Event/Message persistence schema and atomic recording to Phase 3. ADR 0013 remains **Proposed** and defers transport/delivery mechanics; that status does not cancel the Phase 3 Event persistence requirement. This proposal therefore includes the minimum append-only Event record below, while leaving Message persistence and all delivery machinery unresolved. If ADR 0013 is later revised, this schema must be reconciled with the accepted decision before implementation.
 
-If ADR 0013 is accepted and Phase 3 storage scope explicitly confirms durable records, candidate designs may be considered for:
-- `events`: UUID identity, type, schema version, producer, subject references, occurrence time, payload, safe metadata, and append-only semantics.
-- `messages`: UUID identity, sender, logical recipients, one message kind, Event reference or validated payload, and separate correlation/causation identifiers.
+### `events`
 
-These are conditional candidates, not approved schema or implementation instructions. No Message `metadata` field is implied. Event metadata rules apply only to Event metadata. Event/Message payloads must contain no secrets. Causation-reference validation and referenced Message retention remain deferred by ADR 0013.
+One immutable row per accepted domain Event. Event recording and the owning entity state transition must commit atomically where both are persisted.
+
+| Column | Logical type | Rules |
+|---|---|---|
+| `event_id` | UUID | PK; immutable; globally unique; never reused |
+| `event_type` | text | Required namespaced past-tense type from trusted catalog; immutable |
+| `schema_version` | integer | Required positive integer; validated with `event_type`; immutable |
+| `occurred_at` | UTC timestamp | Required producer occurrence time; immutable |
+| `recorded_at` | UTC timestamp | Required platform-assigned acceptance time; immutable |
+| `producer` | JSON/document | Required validated typed component reference, including owning `agent_id` or `worker_id` where applicable; immutable |
+| `subject` | JSON/document | Required validated set of one or more stable `(entity_type, entity_id)` references; immutable |
+| `correlation_id` | UUID | Nullable trace identifier; not identity or authorization |
+| `causation_id` | UUID/text reference | Nullable immediate Event or Message reference; cycle/reference validation remains deferred under ADR 0013 |
+| `payload` | JSON/document | Required validated payload; maximum 64 KiB serialized UTF-8; immutable; no secrets or executable content |
+| `metadata` | JSON/document | Optional flat map of at most 32 short string entries and 8 KiB serialized; no secrets or raw payload copies |
+
+**Constraints and indexes:** PK on `event_id`; positive schema-version check; required-field and payload/metadata size validation; immutable append-only semantics; indexes may support subject lookup and event-type/time filtering but must not imply global ordering. Do not add a global sequence, delivery cursor, acknowledgement state, or exactly-once guarantee. Event retention/deletion follows the explicit retention process; backup and restore preserve Event identity and schema version. No Message table, Message metadata column, delivery state, broker, queue, retry policy, or transport is selected here.
+
+Event and Message payloads must contain no secrets. Event metadata rules apply only to Event metadata. Causation-reference validation and referenced Message retention remain deferred by ADR 0013.
 
 ## 4. Relationship overview
 
@@ -214,16 +230,16 @@ Plugin records are a separate registry; per-Agent capability selection is part o
 The database design must support—not replace—the domain invariants:
 
 - Agent registration stores the Agent in `disabled` state with its initial configuration in one transaction; `created` is never stored.
-- Agent normalized active-name uniqueness and rename are atomic; concurrent duplicate names cannot both succeed.
+- Agent normalized active-name uniqueness and rename are atomic; concurrent duplicate names cannot both succeed. Every stored Agent has exactly one configuration; the 1:1 FK alone is insufficient, so total participation is enforced transactionally and checked on restore.
 - Config update validates the complete reconstructed document, uses expected-revision compare-and-set, rejects archived Agents, and atomically stores payload, revision, and timestamps.
 - Agent Enable/Disable/Stop/Archive transitions verify expected state and all preconditions atomically. Archive requires disabled Agent, all Tasks final, and all Schedules non-active.
 - Task creation atomically verifies the owning Agent is enabled. Task state transitions atomically update related fields, including attempts_used, next_attempt_at, queue_seq, and output.
 - Task source shape is consistent: manual Tasks have no Schedule occurrence; Schedule Tasks identify exactly one `(schedule_id, scheduled_for)` occurrence.
-- Schedule occurrence recording and Task creation are atomic and unique by `(schedule_id, scheduled_for)`. Disabled/archived Agent occurrences are durably suppressed and never replayed.
+- Schedule occurrence recording and Task creation are atomic and unique by `(schedule_id, scheduled_for)`. Composite ownership references ensure a Task cannot point to another Agent's Schedule; one Task can link to at most one occurrence. Disabled/archived Agent occurrences are durably suppressed and never replayed.
 - Execution attempt number is unique within a Task; at most one active attempt exists per Task; Task is running exactly while one attempt is active.
 - Execution state transitions use compare-and-set and current lease ownership; stale Workers cannot renew, start, or finalize an attempt.
 - Worker liveness and Execution lease expiry are independent. A Worker heartbeat renews only its own current non-final Execution leases in the same atomic operation.
-- Foreign-key consistency and restore integrity checks prevent dangling references.
+- Foreign-key consistency and restore integrity checks prevent dangling references. Accepted Event records are append-only and their insertion is atomic with the owning persisted state transition.
 - Deleting history is never automatic. Explicit user-approved deletion requires a valid recent backup and an audit record. Audit and permission history are never automatically deleted.
 - A consistent backup includes schema/migration version, domain records, retained history, Plugin metadata, and archive references. Restore must preserve identifier and revision non-reuse guarantees.
 
