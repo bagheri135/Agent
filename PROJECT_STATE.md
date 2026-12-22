@@ -357,8 +357,8 @@ All 15 phases from the approved roadmap, in roadmap order:
 Total: 15 phases, 131 roadmap tasks; 37 tasks are checked in the repository roadmap,
 94 remain (Phase 0: 12 of 12; Phase 1: 16 of 16; Phase 2: 9 of 9; Phases 3-14: 0).
 All 37 checked tasks are in the repository roadmap and on `main`.
-The latest checked task is `p2-adr`, merged by PR #11
-(squash merge commit `44f803a2ad1b975fe62bbcef5a8ec6d726732e1d`).
+The latest checked task is `p2-review`, accepted and merged by PR #14
+(squash merge commit `30efa3750a3f08a75552599b6defa3d7743dc56b`).
 Roadmap checkbox process: the assistant reviews
 the evidence; after explicit approval, Freebuff updates the approved checkbox in the single
 authoritative repository roadmap (`docs/roadmap/Agent_Roadmap.html`), then commits and pushes
