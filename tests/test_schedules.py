@@ -92,7 +92,10 @@ def test_interval_next_fire_is_anchored_and_strictly_after() -> None:
 def test_cron_supports_lists_ranges_steps_and_weekdays() -> None:
     after = datetime(2026, 1, 5, 9, 1, tzinfo=UTC)  # Monday
     assert next_fire_time(
-        "cron", {"expression": "*/15 9-17 * * 1-5"}, "UTC", after
+        "cron",
+        {"expression": "*/15 9-17 * * 1-5"},
+        "UTC",
+        after
     ) == datetime(2026, 1, 5, 9, 15, tzinfo=UTC)
 
 
@@ -100,7 +103,10 @@ def test_cron_day_of_month_and_weekday_use_posix_or_semantics() -> None:
     after = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
     # The 1st of the month is selected even when it is not Monday.
     assert next_fire_time(
-        "cron", {"expression": "0 12 1 * 1"}, "UTC", after
+        "cron",
+        {"expression": "0 12 1 * 1"},
+        "UTC",
+        after
     ) == datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 
 
