@@ -122,12 +122,36 @@ def test_missing_optional_keys_receive_defaults_on_write(database):
             "model_provider.provider",
             "model_provider.required_string",
         ),
-        ({"capabilities": ["files.read", "files.read"]}, "capabilities[1]", "capabilities.duplicate"),
-        ({"capabilities": [" files.read"]}, "capabilities[0]", "capabilities.identifier_required"),
-        ({"permissions": [{"action": "files.read"}]}, "permissions", "permissions.grant_contract_deferred"),
-        ({"task_defaults": {"priority": 6}}, "task_defaults.priority", "task_defaults.out_of_range"),
-        ({"task_defaults": {"max_attempts": True}}, "task_defaults.max_attempts", "task_defaults.out_of_range"),
-        ({"task_defaults": {"timeout_seconds": 0}}, "task_defaults.timeout_seconds", "task_defaults.out_of_range"),
+        (
+            {"capabilities": ["files.read", "files.read"]},
+            "capabilities[1]",
+            "capabilities.duplicate",
+        ),
+        (
+            {"capabilities": [" files.read"]},
+            "capabilities[0]",
+            "capabilities.identifier_required",
+        ),
+        (
+            {"permissions": [{"action": "files.read"}]},
+            "permissions",
+            "permissions.grant_contract_deferred",
+        ),
+        (
+            {"task_defaults": {"priority": 6}},
+            "task_defaults.priority",
+            "task_defaults.out_of_range",
+        ),
+        (
+            {"task_defaults": {"max_attempts": True}},
+            "task_defaults.max_attempts",
+            "task_defaults.out_of_range",
+        ),
+        (
+            {"task_defaults": {"timeout_seconds": 0}},
+            "task_defaults.timeout_seconds",
+            "task_defaults.out_of_range",
+        ),
         ({"task_defaults": {"unknown": 1}}, "task_defaults", "task_defaults.unknown_key"),
         (
             {
