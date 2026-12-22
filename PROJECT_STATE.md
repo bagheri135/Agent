@@ -1736,10 +1736,10 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Mission: `p3-config` — «ذخیره و اعتبارسنجی تنظیمات مستقل هر ایجنت», the next task in the
   official Phase 3 roadmap after accepted `p3-registry`.
 - PR #22: https://github.com/bagheri135/Agent/pull/22; branch
-  `feature/p3-agent-config`; implementation commit before this state synchronization:
-  `48313bd6be7523f6ca170cd31140fc3d83db8220`. The branch is based on `main` at
-  `0095263ede62cf4fd9a0cf9ea36f4fbc982b26b3`. The current PR head is the branch HEAD
-  containing this state synchronization commit; the exact validation SHA is issued separately.
+  `feature/p3-agent-config`; latest implementation/test correction commit before this state refresh:
+  `0cd3350234b0e07fbfad11fe901261d50deac52f`. The branch is based on `main` at
+  `0095263ede62cf4fd9a0cf9ea36f4fbc982b26b3`. This state refresh becomes the final
+  branch commit; the exact resulting validation SHA is issued separately.
 - Added `src/agent/configuration.py` with `AgentConfigurationService` read and complete-document
   update operations, structured validation issues, and explicit stale-revision and archived
   configuration errors. Reads do not change revision or timestamps.
