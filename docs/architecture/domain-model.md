@@ -151,7 +151,7 @@ keys are:
 | `revision` | integer | Required. Starts at `1` and increases by exactly `1` on each accepted configuration change. |
 | `execution_mode` | enum | `deterministic`, `model_assisted`, or `mixed`. Default `deterministic`. |
 | `model_provider` | object or absent | Optional model provider selection. Allowed only when `execution_mode` is `model_assisted` or `mixed`; forbidden for `deterministic`. Default absent. |
-| `capabilities` | list | Selected tools and plugin capabilities the agent may use. Default empty list. No duplicates. |
+| `capabilities` | list | Selected tools and Plugin capabilities available to this Agent. Default empty list. No duplicates. This is per-Agent configuration, not a Plugin lifecycle state. |
 | `permissions` | list | Explicit permission grants for the agent, following `security-model.md`. Default empty list. |
 | `task_defaults` | object | Default policies applied to Tasks owned by this Agent. Default: no overrides. |
 
@@ -163,7 +163,13 @@ Key rules:
   non-model behavior must remain possible.
 - `capabilities` lists identifiers. An identifier that is unknown when the agent is enabled
   grants nothing; capability resolution follows default deny. Capability selection never
-  grants a permission by itself.
+  grants a permission by itself. A Plugin capability is available to an Agent only when the
+  Plugin is globally `enabled`, the capability is in that Agent's `capabilities`, and the
+  Agent's permissions allow it. A globally enabled Plugin does not automatically expose
+  all its capabilities to every Agent. Removing a capability from one Agent's configuration
+  deactivates that Plugin capability for that Agent only; it does not change the Plugin
+  lifecycle state or affect other Agents. Re-enabling a Plugin does not restore
+  capabilities previously removed from an Agent's configuration.
 - `permissions` grants follow the permission tuple in `security-model.md`. Every grant must
   identify: the subject (the Agent it applies to), the action category, the target scope,
   the grant source (default policy, user grant, or temporary grant), the grant owner (the
@@ -471,8 +477,9 @@ This contract fixes meaning and rules, not implementation:
 
 - **Task**: an Agent is the owner of its Tasks. Deleting an Agent definition must not silently
   destroy execution history.
-- **Plugin**: an Agent may use only capabilities from enabled Plugins that its permissions
-  allow.
+- **Plugin**: an Agent may use only capabilities from globally enabled Plugins that the
+  Agent's own `capabilities` configuration selects and its permissions allow. Capability
+  selection is per-Agent configuration, not a Plugin lifecycle state.
 
 ### Agent vs. worker
 
@@ -855,7 +862,9 @@ A time-based or recurring rule that determines when work should be created or di
 ### One-time schedules
 
 - Fires once at a specified time for one Agent.
-- Creates one Task, then becomes completed unless suspended or rescheduled.
+- Creates at most one Task, then becomes completed after its single occurrence is
+  consumed under the missed-occurrence and Agent boundary rules, unless suspended or
+  rescheduled.
 
 ### Recurring schedules
 
@@ -879,6 +888,85 @@ A time-based or recurring rule that determines when work should be created or di
                  \-> completed (one-time) or archived
 ```
 
+The Schedule lifecycle has five states. `created` is transient while creation is validated;
+a stored Schedule has state `active`, `suspended`, `completed`, or `archived`.
+
+| State | Meaning | Stored? | Terminal? |
+| --- | --- | --- | --- |
+| `created` | The definition is being constructed and validated. | No | No; moves to `active` in the same atomic operation as successful creation. |
+| `active` | Due occurrences are evaluated and may create Tasks under the Agent status rule. | Yes | No |
+| `suspended` | Occurrences are not evaluated and no new Tasks are created; the definition is kept. | Yes | No |
+| `completed` | A one-time Schedule has consumed its only occurrence. No more Tasks are created. | Yes | Terminal for firing and reopening; only Archive may follow. |
+| `archived` | Kept for history and no longer evaluated. | Yes | Yes; no transition out. |
+
+State transitions:
+
+| From | To | Trigger | Preconditions | Effects |
+| --- | --- | --- | --- | --- |
+| (new Schedule) | `created` | Creation request accepted for validation | Owning Agent exists and is not `archived`; schedule definition is valid | No stored Schedule exists until the same atomic creation commits `active` |
+| `created` | `active` | Successful creation, in the same atomic operation as validation | All creation validation passes; owning Agent is not `archived` | The Schedule is stored as `active`; no Task is created by creation itself |
+| `active` | `suspended` | Suspension accepted | Schedule is `active` | Future occurrences create no Tasks; existing Tasks are not cancelled or changed |
+| `suspended` | `active` | Activation accepted | Schedule is `suspended`; owning Agent is not `archived` | Future occurrences are evaluated again; no backlog is created for suspended or missed occurrences |
+| `active` | `completed` | The only occurrence of a one-time Schedule is consumed | Schedule is one-time and `active`; its single scheduled occurrence is consumed: a Task was created under the Agent status rule, or the occurrence was recorded as suppressed because the Agent was not `enabled`, or a scheduler-downtime missed occurrence was resolved under the per-Schedule policy (recorded as skipped, or run once on recovery after the Agent is enabled), and no recovery decision is still pending | No further occurrence is evaluated; existing Tasks are not changed |
+| `active` | `archived` | Archive accepted | Schedule is `active` | Kept for history; no future occurrence creates a Task; existing Tasks are not changed |
+| `suspended` | `archived` | Archive accepted | Schedule is `suspended` | Kept for history; no future occurrence creates a Task; existing Tasks are not changed |
+| `completed` | `archived` | Archive accepted | Schedule is `completed` | Kept for history; the completed result is preserved |
+
+Every other transition is forbidden and explicitly rejected. This includes every transition
+from `archived`, every transition from `completed` except `completed -> archived`, any
+return to `created`, `created -> suspended`, `created -> completed`, `created -> archived`,
+and every transition from a state to itself.
+
+Rules for Schedule transitions:
+
+- **Archived Agent makes Schedules read-only.** No Schedule transition is accepted while
+  its owning Agent is `archived`. Existing Schedule records of an archived Agent are kept
+  read-only for history; an active Schedule must therefore be suspended or archived before
+  Agent Archive can commit.
+- **Creation is atomic with validation.** `created` is never observed as a stored state. A
+  failed creation stores nothing, creates no occurrence, and consumes no Schedule identity.
+  Creation is allowed while the owning Agent is `disabled`; occurrences are suppressed by
+  the Agent boundary rule until the Agent is `enabled`. Creation for an `archived` Agent is
+  rejected.
+- **One-time completion.** A one-time Schedule enters `completed` only after its single
+  scheduled occurrence has been consumed as described in the transition table. Suspending
+  the Schedule before that occurrence keeps it `suspended`; it does not complete without
+  handling the occurrence. A scheduler-downtime missed occurrence with the skip policy
+  ends in `completed` after the skip is recorded. A scheduler-downtime missed occurrence
+  with the run-once-on-recovery policy keeps the Schedule `active` while recovery is
+  pending; when recovery runs with the owning Agent `enabled`, at most one Task is created
+  and the Schedule then completes. If the owning Agent is `disabled` or `archived` when
+  recovery would run, the Agent boundary rule wins: the occurrence is recorded as
+  suppressed, no Task is created, it is never replayed later, and the Schedule then
+  completes. The Schedule is never completed while a recovery decision is still pending.
+- **Agent suppression takes precedence over recovery.** An occurrence suppressed because
+  the owning Agent is `disabled` or `archived` is never converted into a recovery Task,
+  even when the per-Schedule missed-occurrence policy is run once on recovery. It is
+  recorded as suppressed, no backlog forms, and enabling the Agent again does not replay
+  it. Run once on recovery applies only to occurrences missed while the scheduler was
+  down, and only when the Agent is `enabled` when recovery runs.
+- **Rescheduling.** Rescheduling before the single occurrence of a one-time Schedule is
+  consumed changes the future occurrence plan and is not a lifecycle state transition; it
+  is not allowed to reopen `completed` or `archived`. The detailed rescheduling rules are
+  outside this lifecycle contract and deferred to the scheduling phase.
+- **Archive is terminal.** Archive is allowed from any stored non-archived state and does
+  not cancel or alter existing Tasks. Once Archive commits, future due occurrences create
+  no Tasks. Occurrence Task creation and Schedule Archive are independent commits: an
+  occurrence whose Task creation commits before Archive does not change the Schedule
+  state, so it does not prevent a later `active -> archived` commit from succeeding; the
+  earlier Task stays subject to its own lifecycle. Task creation verifies atomically that
+  the Schedule is still `active` and the owning Agent is `enabled`. If Archive commits
+  first, every occurrence that has not yet committed its Task creation is suppressed and
+  creates no Task. Occurrence uniqueness by `(schedule_id, scheduled_for)` is preserved:
+  at most one Task exists per occurrence, and Archive neither recreates nor removes a Task
+  whose creation already committed.
+- **Repeated requests.** Activating an `active` Schedule, suspending a `suspended` Schedule,
+  or archiving an `archived` Schedule is a forbidden self-transition and is rejected with
+  no state change. Repeated evaluation of the same occurrence is not a lifecycle
+  transition; it is idempotent under the occurrence-uniqueness rule below.
+
+Operational rules:
+
 - **Active**: due occurrences create Tasks, but only under the Agent status rule below.
 - **Suspended**: no new Tasks are created; state is kept; activation resumes future
   occurrences without creating backlog tasks unless explicitly requested.
@@ -900,7 +988,10 @@ A time-based or recurring rule that determines when work should be created or di
 - Every skipped or coalesced occurrence is recorded for audit.
 - The same policy covers occurrences suppressed because the Agent was `disabled` or
   `archived`: they are recorded, not replayed as a batch when the Agent is enabled again,
-  and no backlog is formed.
+  and no backlog is formed. Agent suppression takes precedence over run once on recovery;
+  such an occurrence is never turned into a Task on recovery. Run once on recovery
+  applies only to occurrences missed because the scheduler was down, and only when the
+  owning Agent is `enabled` when recovery runs.
 
 ### Duplicate prevention
 
@@ -1969,6 +2060,13 @@ mechanism here.
 - Plugin dependencies are declared with version ranges and resolved before activation.
 - Conflicting or missing dependencies block activation with a clear error.
 - Third-party package dependencies of a Plugin are part of the dependency risk review.
+- **Enabled dependents block disable and uninstall.** A Plugin cannot be disabled or
+  uninstalled while any enabled Plugin depends on it. The operation is rejected with an
+  explicit error that names the enabled dependents. Every dependent Plugin must first be
+  disabled explicitly; no implicit cascade is performed, because a cascade would have
+  side effects on other Agents and existing work without a separate decision.
+  Dependency compatibility and explicit activation requirements remain required on every
+  enable transition (`installed -> enabled` and `disabled -> enabled`).
 
 ### Lifecycle
 
@@ -1976,7 +2074,72 @@ The conceptual lifecycle is:
 
 ```text
   discovered -> verified -> installed -> enabled -> disabled -> uninstalled
+                                     |          |
+                                     |          +--> disabled -> enabled (re-enable)
+                                     +--> uninstalled
 ```
+
+| State | Meaning | Terminal? |
+| --- | --- | --- |
+| `discovered` | A Plugin candidate has been discovered; identity and contents are not yet verified. | No |
+| `verified` | Identity, version, compatibility, and declared permissions have been reviewed. | No |
+| `installed` | The Plugin is recorded as available, is not enabled, and cannot act for any Agent. | No |
+| `enabled` | The Plugin is globally active. It does not by itself expose all its capabilities to every Agent; each Agent's own configuration selects the capabilities available to it. Enablement grants no permission and does not authorize execution. | No |
+| `disabled` | The Plugin is globally inactive but its record is kept. Its contributions are removed from new extension invocations for every Agent immediately. Disabling does not change any Agent's configured capability list. | No |
+| `uninstalled` | The Plugin is removed from active use; historical records remain. | Yes; no transition out. |
+
+State transitions:
+
+| From | To | Trigger | Preconditions | Effects |
+| --- | --- | --- | --- | --- |
+| (new Plugin) | `discovered` | Discovery accepted | Manifest is available for review | Candidate is known but not verified, installed, or usable |
+| `discovered` | `verified` | Verification accepted | Identity, version, compatibility range, and declared permissions pass the checks required by `security-model.md` | The Plugin may proceed to installation; no contribution is active |
+| `verified` | `installed` | Installation accepted | Installation checks pass; dependencies are declared with compatible ranges and visible for review; required permissions are declared with reasons and scope | Plugin record is stored as available but not enabled; untrusted code does not run |
+| `installed` | `enabled` | Enable accepted | Dependencies are satisfied and compatible; required permissions are visible and any required approvals are granted; lifecycle is global to the Plugin record and no per-association state exists | Plugin is globally active; this does not add capabilities to any Agent configuration, enabling grants no permission, and untrusted execution remains gated by ADR 0007 |
+| `installed` | `uninstalled` | Uninstall accepted | Plugin is `installed` and has never been enabled in this lifecycle | Plugin is removed from active use; historical records remain; no contribution is active |
+| `enabled` | `disabled` | Disable accepted | Plugin is `enabled` | Contributions are removed from new extension invocations immediately; existing work follows the Execution cancellation and fencing rules |
+| `disabled` | `enabled` | Enable accepted | Plugin is `disabled`; compatibility and dependencies remain satisfied; any permission increase has a new explicit approval; lifecycle is global to the Plugin record and no per-association state exists | Plugin becomes globally active again; previously removed per-Agent capabilities are not restored; enabling grants no permission and the isolation gate is unchanged |
+| `disabled` | `uninstalled` | Uninstall accepted | Plugin is `disabled` | Plugin is removed from active use; historical records remain; no contribution is active |
+
+Every other transition is forbidden and explicitly rejected. This includes every transition
+from `uninstalled`, every transition back to `discovered` or `verified`, `enabled ->
+uninstalled` (disable first), `verified -> enabled` or `verified -> uninstalled` (install
+first), `disabled -> installed`, and every transition from a state to itself.
+
+Rules for Plugin lifecycle transitions:
+
+- **Failed checks do not advance the lifecycle.** A failed verification or installation is
+  rejected and leaves no installed or enabled Plugin. No `failed` Plugin state exists in
+  this contract; whether a rejected discovery record is retained is deferred to Phase 11.
+- **Global lifecycle, per-Agent capability configuration.** The Plugin lifecycle states
+  (`installed`, `enabled`, `disabled`, `uninstalled`) are global to the Plugin record.
+  There is no per-association lifecycle state, association entity, or per-Agent Plugin
+  state. A globally `enabled` Plugin does not automatically expose all its capabilities to
+  every Agent; each Agent's own `capabilities` configuration determines which Plugin
+  capabilities are available to that Agent, subject to permissions, approvals,
+  dependency requirements, and isolation rules. Deactivating one Plugin capability for one
+  Agent is an Agent configuration change that removes that capability from the Agent's
+  configured capabilities; it does not change the global Plugin lifecycle state or affect
+  other Agents. Globally disabling a Plugin removes its contributions from new invocations
+  for every Agent. Re-enabling a Plugin does not restore capabilities previously removed
+  from individual Agent configurations. Capability configuration never grants permission.
+- **Enablement is not trust, permission, or execution.** An `enabled` Plugin remains subject
+  to Agent permissions, operation classification, approval, and isolation. Untrusted
+  Plugin execution stays disabled until ADR 0007 isolation requirements are met.
+- **Disable and uninstall.** `disabled` and `uninstalled` Plugins cannot be used for a new
+  extension invocation, and an existing Execution must not treat either state as permission
+  to start a new one. Neither transition implicitly cancels an existing extension
+  invocation or Execution; existing work follows the official Execution cancellation and
+  fencing rules. Disable and uninstall are rejected while any enabled Plugin depends on
+  the target Plugin (see Dependencies); no implicit cascade occurs.
+- **Disable before uninstall.** An `enabled` Plugin must first move to `disabled`; it cannot
+  jump directly to `uninstalled`. This preserves the explicit deactivation step in the
+  existing lifecycle order. An `installed` Plugin that was never enabled can be uninstalled
+  directly because it has no active contributions.
+- **Update and upgrade are not lifecycle states.** Updating or upgrading an installed or
+  enabled Plugin is not defined by this lifecycle contract; it belongs to Phase 11
+  (`p11-manager`, `p11-host`). An uninstall followed by a new installation is a new
+  lifecycle for the new installation, not a reopening of `uninstalled`.
 
 - **Discovered/Verified**: identity, version, compatibility, and declared permissions are
   reviewed. Integrity and signature verification mechanisms are deferred (ADR 0007 and
@@ -1993,7 +2156,10 @@ model.
 ### Relationships with Agents and core components
 
 - Agents use Plugin capabilities only through the Tool Registry and documented Extension
-  Points, under the acting Agent's permissions and policy.
+  Points, under the acting Agent's permissions and policy. A Plugin must be globally
+  `enabled`, and the capability must be selected in that Agent's own `capabilities`
+  configuration; global enablement does not make every Plugin capability available to
+  every Agent.
 - A disabled or uninstalled Plugin cannot be used for new extension invocations with
   immediate effect. Disabling or uninstalling a Plugin does not implicitly cancel an
   existing extension invocation or Execution; existing work follows the official Execution
@@ -2152,12 +2318,383 @@ Plugin identity, capabilities, grants, and allowed operations.
 - Plugin identity, permission declarations, and Extension Points do not weaken the
   identity, provenance, fencing, or isolation rules of Workers, Events, or Messages.
 
+## Lifecycle contract
+
+This section is the cross-entity lifecycle contract for Agent. The entity-specific sections
+(`## Agent`, `## Task`, `## Schedule`, `## Execution`, `## Worker`, `## Event and Message`,
+and `## Plugin`) remain authoritative for each entity's states, fields, triggers, and
+effects. This section makes the shared transition rules explicit, provides one complete
+transition matrix, and fills only gaps that the entity contracts left unspecified. It adds
+no new state to an existing entity and defines no persistence, API, scheduler, worker, or
+runtime mechanism.
+
+### Entity lifecycle matrix
+
+The matrix below is the complete list of allowed lifecycle transitions in this domain
+model. Detailed preconditions, effects, and fields are in the entity-specific transition
+tables referenced above.
+
+| Entity | Initial state | States | Allowed transitions | Terminal state(s) |
+| --- | --- | --- | --- | --- |
+| Agent | `created` (transient) | `created`, `disabled`, `enabled`, `archived` | `(new) -> created` and `created -> disabled` in one atomic registration; `disabled -> enabled`; `enabled -> disabled`; `disabled -> archived` | `archived` |
+| Task | `pending` for a stored Task | `pending`, `queued`, `running`, `succeeded`, `failed`, `cancelled` | `(new) -> pending`; `pending -> queued`; `pending -> cancelled`; `queued -> running`; `queued -> cancelled`; `running -> succeeded`; `running -> queued` (retry); `running -> failed`; `running -> cancelled` | `succeeded`, `failed`, `cancelled` |
+| Schedule | `created` (transient) | `created`, `active`, `suspended`, `completed`, `archived` | `(new) -> created` and `created -> active` in one atomic creation; `active -> suspended`; `suspended -> active`; `active -> completed` (one-time only); `active -> archived`; `suspended -> archived`; `completed -> archived` | `archived`; `completed` only allows `completed -> archived` |
+| Execution | `created` for a new attempt | `created`, `leased`, `running`, `succeeded`, `failed`, `cancelled` | `(new attempt) -> created`; `created -> leased`; `created -> cancelled`; `leased -> running`; `leased -> failed`; `leased -> cancelled`; `running -> succeeded`; `running -> failed`; `running -> cancelled` | `succeeded`, `failed`, `cancelled` |
+| Worker | `starting` | `starting`, `registering`, `ready`, `draining`, `lost`, `stopped` | `starting -> registering`; `registering -> ready`; `ready -> draining`; `ready -> lost`; `draining -> lost`; `draining -> stopped`; `lost -> stopped` | `stopped` |
+| Plugin | `discovered` | `discovered`, `verified`, `installed`, `enabled`, `disabled`, `uninstalled` | `(new) -> discovered`; `discovered -> verified`; `verified -> installed`; `installed -> enabled`; `installed -> uninstalled`; `enabled -> disabled`; `disabled -> enabled`; `disabled -> uninstalled` | `uninstalled` |
+| Event record | `recorded` on acceptance | `recorded` | none after acceptance; the accepted record is immutable | `recorded` (retained fact) |
+| Event delivery (per subscriber) | `Recorded` when available to a matching subscriber | `Recorded`, `Pending`, `Delivered`, `Acknowledged`, `Failed` | `Recorded -> Pending`; `Pending -> Delivered`; `Delivered -> Acknowledged`; `Delivered -> Failed`; `Failed -> Pending` (retry of the same `event_id`) | `Acknowledged` |
+| Message | none defined | none defined | none; a Message is an immutable envelope, not a lifecycle entity | not applicable |
+
+Event delivery is a per-subscriber delivery lifecycle, not a change to the accepted Event
+record. Failure and retry never create a new Event or a new business operation. Message
+addressing, acknowledgement, and delivery mechanics are deferred by the Event and Message
+contract; this lifecycle contract defines no Message state machine.
+
+Creation paths are part of this complete matrix. Where an entity contract defines a
+transient construction state (Agent and Schedule `created`), the `(new) -> created` step
+and the first stored transition commit in one atomic creation or registration operation;
+the transient state is never stored or observed. Other creation rows store their initial
+state (for example Task `pending`, Execution `created` for a new attempt, and Plugin
+`discovered`). Creation never requires an existing stored source entity, and it verifies
+atomically that no entity with the same identifier already exists. Plugin lifecycle states
+are global to the Plugin record. An Agent's `capabilities` configuration is not a Plugin
+lifecycle state and has no row in this matrix; selecting or removing a Plugin capability
+for one Agent is an Agent configuration change, not a Plugin transition.
+
+### Terminality and reopening
+
+- A terminal state allows no outgoing transition. `archived` (Agent), final Task states,
+  final Execution states, `stopped` (Worker), `archived` (Schedule), and `uninstalled`
+  (Plugin) never reopen.
+- `completed` (Schedule) is terminal for firing and reopening; only Archive may follow.
+  A new occurrence plan needs a new Schedule.
+- `recorded` (Event) is immutable and retained. It is not a mutable state that can be
+  reopened or overwritten.
+- `Acknowledged` Event delivery is terminal for that subscriber and `event_id`; duplicate
+  delivery or acknowledgement is harmless and does not add a transition or side effect.
+- Repeating completed work requires a new entity: a new Task after a final Task, a new
+  Schedule after a completed or archived Schedule, a new Execution attempt for a Task retry,
+  a new Worker identity after a stopped or restarted Worker process, and a new lifecycle
+  for a Plugin installation after `uninstalled`.
+- Permission grants are not a lifecycle state machine in this contract. Their definition,
+  grant, expiry, and enforcement are governed by `security-model.md` and `## Permission`.
+
+### Shared transition rules
+
+1. **Valid transition.** A transition is accepted only when the named trigger is
+   authorized, every precondition and guard in the matching row is true at the atomic
+   commit, and the source condition matches:
+   - For a transition between stored states, the stored source state must equal the source
+     state of exactly one row in the entity's transition table.
+   - For a creation row `(new) -> ...`, there is no stored source state. Creation is
+     accepted only when no entity with the same identifier already exists; that
+     uniqueness check and the creation commit are one atomic operation, so two concurrent
+     creations with the same identifier cannot both succeed.
+   - For a transient construction state named by the entity contract (`created` for Agent
+     and Schedule), the transition from that transient state is evaluated in the same
+     atomic operation that creates or registers the entity. The transient state is never
+     stored or observed. Where the entity contract stores the initial state (for example
+     Task `pending` from a new Task, Execution `created` for a new attempt, and Plugin
+     `discovered` from a new Plugin), the creation row stores that state.
+   A missing, false, or unevaluable guard rejects the transition. No partial transition is
+   accepted.
+2. **Atomicity and effects.** The new state, every field and timestamp required by the
+   entity contract, and any domain Event that reports the accepted transition commit in one
+   atomic operation when persistence exists (Phase 3). For Task and Execution outcomes, that
+   operation also includes the paired transition of the other entity as defined in
+   "Cross-entity atomicity: Task and Execution outcomes". The entity state is authoritative;
+   failure to deliver an Event never rolls the transition back. A crash or rejection before
+   commit leaves the complete previous state. A crash after commit leaves the complete new
+   state.
+3. **Invalid and unknown states.** A transition whose source state, trigger, or guard does
+   not match the stored state is rejected with an explicit domain error that names the
+   current state, the requested action, and the unmet condition where known. The stored
+   state, timestamps, fields, and related records are unchanged, and no accepted domain
+   Event is recorded. A missing, unknown, or uninterpretable stored state is rejected and
+   fails closed; it is never read as a default state, and no transition is inferred from it.
+4. **Duplicate and repeated requests.** A transition from a state to itself is forbidden for
+   every entity. Repeating a request after its transition committed is therefore rejected
+   with no state change and no repeated effect. The following are explicit, non-transition
+   duplicates governed by their contracts: repeated Event delivery and acknowledgement are
+   harmless; a retry uses the same `event_id`; repeated evaluation of the same Schedule
+   occurrence is idempotent by `(schedule ID, scheduled occurrence time)`; and a repeated
+   cancellation request while cancellation is already pending for a running Task or
+   Execution does not record a second cancellation, reset a deadline, or request a second
+   state change.
+5. **Conflicting and concurrent requests.** Every transition verifies its expected source
+   state and guards in one atomic compare-and-set operation at commit. When two transitions
+   from the same source state race, at most one commits; the others see the new state and
+   fail their source-state or guard check. A stale read by an Agent, Scheduler, Worker,
+   dispatcher, or Plugin never authorizes a transition. Where the entity contract defines a
+   pending request rather than an immediate state change (cancellation of a running Task or
+   Execution), that request coexists with the current state only as specified in that
+   contract; the first committed final transition remains authoritative and is never
+   overwritten.
+6. **Interrupted transitions and recovery.** A transition is all-or-nothing. An interrupted
+   transition is either not committed, leaving the source state, or committed, leaving the
+   complete target state and required fields. Recovery starts from the last committed state
+   and never guesses or replays a partial transition. A caller may retry after an unknown
+   outcome, and duplicate rules decide the result from the stored state. Automatic system
+   transitions occur only where an entity contract names a system trigger (for example
+   Schedule occurrence, Execution timeout or lease expiry, Worker liveness loss, or Event
+   delivery retry). The Agent has no automatic transition except `created -> disabled` at
+   successful registration; the system never automatically enables, disables, or archives
+   an Agent.
+7. **Authority and security.** Only the triggers named in the entity contracts may drive a
+   transition. Core system triggers are performed by the platform under its policy; a
+   Worker-driven Execution transition requires the current lease holder and a valid lease;
+   a Plugin cannot directly drive another entity's lifecycle transition. Events, Messages,
+   commands, and queries are data and never bypass a transition, guard, permission, or
+   approval. Enabling an Agent or Plugin grants no permission; no lifecycle transition
+   creates, widens, renews, or waives a permission or approval. Configuration changes that
+   add or widen permissions or capabilities and Agent Archive require the human decision
+   defined in `## Agent` and `security-model.md`. A Plugin lifecycle transition does not
+   weaken Worker, Event, Message, or tenant isolation boundaries.
+
+### Cross-entity lifecycle relationships
+
+- **Agent gates new work, not existing work.** Task creation, Task `queued -> running`, and
+  Execution start require the owning Agent to be `enabled` at the atomic commit. A due
+  Schedule occurrence creates a Task only when the Agent is `enabled`. Agent Disable/Stop
+  blocks new Task assignments and new Execution starts after commit; it does not cancel
+  running Tasks or Executions. Stop additionally requests cooperative cancellation under
+  the Execution contract. A queued Task stays queued while its Agent is not `enabled` and
+  starts no attempt. Archive is allowed only when every owned Task is final and every
+  Schedule is non-active.
+- **Task and Execution lifecycle coupling.** A Task is `running` exactly while one Execution
+  attempt is active; at most one attempt is active for a Task. A Task may have zero or more
+  Execution attempts, retries create a new Execution with a new attempt number, and a Task
+  final state allows no new attempt. Cancellation accepted for a running Task is a pending
+  request until the active attempt reaches a final state; the Task then becomes `cancelled`
+  with no output, while the Execution records its actual final state under `## Execution`
+  (including `succeeded` or `failed` if it committed before cancellation ended the attempt).
+  A final Task or Execution state is never overwritten by a late Worker report, Event, or
+  Message. Every paired Task and Execution outcome commits atomically as defined in
+  "Cross-entity atomicity: Task and Execution outcomes".
+- **Execution and Worker lifecycle independence.** Only the Worker holding the current lease
+  may apply Worker-driven Execution transitions. Lease expiry and timeout are system
+  triggers that produce final `failed` outcomes; `expired` is not a state. Worker `lost` is
+  driven only by the Worker heartbeat and does not itself end a valid Execution lease,
+  cancel an attempt, or transfer lease ownership; each Execution remains governed by its own
+  `lease_expires_at` and fencing. Worker `draining`, `lost`, and `stopped` never add or
+  remove Agent permissions and never make a final Execution non-final.
+- **Event and Message boundaries.** Event recording is atomic with the accepted transition
+  it reports; delivery is tracked separately and failure never rolls back entity state.
+  Replayed, duplicated, late, or out-of-order Events and Messages never reopen a terminal
+  state, create a second Task for one Schedule occurrence, start a second active Execution,
+  or overwrite a final outcome. An Event or Message never carries or grants permission.
+- **Plugin lifecycle.** Plugin lifecycle is global to the Plugin record. `disabled` and
+  `uninstalled` Plugins cannot start new extension invocations for any Agent; existing work
+  follows the Execution cancellation and fencing rules and is not implicitly cancelled.
+  `enabled` makes the Plugin globally active but does not expose all its capabilities to
+  every Agent; each Agent's own configuration selects the capabilities available to it.
+  Removing a capability from one Agent's configuration affects only that Agent and does not
+  change the Plugin state or other Agents; re-enabling a Plugin does not restore removed
+  Agent capabilities. `enabled` grants no permission, trust, or execution authority;
+  untrusted Plugin execution stays gated by ADR 0007. Plugin lifecycle does not change
+  Worker ownership, Event admission, Message rules, or Agent state.
+
+### Cross-entity atomicity: Task and Execution outcomes
+
+The Task coupling invariant (a Task is `running` if and only if exactly one Execution
+attempt is active) must hold after every committed outcome, not only at attempt start. The
+Execution transition and its corresponding Task transition therefore form one atomic
+cross-entity operation. This subsection defines that pairing normatively and adds no state
+or transition beyond the entity tables.
+
+| Outcome | Execution transition | Paired Task transition (same atomic commit) |
+| --- | --- | --- |
+| Attempt start | `(new attempt) -> created` | `queued -> running` (increments `attempts_used`) |
+| Success, no cancellation accepted | `running -> succeeded` | `running -> succeeded` (stores the validated output) |
+| Retryable failure, no cancellation accepted | `running -> failed` (retryable error kind) | `running -> queued` (sets `next_attempt_at` and a new `queue_seq`) |
+| Non-retryable or exhausted failure, no cancellation accepted | `running -> failed` (non-retryable error kind, invalid output, or `attempts_used = max_attempts`) | `running -> failed` |
+| Lease expiry before start | `leased -> failed` (`lease_expired`) | `running -> queued` when the Task retry policy classifies the error as retryable, attempts remain, and no cancellation is accepted; otherwise `running -> failed`; `running -> cancelled` when cancellation was accepted |
+| Lease expiry while running | `running -> failed` (`lease_expired`) | The same Task disposition as lease expiry before start |
+| Timeout | `running -> failed` (`timeout`) | `running -> queued` when the Task retry policy classifies `timeout` as retryable, `attempts_used < max_attempts`, and no cancellation is accepted (sets `next_attempt_at` and a new `queue_seq`); `running -> failed` when the classification is non-retryable or attempts are exhausted; `running -> cancelled` when cancellation was accepted |
+| Cancellation before lease acquisition | `created -> cancelled` | `running -> cancelled` (no output) |
+| Cancellation while leased | `leased -> cancelled` | `running -> cancelled` (no output) |
+| Cancellation while running ends the attempt | `running -> cancelled` | `running -> cancelled` (no output) |
+| Worker final outcome commits while cancellation is accepted | `running -> succeeded` or `running -> failed` (actual outcome under `## Execution`) | `running -> cancelled` (no output; the result is not stored as Task output) |
+
+The retryable and non-retryable/exhausted failure rows apply only when no cancellation has
+been accepted for the Task. Once cancellation is accepted, the Worker final-outcome row is
+the sole paired outcome for a Worker-reported `succeeded` or `failed`: the Task becomes
+`cancelled` with no output, and the Execution records its actual final outcome. Every case
+has exactly one Task outcome.
+
+Normative cross-entity atomicity rules:
+
+1. **Atomic pair commit.** For every outcome in the table, the Execution transition and its
+   paired Task transition, with all required fields and timestamps, commit in one atomic
+   operation. Either both transitions commit or neither commits. No outcome is committed by
+   one entity alone.
+2. **No partial cross-entity outcome.** Neither entity can expose a partially completed
+   cross-entity outcome. No stored state, query, Event, or Message can show a Task `running`
+   with no active Execution, a final Task with an active Execution, or any Task/Execution
+   state pair outside the table and the entity contracts.
+3. **Rejected or interrupted operation.** A failed guard, rejected request, or interruption
+   before the atomic commit leaves the complete previous committed state of both Task and
+   Execution, changes no field on either, and records no accepted domain Event. An
+   interruption after the commit leaves both complete target states.
+4. **Coupling invariant after every commit.** After every committed outcome, exactly the one
+   Task/Execution pair in the matching table row is stored. The Task is `running` if and
+   only if exactly one Execution attempt is active, and a final Task has no active
+   Execution.
+5. **Concurrent outcomes.** Completion, failure, timeout, lease expiry, and cancellation
+   race through the same atomic compare-and-set on the Task/Execution pair. Only the first
+   atomic commit wins. Later or conflicting requests see the committed states of both
+   entities and fail their source-state or guard check. No race can produce contradictory
+   final states, such as Task `succeeded` with Execution `failed`, Task `failed` with
+   Execution `succeeded`, or two final outcomes for one outcome pair.
+6. **Pending cancellation.** Cancellation accepted for a `running` Task is a pending
+   request, not a Task transition. It is resolved by exactly one row of the table at the
+   atomic commit that ends the attempt; the Task never changes to `cancelled` while its
+   Execution stays active.
+7. **Late or fenced reports.** A late, stale, fenced, or rejected Worker report, Event, or
+   Message cannot apply only one half of a pair. If the pair cannot commit atomically, it is
+   rejected and both entities keep their previous committed states.
+
+### Lifecycle invariants
+
+1. Every stored lifecycle entity is in exactly one state defined for that entity. A missing,
+   unknown, or corrupt state is rejected and fails closed; it is never mapped to a default.
+2. Allowed transitions are exactly those in the entity transition tables and the matrix
+   above. Every other transition is forbidden and rejected with no state change.
+3. Terminal states have no outgoing transition. Task and Execution final states, Agent
+   `archived`, Schedule `archived`, Worker `stopped`, and Plugin `uninstalled` never reopen
+   or return to an earlier state.
+4. Each accepted transition is atomic with all required fields and timestamps. A rejected,
+   failed, or interrupted-before-commit transition leaves the complete previous state and
+   creates no accepted domain Event.
+5. Guards are evaluated against the current committed state at commit time. A stale read or
+   an earlier state value never authorizes a transition.
+6. At most one transition from a given source state succeeds in a race. The first atomic
+   commit is authoritative; later conflicting requests are rejected and cannot overwrite it.
+7. No state transition is a self-transition. A repeated completed request has no second
+   effect. Repeated cancellation is one pending request. Repeated Event acknowledgement is
+   harmless. Repeated Schedule occurrence evaluation creates at most one Task.
+8. The Agent lifecycle gates new work as defined in `## Agent`: an `archived` Agent has only
+   final Tasks and non-active Schedules; it cannot be enabled, disabled, assigned Tasks,
+   evaluated by Schedules, or changed in configuration, its Schedule records are read-only,
+   and its name is reusable only by a new Agent definition with a new `agent_id`.
+9. Agent Disable prevents new Task assignments and new Execution starts and does not cancel
+   running Executions. Agent Stop adds a cooperative cancellation request. Re-enabling an
+   Agent resumes future work only; suppressed Schedule occurrences never form a backlog.
+10. A Task is `running` if and only if exactly one Execution attempt is active for it. A
+    Task with a final state has no active or future attempt. `attempts_used` never decreases;
+    each retry is a new Execution attempt and never exceeds `max_attempts`. Every Task and
+    Execution outcome commits as the atomic pair defined in "Cross-entity atomicity: Task
+    and Execution outcomes".
+11. A Worker-driven Execution transition is valid only from the current lease holder with a
+    valid lease and before the attempt is final or timed out. A lease-expired Execution is
+    final `failed` with `lease_expired`; it is never `succeeded`, re-leased, or adopted.
+12. Worker `lost` detection is independent of any single Execution lease. `lost`, `draining`,
+    and `stopped` Workers never grant permissions or widen Agent access; a `stopped` Worker
+    has released every capacity slot, and a restarted process gets a new `worker_id`.
+13. A Schedule creates at most one Task per occurrence, only while `active` and only when
+    the owning Agent is `enabled` at the atomic commit. Suspended, completed, and archived
+    Schedules create no new Tasks; missed or suppressed occurrences are recorded, not
+    replayed as a batch, and an occurrence suppressed because the Agent was `disabled` or
+    `archived` is never converted into a recovery Task. A one-time Schedule enters
+    `completed` only after its single occurrence is consumed and cannot reopen.
+14. A Plugin in `disabled` or `uninstalled` cannot start a new extension invocation for
+    any Agent, and an existing Execution cannot use either state as permission to start
+    one. Plugin lifecycle is global to the Plugin record; per-Agent `capabilities`
+    configuration is not a Plugin lifecycle state. A globally enabled Plugin does not make
+    all its capabilities available to every Agent, removing one capability from one Agent
+    affects only that Agent and not the Plugin state, and re-enabling a Plugin does not
+    restore removed Agent capabilities. Enablement and capability selection do not grant
+    permission, trust, or execution authority; untrusted execution remains gated by ADR
+    0007.
+15. An accepted Event record is immutable and has state `recorded`. Event recording is
+    atomic with the transition it reports when persistence exists; delivery failure never
+    rolls back entity state. Event and Message duplication, replay, or late arrival never
+    reopens a terminal state, creates a second Task for an occurrence, starts a duplicate
+    active Execution, or grants permission.
+16. No lifecycle transition grants, widens, renews, or waives a permission or approval. An
+    Agent, Plugin, or Worker cannot self-grant; a Worker enforces only the owning Agent's
+    permissions; Agent Archive and permission-related configuration changes require the
+    human decision defined in `## Agent` and `security-model.md`.
+17. A persisted lifecycle state is changed only by an allowed atomic transition. Recovery
+    starts from the last committed state and performs no automatic repair or state guess.
+    Automatic transitions are limited to the system triggers listed in each entity contract.
+18. A paired Task/Execution outcome is all-or-nothing across both entities: both transitions
+    commit together or neither commits. No committed outcome leaves a Task/Execution state
+    pair that contradicts the coupling invariant or the atomic pairing table.
+
+### Lifecycle decisions and rationale
+
+- **Shared rules with entity-specific detail.** The cross-entity rules and matrix live here,
+  while each entity section keeps its detailed guards and effects. This avoids duplicate
+  divergent transition tables. The matrix adds no state and removes no accepted transition
+  from Agent, Task, Execution, Worker, Event, or Message.
+- **Schedule lifecycle completion.** The Schedule section previously had a lifecycle sketch
+  but no complete transition table. `created` is defined as transient like Agent `created`,
+  so no stored Schedule is left unevaluated and Archive preconditions remain meaningful.
+  Stored states are `active`, `suspended`, `completed`, and `archived`. Archive is allowed
+  from any non-archived stored state, and a one-time Schedule completes after its single
+  occurrence is consumed (Task created, or occurrence recorded as suppressed or
+  missed-and-skipped after policy resolution), because such a Schedule has no future
+  occurrence and otherwise could remain active forever. Agent-disabled or archived
+  suppression takes precedence over run once on recovery; run once on recovery applies
+  only to scheduler-downtime misses while the owning Agent is enabled. Rescheduling is not
+  a lifecycle transition, is allowed only before completion, and cannot reopen
+  `completed` or `archived`.
+- **Plugin lifecycle completion.** The existing linear sketch is retained and completed with
+  explicit re-enable (`disabled -> enabled`) and direct removal of a never-enabled install
+  (`installed -> uninstalled`). Disable is required before uninstall of an enabled Plugin,
+  preserving the explicit deactivation step in the existing lifecycle order and avoiding a
+  hidden deactivation side effect during uninstall. No `failed` or `updating` state is added;
+  verification failures do not advance the lifecycle, and update/upgrade behavior remains
+  Phase 11 work. The approved architecture decision of 2026-12-22 fixes the scope: Plugin
+  lifecycle is global to the Plugin record, while per-Agent `capabilities` configuration
+  controls which Plugin capabilities each Agent may use. No per-association lifecycle
+  state, association entity, or new Plugin state is introduced. Deactivating one capability
+  for one Agent is an Agent configuration change; global disables affect every Agent; and
+  re-enabling a Plugin does not restore capabilities removed from an Agent configuration.
+- **Duplicate and race handling.** Self-transitions are rejected as in every existing entity
+  contract. Cancellation while running remains a pending request rather than a new state,
+  so it does not conflict with the active attempt's final transition. Event acknowledgement
+  and Schedule occurrence evaluation keep their existing idempotency rules. Conflicts are
+  resolved by the first atomic commit; no new lock or fencing mechanism is defined here.
+- **Message has no lifecycle state machine.** The Event and Message contract defines an
+  immutable envelope and no Message delivery states. This lifecycle contract does not invent
+  Message delivery states; delivery mechanics remain deferred.
+- **Preserved accepted choices.** Agent Stop remains `enabled -> disabled` plus cooperative
+  cancellation with no `stopped` Agent state; Execution `expired` remains an event leading
+  to final `failed`; Worker `lost` does not recover without a new `worker_id`; Plugin
+  disable/uninstall does not implicitly cancel existing work; Event delivery failure never
+  rolls back entity state.
+
+### Unresolved boundaries and deferred implementation
+
+No unresolved contradiction blocks this lifecycle contract. The following items remain
+explicitly outside its decisions:
+
+- Persistence schema, transaction isolation, compare-and-set or locking mechanism, error
+  payload format, and repair tooling for a corrupt state belong to Phase 3 (and the API
+  phase for error shapes). No automatic repair of an unknown state is permitted before an
+  approved repair process exists.
+- Schedule occurrence suppression mechanics, rescheduling details, and durable scheduler
+  behavior belong to Phase 4. This contract fixes only the lifecycle outcomes and guards.
+- Cooperative cancellation, timeout and lease fencing, Worker heartbeats, and runtime
+  mechanisms belong to Phase 5.
+- Human approval UX, audit storage, and real sandbox/isolation implementation belong to
+  Phase 6 and Phase 11. Untrusted Plugin execution remains disabled until ADR 0007 is met.
+- Plugin verification-failure record retention, update/upgrade lifecycle, rollback, and
+  installation mechanics belong to Phase 11 (`p11-manager`, `p11-host`).
+- Event and Message transport, retry counts, acknowledgement timeout, dead-letter or replay
+  tooling, delivery cursors, ordering, and storage remain deferred by `## Event and Message`.
+
 ## What this document does not decide
 
 - Table names, column types, ORM classes, or migration files.
-- Scheduler library final choice.
-- Extension contract format.
+- Lifecycle persistence, transition enforcement mechanics (compare-and-set, locks, or
+  transaction isolation), state repair tooling, or recovery procedures.
+- Scheduler library final choice, Schedule rescheduling rules, or durable scheduler mechanics.
+- Extension contract format, Plugin update/upgrade lifecycle, or plugin manager mechanics.
 - Sandbox technology.
-- API endpoint shapes.
+- API endpoint shapes, HTTP status codes, or error payload format.
 - Event or Message transport, broker, queue, wire format, delivery guarantee level, event
   type catalog contents, or schema registry technology.
