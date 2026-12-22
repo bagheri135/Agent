@@ -70,7 +70,7 @@ These are design documents, not runtime features. Phase 0 was approved and close
 - Database backup and environment recovery; versioned migration tooling is implemented, but domain schema migrations remain future work.
 - SQLite persistence with a path to PostgreSQL.
 
-Nothing in the planned list exists in the code today. See [the architecture overview](docs/architecture/overview.md) for details.
+The remaining planned capabilities above are not implemented yet; the database migration tooling is the exception noted in the implemented section. See [the architecture overview](docs/architecture/overview.md) for details.
 
 ## Requirements
 
