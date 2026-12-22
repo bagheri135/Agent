@@ -1,6 +1,6 @@
 # Alembic Migration Infrastructure
 
-**Status:** Implemented for roadmap task `p3-alembic`; independent validation pending.  
+**Status:** Implemented for roadmap task `p3-alembic`; final exact-commit validation pending.  
 **Scope:** Versioned migration tooling, configuration, environment, and a root baseline revision. Domain tables and ORM metadata are not implemented by this task.
 
 ## Configuration and runtime

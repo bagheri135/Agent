@@ -12,14 +12,11 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# URL precedence: explicit override, non-default Agent settings, then Alembic ini URL.
-# Resolve explicit overrides before loading settings to avoid unrelated validation.
+# An explicit programmatic override is useful for tests and embedding applications.
+# Otherwise, Agent settings are the single source of truth, including the default URL.
 database_url = config.attributes.get("database_url")
 if database_url is None:
-    settings_url = get_settings().database_url
-    ini_url = config.get_main_option("sqlalchemy.url")
-    default_url = "sqlite:///./agent.db"
-    database_url = settings_url if settings_url != default_url else ini_url
+    database_url = get_settings().database_url
 
 # Escaping percent signs is required by ConfigParser's interpolation.
 config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
