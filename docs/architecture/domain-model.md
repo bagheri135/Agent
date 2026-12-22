@@ -2325,7 +2325,9 @@ contract; this lifecycle contract defines no Message state machine.
    accepted.
 2. **Atomicity and effects.** The new state, every field and timestamp required by the
    entity contract, and any domain Event that reports the accepted transition commit in one
-   atomic operation when persistence exists (Phase 3). The entity state is authoritative;
+   atomic operation when persistence exists (Phase 3). For Task and Execution outcomes, that
+   operation also includes the paired transition of the other entity as defined in
+   "Cross-entity atomicity: Task and Execution outcomes". The entity state is authoritative;
    failure to deliver an Event never rolls the transition back. A crash or rejection before
    commit leaves the complete previous state. A crash after commit leaves the complete new
    state.
@@ -2392,7 +2394,8 @@ contract; this lifecycle contract defines no Message state machine.
   with no output, while the Execution records its actual final state under `## Execution`
   (including `succeeded` or `failed` if it committed before cancellation ended the attempt).
   A final Task or Execution state is never overwritten by a late Worker report, Event, or
-  Message.
+  Message. Every paired Task and Execution outcome commits atomically as defined in
+  "Cross-entity atomicity: Task and Execution outcomes".
 - **Execution and Worker lifecycle independence.** Only the Worker holding the current lease
   may apply Worker-driven Execution transitions. Lease expiry and timeout are system
   triggers that produce final `failed` outcomes; `expired` is not a state. Worker `lost` is
@@ -2410,6 +2413,60 @@ contract; this lifecycle contract defines no Message state machine.
   not implicitly cancelled. `enabled` grants no permission, trust, or execution authority;
   untrusted Plugin execution stays gated by ADR 0007. Plugin lifecycle does not change
   Worker ownership, Event admission, Message rules, or Agent state.
+
+### Cross-entity atomicity: Task and Execution outcomes
+
+The Task coupling invariant (a Task is `running` if and only if exactly one Execution
+attempt is active) must hold after every committed outcome, not only at attempt start. The
+Execution transition and its corresponding Task transition therefore form one atomic
+cross-entity operation. This subsection defines that pairing normatively and adds no state
+or transition beyond the entity tables.
+
+| Outcome | Execution transition | Paired Task transition (same atomic commit) |
+| --- | --- | --- |
+| Attempt start | `(new attempt) -> created` | `queued -> running` (increments `attempts_used`) |
+| Success, no cancellation accepted | `running -> succeeded` | `running -> succeeded` (stores the validated output) |
+| Retryable failure | `running -> failed` (retryable error kind) | `running -> queued` (sets `next_attempt_at` and a new `queue_seq`) |
+| Non-retryable or exhausted failure | `running -> failed` (non-retryable error kind, invalid output, timeout, or `attempts_used = max_attempts`) | `running -> failed` |
+| Lease expiry before start | `leased -> failed` (`lease_expired`) | `running -> queued` when the Task retry policy classifies the error as retryable, attempts remain, and no cancellation is accepted; otherwise `running -> failed`; `running -> cancelled` when cancellation was accepted |
+| Lease expiry while running | `running -> failed` (`lease_expired`) | The same Task disposition as lease expiry before start |
+| Timeout | `running -> failed` (`timeout`) | `running -> cancelled` when cancellation was accepted; otherwise `running -> failed` |
+| Cancellation before lease acquisition | `created -> cancelled` | `running -> cancelled` (no output) |
+| Cancellation while leased | `leased -> cancelled` | `running -> cancelled` (no output) |
+| Cancellation while running ends the attempt | `running -> cancelled` | `running -> cancelled` (no output) |
+| Worker final outcome commits while cancellation is accepted | `running -> succeeded` or `running -> failed` (actual outcome under `## Execution`) | `running -> cancelled` (no output; the result is not stored as Task output) |
+
+Normative cross-entity atomicity rules:
+
+1. **Atomic pair commit.** For every outcome in the table, the Execution transition and its
+   paired Task transition, with all required fields and timestamps, commit in one atomic
+   operation. Either both transitions commit or neither commits. No outcome is committed by
+   one entity alone.
+2. **No partial cross-entity outcome.** Neither entity can expose a partially completed
+   cross-entity outcome. No stored state, query, Event, or Message can show a Task `running`
+   with no active Execution, a final Task with an active Execution, or any Task/Execution
+   state pair outside the table and the entity contracts.
+3. **Rejected or interrupted operation.** A failed guard, rejected request, or interruption
+   before the atomic commit leaves the complete previous committed state of both Task and
+   Execution, changes no field on either, and records no accepted domain Event. An
+   interruption after the commit leaves both complete target states.
+4. **Coupling invariant after every commit.** After every committed outcome, exactly the one
+   Task/Execution pair in the matching table row is stored. The Task is `running` if and
+   only if exactly one Execution attempt is active, and a final Task has no active
+   Execution.
+5. **Concurrent outcomes.** Completion, failure, timeout, lease expiry, and cancellation
+   race through the same atomic compare-and-set on the Task/Execution pair. Only the first
+   atomic commit wins. Later or conflicting requests see the committed states of both
+   entities and fail their source-state or guard check. No race can produce contradictory
+   final states, such as Task `succeeded` with Execution `failed`, Task `failed` with
+   Execution `succeeded`, or two final outcomes for one outcome pair.
+6. **Pending cancellation.** Cancellation accepted for a `running` Task is a pending
+   request, not a Task transition. It is resolved by exactly one row of the table at the
+   atomic commit that ends the attempt; the Task never changes to `cancelled` while its
+   Execution stays active.
+7. **Late or fenced reports.** A late, stale, fenced, or rejected Worker report, Event, or
+   Message cannot apply only one half of a pair. If the pair cannot commit atomically, it is
+   rejected and both entities keep their previous committed states.
 
 ### Lifecycle invariants
 
@@ -2439,7 +2496,9 @@ contract; this lifecycle contract defines no Message state machine.
    Agent resumes future work only; suppressed Schedule occurrences never form a backlog.
 10. A Task is `running` if and only if exactly one Execution attempt is active for it. A
     Task with a final state has no active or future attempt. `attempts_used` never decreases;
-    each retry is a new Execution attempt and never exceeds `max_attempts`.
+    each retry is a new Execution attempt and never exceeds `max_attempts`. Every Task and
+    Execution outcome commits as the atomic pair defined in "Cross-entity atomicity: Task
+    and Execution outcomes".
 11. A Worker-driven Execution transition is valid only from the current lease holder with a
     valid lease and before the attempt is final or timed out. A lease-expired Execution is
     final `failed` with `lease_expired`; it is never `succeeded`, re-leased, or adopted.
@@ -2467,6 +2526,9 @@ contract; this lifecycle contract defines no Message state machine.
 17. A persisted lifecycle state is changed only by an allowed atomic transition. Recovery
     starts from the last committed state and performs no automatic repair or state guess.
     Automatic transitions are limited to the system triggers listed in each entity contract.
+18. A paired Task/Execution outcome is all-or-nothing across both entities: both transitions
+    commit together or neither commits. No committed outcome leaves a Task/Execution state
+    pair that contradicts the coupling invariant or the atomic pairing table.
 
 ### Lifecycle decisions and rationale
 

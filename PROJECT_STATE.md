@@ -3,16 +3,21 @@
 This file is the single authoritative record of the actual state of the Agent project. Every
 future implementation milestone must update this file before it can be accepted for review.
 
-- Last updated: 2026-12-21
+- Last updated: 2026-12-22
 - Updated during: Phase 2 Mission `p2-lifecycle` — «طراحی State Machine و انتقال‌های مجاز
   وضعیت» — documentation only on branch `feature/p2-lifecycle-contract`, baseline `main` at
-  `1319b393ec54ae154c02a48e2d0f7cb67584063b`. Changes are uncommitted in the working tree
-  because this mission prohibits commit, push, PR, and merge. The cross-entity lifecycle
-  contract is drafted in `docs/architecture/domain-model.md`; independent review is pending
-  and `p2-lifecycle` is not ticked. Roadmap unchanged: 131 tasks, 34 checked, 97 remaining,
-  Phase 0 12/12, Phase 1 16/16, Phase 2 6/9; SHA-256
+  `1319b393ec54ae154c02a48e2d0f7cb67584063b`. The cross-entity lifecycle contract in
+  `docs/architecture/domain-model.md` is committed and pushed at
+  `4e143137853acfe77235b8fbc84613ef3ed15956` (parent
+  `1319b393ec54ae154c02a48e2d0f7cb67584063b`). Mandatory architecture review corrections
+  are committed and pushed on the same branch. No PR was created and nothing was merged;
+  `main` remains at `1319b393ec54ae154c02a48e2d0f7cb67584063b`; independent architecture
+  review is pending and `p2-lifecycle` is not ticked. Roadmap unchanged: 131 tasks, 34
+  checked, 97 remaining, Phase 0 12/12, Phase 1 16/16, Phase 2 6/9; SHA-256
   `8898b89e0eb637910ccfb9aa7ab698a7dbcdc2a358547a04d8faa430d4e7599f`. No code, schema, API,
-  runtime, or test change exists.
+  runtime, or test change exists. Historical state (2026-12-21): changes were uncommitted
+  in the working tree because the original mission prohibited commit, push, PR, and merge;
+  that state ended with commit `4e143137853acfe77235b8fbc84613ef3ed15956`.
 - Status source: `git fetch` and direct inspection of the local repository, remote GitHub
   state, GitHub API, and GitHub Actions runs on 2026-12-21.
 - Historical verified `main` HEAD (at the previous consistency update):
@@ -71,8 +76,9 @@ only explicitly approved checkbox states are synchronized there.
   success). PR #6 (`p2-events`) is merged into `main` as squash merge commit
   `38e1e3f8cca51cae672866aae698f7ce9078f1ae` (CI run 50912037773, success). PR #7
   (`p2-plugin-contract`) is merged into `main` as squash merge commit
-  `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b` (CI run 50922110944, success). No active feature
-  mission branch exists; `feature/p2-plugin-contract` is a historical merged branch (not
+  `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b` (CI run 50922110944, success). The only active
+  feature mission branch is `feature/p2-lifecycle-contract` (Phase 2 `p2-lifecycle` in
+  progress, not merged); `feature/p2-plugin-contract` is a historical merged branch (not
   deleted), and `feature/p2-events-contract` is also a historical merged branch.
 - Historical verified `main` HEAD (at the previous consistency update):
   `95e25588963ed5070c18feb2877ca053969311df` (the post-merge reconciliation commit
@@ -201,7 +207,9 @@ only explicitly approved checkbox states are synchronized there.
     `p2-plugin-contract` was approved, closed, and merged by PR #7 (squash merge commit
     `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b`; CI run 50922110944, success); the roadmap
     checkbox is checked on `main`. `p2-lifecycle` is in progress on branch
-    `feature/p2-lifecycle-contract` (documentation only, uncommitted, not ticked); later
+    `feature/p2-lifecycle-contract` (documentation only; contract commit
+    `4e143137853acfe77235b8fbc84613ef3ed15956` pushed to the branch, mandatory review
+    corrections committed on the same branch, no PR created, not merged, not ticked); later
     Phase 2 tasks are not started.
 
 ## 5. Current Approved Phase
@@ -249,7 +257,9 @@ only explicitly approved checkbox states are synchronized there.
   `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b`; CI run 50922110944, success); the roadmap
   checkbox is checked on `main`. Current mission: `p2-lifecycle` — «طراحی State Machine و
   انتقال‌های مجاز وضعیت» — is in progress on branch `feature/p2-lifecycle-contract`;
-  documentation only, uncommitted, review pending, and roadmap checkbox not ticked. No
+  documentation only; contract commit `4e143137853acfe77235b8fbc84613ef3ed15956` pushed to
+  the branch, mandatory review corrections committed on the same branch; no PR created,
+  not merged, review pending, and roadmap checkbox not ticked. No
   next mission is issued yet; no later Phase 2 task is authorized until the technical lead
   issues a separate mission.
 
@@ -437,7 +447,9 @@ verification requirements of each phase.
   schema, permission catalog, runtime, and enforcement remain deferred to Phases 6 and 11.
 - Phase 2 Mission `p2-lifecycle` (in progress; documentation only; roadmap checkbox not
   ticked; branch `feature/p2-lifecycle-contract`, baseline `main` at
-  `1319b393ec54ae154c02a48e2d0f7cb67584063b`; changes uncommitted, no commit/push/PR): the
+  `1319b393ec54ae154c02a48e2d0f7cb67584063b`; contract commit
+  `4e143137853acfe77235b8fbc84613ef3ed15956` pushed to the branch; mandatory review
+  corrections committed on the same branch; no PR created; not merged): the
   cross-entity lifecycle contract is added to `docs/architecture/domain-model.md`. It
   expands Schedule's lifecycle with an explicit state and transition table (transient
   `created`, stored `active`/`suspended`/`completed`/`archived`, one-time completion after
@@ -453,7 +465,11 @@ verification requirements of each phase.
   Task, Execution, Worker, Event, and Message state models are preserved without new
   states. No executable tests cover the lifecycle contract; atomic transition mechanisms,
   Schedule rescheduling, Plugin update/verification-failure retention, runtime enforcement,
-  and repair tooling remain deferred. Independent architecture review is pending.
+  and repair tooling remain deferred. The first independent architecture review of
+  `4e143137853acfe77235b8fbc84613ef3ed15956` required two corrections: an explicit
+  normative cross-entity atomicity rule for Task and Execution outcomes, and corrected
+  current-state wording in this file. Both corrections are applied on the same branch;
+  independent architecture review is pending.
 - The Worker contract in `docs/architecture/domain-model.md` was expanded: Worker identity
   and ownership (independent of host/process identity), capacity and concurrency (advertised
   at registration, consumed at the Execution lease grant, released at the Execution final
@@ -857,13 +873,20 @@ not deleted. This post-merge reconciliation commit changes only `PROJECT_STATE.m
 and CI run are recorded in the reconciliation final report because this file cannot contain
 the SHA of its own commit.
 
-Phase 2 Mission `p2-lifecycle` branch record (2026-12-21): branch
+Phase 2 Mission `p2-lifecycle` branch record (2026-12-21, updated 2026-12-22): branch
 `feature/p2-lifecycle-contract`, created from `main` at
 `1319b393ec54ae154c02a48e2d0f7cb67584063b`. Mission scope is documentation only:
-`docs/architecture/domain-model.md` and `PROJECT_STATE.md`. Changes are uncommitted in the
-working tree; no commit was created, because this mission prohibits committing, pushing,
-opening a PR, merging, and roadmap changes. No roadmap task is ticked and the official
-roadmap HTML is unchanged.
+`docs/architecture/domain-model.md` and `PROJECT_STATE.md`. Historical state (2026-12-21):
+changes were uncommitted in the working tree because the original mission prohibited
+committing, pushing, opening a PR, merging, and roadmap changes. That state ended with
+contract commit `4e143137853acfe77235b8fbc84613ef3ed15956` (parent
+`1319b393ec54ae154c02a48e2d0f7cb67584063b`), pushed to
+`origin/feature/p2-lifecycle-contract`. Mandatory architecture review corrections are
+committed and pushed on the same branch; the correction commit SHA and its parent are
+recorded in the correction final report because this file cannot contain the SHA of its own
+commit. No PR was created; no merge was made; `main` remains at
+`1319b393ec54ae154c02a48e2d0f7cb67584063b`. No roadmap task is ticked and the official
+roadmap HTML is unchanged. Independent architecture review is pending.
 
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
@@ -1228,8 +1251,9 @@ Recorded only as deferred items; they are not approved scope and add no phases:
   Permission» — approved, closed, and merged; roadmap checkbox `p2-plugin-contract` is
   checked on `main`. Current mission: `p2-lifecycle` — «طراحی State Machine و انتقال‌های
   مجاز وضعیت» — is in progress on branch `feature/p2-lifecycle-contract`; documentation
-  only, uncommitted, review pending, and the roadmap checkbox is not ticked. No next
-  mission is issued yet. No later Phase 2 task is authorized until the technical lead
+  only; contract commit `4e143137853acfe77235b8fbc84613ef3ed15956` pushed to the branch,
+  mandatory review corrections committed on the same branch; no PR created, not merged,
+  review pending, and the roadmap checkbox is not ticked. No next mission is issued yet. No later Phase 2 task is authorized until the technical lead
   issues the next mission.
 
 ## 22. Recovery and Portability Status
