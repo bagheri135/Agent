@@ -1452,7 +1452,7 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 
 - Phase 3 mission `p3-db-design` — «طراحی Schema و روابط دیتابیس» — is technically approved, merged, and closed on 2026-12-22 through PR #18, squash merge commit `0a2f078b0d7f8a72df98100c4be1871532a7bfdc`. The roadmap checkbox is checked after post-merge validation.
 - Post-merge validation on exact main SHA `0a2f078b0d7f8a72df98100c4be1871532a7bfdc` passed: `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest` (1 passed), and `uv build`. Freebuff reported clean working tree before/after and no mismatches.
-- Next roadmap task after `p3-db-design`: Phase 3 `p3-sqlalchemy` — «پیاده‌سازی لایه SQLAlchemy و مدیریت Session». This task was completed and merged through PR #19; see section 25. The next roadmap task is `p3-alembic`, not started and requiring a separate technical-lead mission.
+- Phase 3 `p3-sqlalchemy` — «پیاده‌سازی لایه SQLAlchemy و مدیریت Session» — was completed and merged through PR #19; see section 25. The next task `p3-alembic` is implemented in PR #20 and is undergoing final independent validation; it is not accepted or merged yet.
 
 ## 22. Recovery and Portability Status
 
@@ -1528,4 +1528,14 @@ At the end of every milestone:
 - Freebuff validated exact SHA `9d70d618d251bce67c929b026400a1310a9c207b`: `uv sync --locked` PASS; `uv run ruff check .` PASS; `uv run ruff format --check .` PASS (35 files); `uv run pytest` PASS (6 passed); `uv build` PASS (sdist and wheel). HEAD matched 1/1; working tree clean before and after; no errors or mismatches.
 - User authorized merge after validation. PR #19 squash-merged into `main` as commit `3b890e7af8e17493c25af663749a509c501613a5`.
 - Roadmap checkbox `p3-sqlalchemy` was checked by ChatGPT after review and validation; roadmap update commit `e8d8b2980f71c22dc87d6a707e49f0eac23b3d74`. Current expected roadmap progress: 131 tasks total, 39 checked, 92 unchecked; Phase 3 2/8.
-- Next task in official order: Phase 3 `p3-alembic` — Alembic migration infrastructure. It has not started; separate mission scope and acceptance criteria must be issued before implementation.
+- Next task in official order: Phase 3 `p3-alembic` — Alembic migration infrastructure. Implementation is present in PR #20 and awaiting final validation and technical acceptance; no subsequent roadmap task is authorized.
+
+
+## 26. Phase 3 `p3-alembic` — Migration Infrastructure Implementation and Validation (2026-12-22)
+
+- Mission: `p3-alembic` — versioned Alembic migration infrastructure only. Scope is Alembic runtime dependency and lock, root configuration, application-settings-driven migration environment, reusable revision template, empty root baseline revision, SQLite migration tests, and supporting documentation. No domain ORM metadata/tables, autogeneration, CRUD, Agent persistence, lifecycle behavior, PostgreSQL validation, or API endpoints are included.
+- PR #20: https://github.com/bagheri135/Agent/pull/20; original implementation head `89f79a63ad89a903df4d4e7a4b87501c6d692b0f`. The PR branch was based on an earlier main and its state/README had become stale after PR #19. The synchronization commit retains both the PR head and current main as parents, preserving the existing SQLAlchemy work and its history.
+- Final review correction: Alembic now treats the resolved Agent setting `AGENT_DATABASE_URL` (via `get_settings().database_url`) as authoritative even when it equals the default SQLite URL. An explicit `config.attributes["database_url"]` override remains available for programmatic/test use. The previous heuristic that treated a default-valued setting as absent and fell back to `alembic.ini` has been removed.
+- Validation evidence for the pre-correction PR head `89f79a63ad89a903df4d4e7a4b87501c6d692b0f`: Freebuff reported `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest` (11 passed), and `uv build` all passed; working tree clean before and after. This evidence does not validate the final correction/synchronization commit; a fresh exact-SHA validation is required.
+- Roadmap status: `p3-alembic` remains unchecked until final review and exact-SHA validation are accepted. Current main baseline before synchronization had 39 of 131 tasks checked, including `p3-sqlalchemy`; expected count after later acceptance and checkbox update is 40 of 131, not 41.
+- Remaining gate: Freebuff must pull and validate the exact synchronization SHA; technical acceptance and PR merge decision follow only after that report. No next task is authorized before closure.

@@ -16,7 +16,7 @@
 
 Agent is designed to run on your own machine, manage multiple independent agents, and execute scheduled work without mandatory paid AI services. Deterministic, routine jobs will not require model calls. Local model providers such as Ollama will remain optional.
 
-> **Development status:** Phase 0 (product definition and architecture) and Phase 1 (the initial application foundation) are complete and closed. Phase 1 was merged into `main` through [PR #1](https://github.com/bagheri135/Agent/pull/1) on 2026-12-21. Phase 2 has not started. The project is not yet at a feature-complete release stage. See [PROJECT_STATE.md](PROJECT_STATE.md) for the authoritative status.
+> **Development status:** Phases 0–2 are complete and closed. Phase 3 is in progress: database schema design ([PR #18](https://github.com/bagheri135/Agent/pull/18)) and the SQLAlchemy session layer ([PR #19](https://github.com/bagheri135/Agent/pull/19)) are merged; Alembic migration infrastructure is under final validation in [PR #20](https://github.com/bagheri135/Agent/pull/20). The project is not yet at a feature-complete release stage. See [PROJECT_STATE.md](PROJECT_STATE.md) for the authoritative status.
 
 ## Project principles
 
@@ -49,7 +49,7 @@ Agent is in an early stage. This section separates what exists today from what i
 - [`docs/architecture/`](docs/architecture/): overview, domain model, security model, phase acceptance criteria for all 15 roadmap phases, and data retention and recovery requirements.
 - [`docs/decisions/`](docs/decisions/): architecture decision records (ADRs).
 
-These are design documents, not runtime features. Phase 0 was approved and closed on 2026-12-20. Phase 1 is closed: all 16 Phase 1 tasks are checked, and PR #1 was merged into `main` on 2026-12-21. Phase 2 has not started.
+These are design documents, not runtime features. Phase 0 was approved and closed on 2026-12-20. Phase 1 is closed: all 16 Phase 1 tasks are checked, and PR #1 was merged into `main` on 2026-12-21. Phase 2 is also complete and closed. Phase 3 is in progress; see [PROJECT_STATE.md](PROJECT_STATE.md) for accepted implementation details and current validation gates.
 
 ### Planned — not implemented yet
 
@@ -62,7 +62,8 @@ These are design documents, not runtime features. Phase 0 was approved and close
 - Optional local LLM integration through Ollama.
 - Management API, dashboard, monitoring, logs, error handling, and recovery.
 - Backup, migration, and environment recovery.
-- SQLite persistence with a path to PostgreSQL.
+- Domain ORM entities and Agent persistence beyond the currently implemented SQLAlchemy Engine/session infrastructure.
+- Domain schema migrations beyond the empty Alembic baseline.
 
 Nothing in the planned list exists in the code today. See [the architecture overview](docs/architecture/overview.md) for details.
 
