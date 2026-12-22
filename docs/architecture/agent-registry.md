@@ -56,6 +56,6 @@ Physical deletion is intentionally absent. Archive is terminal and read-only. Th
 
 - Permission grant schema, authorization provenance, and approval/enforcement: Phase 6 (p6-permissions, p6-approval).
 - Task/Schedule admission fencing and Archive dependency checks: future Phase 4/5 persistence and dispatch work.
-- Phase-wide integration coverage: p3-tests.
+- Phase-wide SQLite database, migration, Registry, configuration, and lifecycle integration coverage: accepted on main through PR #24.
 - PostgreSQL validation and operational path: p3-postgres.
 - Task, Schedule, Execution, Worker, Plugin, Event, and Message persistence: later roadmap tasks.
