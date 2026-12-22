@@ -16,7 +16,7 @@
 
 Agent is designed to run on your own machine, manage multiple independent agents, and execute scheduled work without mandatory paid AI services. Deterministic, routine jobs will not require model calls. Local model providers such as Ollama will remain optional.
 
-> **Development status:** Phase 0 (product definition and architecture) and Phase 1 (the initial application foundation) are complete and closed. Phase 1 was merged into `main` through [PR #1](https://github.com/bagheri135/Agent/pull/1) on 2026-12-21. Phase 2 has not started. The project is not yet at a feature-complete release stage. See [PROJECT_STATE.md](PROJECT_STATE.md) for the authoritative status.
+> **Development status:** Phase 0 (product definition and architecture) and Phase 1 (the initial application foundation) are complete and closed. Phase 1 was merged into `main` through [PR #1](https://github.com/bagheri135/Agent/pull/1) on 2026-12-21. Phase 2 (Core Architecture & Domain Model) is complete and closed; Phase 3 (Database Persistence) is in progress. The project is not yet at a feature-complete release stage. See [PROJECT_STATE.md](PROJECT_STATE.md) for the authoritative status.
 
 ## Project principles
 
@@ -51,6 +51,12 @@ Agent is in an early stage. This section separates what exists today from what i
 
 These are design documents, not runtime features. Phase 0 was approved and closed on 2026-12-20. Phase 1 is closed: all 16 Phase 1 tasks are checked, and PR #1 was merged into `main` on 2026-12-21. Phase 2 has not started.
 
+### Implemented — Phase 3 database infrastructure (domain schema still proposed)
+
+- SQLAlchemy Engine and transaction-scoped Session infrastructure (`p3-sqlalchemy`).
+- Alembic versioned migration configuration and initial empty baseline revision (`p3-alembic`, validation pending).
+- The proposed domain schema is not yet implemented as ORM tables; see [database schema design](docs/architecture/database-schema.md) and [Alembic migration workflow](docs/architecture/alembic-migrations.md).
+
 ### Planned — not implemented yet
 
 - Multiple independent agents and per-agent configuration.
@@ -61,7 +67,7 @@ These are design documents, not runtime features. Phase 0 was approved and close
 - Tool registry and model provider abstraction.
 - Optional local LLM integration through Ollama.
 - Management API, dashboard, monitoring, logs, error handling, and recovery.
-- Backup, migration, and environment recovery.
+- Database backup and environment recovery; versioned migration tooling is implemented, but domain schema migrations remain future work.
 - SQLite persistence with a path to PostgreSQL.
 
 Nothing in the planned list exists in the code today. See [the architecture overview](docs/architecture/overview.md) for details.
@@ -141,6 +147,7 @@ file. See [`.env.example`](.env.example) for the available variables. Never comm
 
 - [Approved roadmap](docs/roadmap/Agent_Roadmap.html): approved roadmap and single authoritative source of scope; approved checkbox states are recorded in this repository file.
 - [`PROJECT_STATE.md`](PROJECT_STATE.md): authoritative current project state.
+- [Alembic migration workflow](docs/architecture/alembic-migrations.md): versioned database migrations and baseline commands.
 - [Architecture overview](docs/architecture/overview.md): architecture and component status.
 - [Domain model](docs/architecture/domain-model.md): domain boundaries.
 - [Security and permissions model](docs/architecture/security-model.md): security and permissions.
