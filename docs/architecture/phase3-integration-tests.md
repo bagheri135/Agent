@@ -1,6 +1,6 @@
 # Phase 3 Database, Migration, and Registry Integration Tests
 
-**Status:** Implemented in the `p3-tests` pull request; exact-head validation and merge are pending.  
+**Status:** Accepted and merged into `main` through PR #24 (2026-12-22).  
 **Roadmap scope:** `p3-tests` only — integration tests for the database, Alembic migrations, and Agent Registry.
 
 ## Test environment
