@@ -2016,3 +2016,16 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Phase 3 is **accepted, merged, roadmap-closed, and complete**. The next authorized task
   in strict roadmap order is Phase 4 `p4-scheduler` — «طراحی Scheduler مستقل از چرخه
   درخواست‌های API». No later Phase 4 task is included in this mission.
+
+
+## 39. Phase 4 `p4-scheduler` — Dedicated Scheduler Process Design Submitted (2026-12-22)
+
+- Mission: the first Phase 4 roadmap task only: `p4-scheduler` — «طراحی Scheduler مستقل از چرخه درخواست‌های API».
+- Main baseline after Phase 3 closure: `0d943daf108580bccbd9d867dcf5cff9975ce736`.
+- Phase 3 is closed: PR #25 was squash-merged as `f9c7fac3ab9bc3468b0421f717c305d42a8f34c3`; the repository-preserving roadmap/state synchronization commit is `0d943daf108580bccbd9d867dcf5cff9975ce736`. The official roadmap is 45/131 and Phase 3 is 8/8.
+- Created branch `feature/p4-scheduler-design` from the verified main baseline.
+- This submission defines the Scheduler as a dedicated long-lived process independent of FastAPI request handling and API lifespan. It specifies explicit construct/start/run/graceful-shutdown boundaries, responsibilities and exclusions, clock/time-zone requirements, failure isolation, least-privilege constraints, and interfaces to the remaining Phase 4 tasks.
+- ADR 0014 records the process boundary. APScheduler 3.11.x is selected as an adapter-level trigger-engine candidate only; no dependency, runtime scheduler, Schedule table, queue, migration, API, Worker, or dispatch implementation is introduced.
+- Durable dispatch, interval/cron/one-shot semantics, minute precision, idempotency, concurrency, recovery, and integration/load tests remain excluded and are owned by their exact later roadmap items.
+- No roadmap checkbox was changed. `p4-scheduler` remains unchecked pending independent review and exact-SHA Freebuff validation. The next roadmap item after its acceptance is `p4-dispatch`; no later item is authorized.
+- Freebuff is validation-only. ChatGPT owns implementation, review, Git operations, and roadmap/state synchronization.

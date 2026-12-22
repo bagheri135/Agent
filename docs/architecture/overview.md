@@ -14,7 +14,8 @@ component.
 ## Status values
 
 - **Implemented**: the component exists in the code and does work.
-- **Planned**: the component is part of the design, but no code exists yet.
+- **Designed**: the component's architecture and boundaries are documented and accepted, but runtime code may not exist yet.
+- **Planned**: the component is part of the design, but its detailed architecture or implementation is not yet complete.
 - **Not yet designed**: the component is required, but its design is still open.
 
 ## Component status
@@ -23,7 +24,7 @@ component.
 | --- | --- | --- |
 | Agent Registry | Planned | Stores agent definitions, configuration, and responsibilities. |
 | Agent Runtime | Planned | Loads an agent and runs its tasks in an isolated context. |
-| Scheduler | Planned | Runs jobs on minute-level recurring schedules. Candidate: APScheduler 3.11.x. |
+| Scheduler | Designed (Phase 4) | Dedicated long-lived process, independent of FastAPI lifecycle; due-occurrence evaluation only. Runtime implementation is pending. |
 | Task Queue | Planned | Holds pending tasks with state and retry information. |
 | Execution Workers | Planned | Take tasks from the queue and run them. |
 | Orchestrator | Planned | Coordinates agents, tasks, and lifecycle events. |
@@ -39,21 +40,26 @@ component.
 
 ## Modular monolith
 
-Agent starts as a single Python application with clear internal modules. Each component listed
+Agent is developed as one Python codebase with clear internal modules. Each component listed
 above will be a module (or package) inside `src/agent/`, with explicit interfaces between
-modules.
+modules. The codebase may expose multiple supervised process entry points when a component
+has an independent lifecycle; the Management API and the Scheduler are separate processes,
+not separate microservices.
 
 This approach is preferred over microservices for these reasons:
 
-1. **Simpler operations.** One process, one deployment, one set of logs.
-2. **Simpler development.** One repository, one test suite, one dependency environment.
-3. **No network boundary between components.** Components call each other directly, so there is
-   no need for service discovery, message brokers, or distributed tracing at the start.
+1. **Simpler operations.** One repository, one dependency environment, and a small number of
+   explicitly supervised local processes.
+2. **Simpler development.** One repository, one test suite, and shared application configuration.
+3. **No network boundary between internal components.** Components use application interfaces
+   directly, so there is no need for service discovery, message brokers, or distributed tracing
+   at the start.
 4. **Easier refactoring.** Module boundaries can change quickly while the design is still new.
-5. **Local-first fit.** A single-machine platform does not need separate services per component.
+5. **Local-first fit.** A single-machine platform does not need independently deployed services
+   for each component.
 
-A component can become a separate service later only if a measured need appears. Module
-boundaries make that change possible without a rewrite.
+A component can become an independently deployed service later only if a measured need appears.
+Module boundaries make that change possible without a rewrite.
 
 ## Storage: SQLite first, PostgreSQL later
 
@@ -97,5 +103,6 @@ New components are added as new packages under `src/agent/` when their design is
 - [Phase Acceptance Criteria](phase-acceptance-criteria.md)
 - [Phase 3 Integration Tests](phase3-integration-tests.md)
 - [PostgreSQL Compatibility and Test Path](postgresql.md)
+- [Scheduler Architecture](scheduler.md)
 - [Data Retention and Recovery](data-retention-and-recovery.md)
 - [Architecture Decision Records](../decisions/)
