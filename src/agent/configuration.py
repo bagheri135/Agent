@@ -26,8 +26,15 @@ _CONFIGURATION_KEYS = {
 }
 _TASK_DEFAULT_KEYS = {"priority", "max_attempts", "timeout_seconds"}
 _SECRET_KEY_PARTS = {
-    "password", "passwd", "token", "secret", "apikey", "privatekey",
-    "credential", "authorization", "accesskey",
+    "password",
+    "passwd",
+    "token",
+    "secret",
+    "apikey",
+    "privatekey",
+    "credential",
+    "authorization",
+    "accesskey",
 }
 
 
@@ -84,7 +91,8 @@ def _valid_identifier(value: object) -> bool:
         _non_empty_string(value)
         and isinstance(value, str)
         and not any(
-            character.isspace() or unicodedata.category(character) in {"Cc", "Cf"}
+            character.isspace()
+            or unicodedata.category(character) in {"Cc", "Cf"}
             for character in value
         )
     )
@@ -214,11 +222,15 @@ def _validate_document(document: object) -> dict[str, Any]:
                 _issue(issues, "task_defaults", "task_defaults.unknown_key")
                 continue
             if key == "priority" and (
-                not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= 5
+                not isinstance(value, int)
+                or isinstance(value, bool)
+                or not 1 <= value <= 5
             ):
                 _issue(issues, f"task_defaults.{key}", "task_defaults.out_of_range")
             elif key == "max_attempts" and (
-                not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= 10
+                not isinstance(value, int)
+                or isinstance(value, bool)
+                or not 1 <= value <= 10
             ):
                 _issue(issues, f"task_defaults.{key}", "task_defaults.out_of_range")
             elif key == "timeout_seconds" and (
