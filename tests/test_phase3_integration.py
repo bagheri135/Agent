@@ -63,6 +63,8 @@ def test_migrations_upgrade_downgrade_and_reupgrade_real_database_file(tmp_path:
             "alembic_version",
             "agents",
             "agent_configs",
+            "queue_counters",
+            "tasks",
         }
     finally:
         database.dispose()
