@@ -23,7 +23,7 @@ component.
 | --- | --- | --- |
 | Agent Registry | Planned | Stores agent definitions, configuration, and responsibilities. |
 | Agent Runtime | Planned | Loads an agent and runs its tasks in an isolated context. |
-| Scheduler | Planned | Runs jobs on minute-level recurring schedules. Candidate: APScheduler 3.11.x. |
+| Scheduler | Designed (Phase 4) | Dedicated long-lived process, independent of FastAPI lifecycle; due-occurrence evaluation only. Runtime implementation is pending. |
 | Task Queue | Planned | Holds pending tasks with state and retry information. |
 | Execution Workers | Planned | Take tasks from the queue and run them. |
 | Orchestrator | Planned | Coordinates agents, tasks, and lifecycle events. |
@@ -97,5 +97,6 @@ New components are added as new packages under `src/agent/` when their design is
 - [Phase Acceptance Criteria](phase-acceptance-criteria.md)
 - [Phase 3 Integration Tests](phase3-integration-tests.md)
 - [PostgreSQL Compatibility and Test Path](postgresql.md)
+- [Scheduler Architecture](scheduler.md)
 - [Data Retention and Recovery](data-retention-and-recovery.md)
 - [Architecture Decision Records](../decisions/)
