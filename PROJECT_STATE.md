@@ -1652,8 +1652,46 @@ contract gaps; migration/revision details; exact test commands and outputs; Ruff
 results; exact branch HEAD; clean working-tree evidence; and explicit confirmation that
 excluded roadmap tasks and roadmap checkboxes were untouched.
 
-**Workflow:** implementation may proceed on a dedicated feature branch and PR. Freebuff is
-the implementer for this mission and must not merge or tick the roadmap. After the report,
-ChatGPT performs independent review and authorizes exact-SHA validation. The task is not
-complete until review, validation, merge, roadmap synchronization, and this state record
-are all closed.
+**Workflow and role boundary:** ChatGPT is the sole implementation executor and technical owner: it changes code and documentation, creates branches and commits, opens PRs, performs independent review, and after acceptance merges and synchronizes the roadmap. Freebuff is validation-only: it may pull the exact requested SHA, execute only the five explicitly authorized commands, and return the raw report. Freebuff must not edit files, commit, push, create branches or PRs, merge, or tick roadmap items. The task is not complete until review, exact-SHA validation, merge, roadmap synchronization, and this state record are all closed.
+
+
+## 29. Phase 3 `p3-registry` — Implementation Submitted for Exact-SHA Validation (2026-12-22)
+
+- Implementation branch: `feature/p3-agent-registry`, created directly from the verified
+  `main` baseline `f837bed3fd1923294732d11f8f2c6e1271c0a5ef`.
+- Pull request: #21, `https://github.com/bagheri135/Agent/pull/21`. The PR is intentionally
+  unmerged and the `p3-registry` roadmap checkbox remains unchecked pending independent
+  review and exact-SHA validation.
+- ChatGPT is the sole implementation executor and Git owner. Freebuff has no implementation,
+  editing, commit, push, branch, PR, merge, or roadmap permissions. Freebuff's only authorized
+  validation work is pulling the exact SHA specified by ChatGPT, running the five listed
+  commands, and returning their unmodified outputs.
+- Added SQLAlchemy mappings for `agents` and `agent_configs`, a UTC-aware timestamp type,
+  and Registry operations for registration, retrieval, listing, and metadata updates.
+  Registration writes a disabled Agent and its required schema-version-1 default configuration
+  in one `Database.session_scope()` transaction. Physical deletion and lifecycle transitions
+  are deliberately absent.
+- Normalized names use NFC, trimming, and case-folding. A partial unique index enforces
+  uniqueness among non-archived Agents; archived names may be reused with a new UUID.
+  The migration adds checks for stored statuses, archived timestamp consistency, metadata
+  lengths, configuration envelope values, and matching Agent/config identity.
+- Added revision `0002_agent_registry`; the `0001_initial_schema_baseline` file remains
+  unchanged. A deferred circular FK pair requires both Agent and configuration rows to exist
+  at transaction commit. SQLite connections now explicitly enable FK enforcement. The
+  migration uses dialect-specific table-creation ordering so PostgreSQL can add its second FK
+  after both tables exist; this is not a PostgreSQL compatibility acceptance, which remains
+  `p3-postgres`.
+- Added focused Registry tests for default configuration provisioning, create/read/update/list,
+  Unicode name conflicts and archived-name reuse, transaction rollback, invalid metadata,
+  archived read-only behavior, and unknown identifiers. Migration tests now verify the
+  Registry schema upgrade/downgrade cycle. Existing database session tests cover SQLite FK
+  enforcement.
+- Updated `README.md`, `docs/architecture/database-schema.md`,
+  `docs/architecture/alembic-migrations.md`, `docs/architecture/sqlalchemy-session.md`,
+  and added `docs/architecture/agent-registry.md`.
+- No roadmap checkbox was changed. The approved roadmap remains 40/131 overall and Phase 3
+  remains 3/8. The next tasks `p3-config`, `p3-lifecycle`, `p3-tests`, and
+  `p3-postgres` remain excluded from this PR.
+- Validation status: **not yet validated by Freebuff**. Do not mark this mission accepted
+  until ChatGPT independently reviews the exact PR diff and Freebuff reports all five
+  commands against the exact PR head SHA.

@@ -4,10 +4,19 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import lru_cache
 
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 from agent.core.config import get_settings
+
+
+def _enable_sqlite_foreign_keys(connection: object, _record: object) -> None:
+    """Enable SQLite FK enforcement for every pooled DBAPI connection."""
+    cursor = connection.cursor()  # type: ignore[attr-defined]
+    try:
+        cursor.execute("PRAGMA foreign_keys=ON")
+    finally:
+        cursor.close()
 
 
 class Database:
@@ -23,6 +32,8 @@ class Database:
             pool_pre_ping=True,
             connect_args=connect_args,
         )
+        if self.engine.dialect.name == "sqlite":
+            event.listen(self.engine, "connect", _enable_sqlite_foreign_keys)
         self.session_factory = sessionmaker(
             bind=self.engine,
             class_=Session,

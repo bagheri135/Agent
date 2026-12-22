@@ -1,13 +1,13 @@
 # SQLAlchemy Engine and Session Layer
 
-**Status:** Implemented for Roadmap task `p3-sqlalchemy`; independent validation pending.  
-**Scope:** Engine construction, configuration, Session factory, transaction boundary, rollback, and resource cleanup. This is infrastructure only; no domain ORM tables, migrations, Registry, CRUD, or Agent lifecycle behavior is included.
+**Status:** Implemented for Roadmap task p3-sqlalchemy; extended for Registry integrity by p3-registry.  
+**Scope:** Engine construction, configuration, Session factory, transaction boundary, rollback, resource cleanup, and SQLite foreign-key enforcement.
 
 ## Configuration
 
 The application uses `AGENT_DATABASE_URL` via the existing Pydantic Settings environment configuration. The default is local SQLite (`sqlite:///./agent.db`) to preserve local-first startup without requiring a separate database service. Override it through the environment for another SQLAlchemy-supported database. Do not commit credentials or production connection strings.
 
-`AGENT_DATABASE_ECHO` controls SQL statement logging and defaults to false. SQLAlchemy engine parameter values are hidden in logs (`hide_parameters=True`). SQLite connections enable `check_same_thread=False` for use across application threads; other dialects receive no SQLite-specific options. `pool_pre_ping=True` checks pooled connections before reuse.
+`AGENT_DATABASE_ECHO` controls SQL statement logging and defaults to false. SQLAlchemy engine parameter values are hidden in logs (`hide_parameters=True`). SQLite connections enable `check_same_thread=False` for use across application threads; other dialects receive no SQLite-specific options. `pool_pre_ping=True` checks pooled connections before reuse. SQLite connections enable PRAGMA foreign_keys=ON at connection creation; this is required for the Registry's deferred one-to-one Agent/configuration constraints.
 
 ## API
 
@@ -22,6 +22,6 @@ The application uses `AGENT_DATABASE_URL` via the existing Pydantic Settings env
 
 - A Session is short-lived and not intended for concurrent sharing between threads/tasks.
 - The context manager owns transaction completion. Callers must not suppress errors inside the scope if they expect rollback.
-- Engine creation does not create domain tables or run migrations. Schema creation and migration policy belong to `p3-alembic`.
+- Engine creation does not create domain tables or run migrations. Schema creation and migration policy belong to Alembic.
 - This layer does not define ORM entities, repositories, API endpoints, credentials storage, or database backup/recovery.
 - SQLite is the development/default local backend; PostgreSQL compatibility will be evaluated under the separate `p3-postgres` Roadmap task.
