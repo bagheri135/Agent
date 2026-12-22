@@ -329,8 +329,7 @@ only explicitly approved checkbox states are synchronized there.
   is approved, completed, and merged into `main` through PR #11
   (squash merge commit `44f803a2ad1b975fe62bbcef5a8ec6d726732e1d`).
   Its roadmap checkbox is checked on `main`.
-  Next step: `p2-review`, not started and requiring separate
-  technical-lead authorization.
+  Next step: Phase 3 task `p3-db-design` — «طراحی Schema و روابط دیتابیس» — is the next planned task, but it remains unauthorized and unstarted until a separate technical-lead mission prompt.
 
 ## 6. Phase-by-Phase Progress
 
