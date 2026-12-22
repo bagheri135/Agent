@@ -1808,3 +1808,35 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Mission `p3-config` is **accepted, merged, roadmap-closed, and complete**. The next
   roadmap item, in strict order, is Phase 3 `p3-lifecycle` — «فعال‌سازی، توقف، غیرفعال‌سازی
   و آرشیو ایجنت»; no later item is authorized by this closure.
+
+
+## 33. Phase 3 `p3-lifecycle` — Implementation Submitted for Exact-SHA Validation (2026-12-22)
+
+- Mission: Phase 3 `p3-lifecycle` — «فعال‌سازی، توقف، غیرفعال‌سازی و آرشیو ایجنت».
+- Implementation branch: `feature/p3-agent-lifecycle`, created from verified main baseline
+  `9efc335967d654c39c93b0acf7b78dbc006d0f25`.
+- Added `AgentLifecycleService` with Enable, Disable, Stop, and Archive operations. All
+  transitions use a conditional update guarded by the expected source status and the observed
+  `updated_at` value. Accepted status/timestamp changes are atomic; rejected and stale
+  transitions leave persisted state unchanged.
+- Enable validates the full persisted configuration through `AgentConfigurationService`.
+  Disable prevents new work without requesting cancellation. Stop has the same disabled
+  target state but returns an explicit cooperative-cancellation request for the future
+  Orchestrator/Worker caller; it does not claim to terminate a process because Phase 3 has no
+  Execution or Worker runtime.
+- Archive is terminal and read-only, is allowed only from disabled, and sets `archived_at` and
+  `updated_at` to the same monotonic UTC timestamp. The current schema has no Task or Schedule
+  tables, so no dependent rows can exist. Before those records are introduced, their finality
+  and inactivity checks must be added atomically before their admission paths are enabled.
+- No migration was needed: the existing Agent table already has lifecycle status and timestamp
+  columns plus constraints for allowed states and archived timestamp consistency.
+- Added focused real-SQLite-file tests for valid transitions, invalid/repeated transitions,
+  configuration-gated Enable, Stop-vs-Disable semantics, Archive timestamps and terminality,
+  unknown IDs, and stale state handling. Added `docs/architecture/agent-lifecycle.md` and
+  updated the Registry architecture document.
+- No roadmap checkbox was changed. `p3-lifecycle` remains unchecked pending exact-head
+  validation, independent review, and merge. Roadmap counts remain 42/131 overall and Phase 3
+  5/8.
+- Validation status: pending Freebuff exact-SHA execution of the five authorized commands.
+  Freebuff remains validation-only and may pull the exact SHA, run only those five commands,
+  and return raw outputs. ChatGPT is the sole implementation and Git owner.
