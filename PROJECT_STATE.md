@@ -10,10 +10,12 @@ future implementation milestone must update this file before it can be accepted 
   `docs/architecture/domain-model.md` is committed and pushed on the branch, with reviewed
   architecture head `0c40f93e9420ae09979a36b8bbb212873989d851`; independent architecture
   review approved it on 2026-12-22. With explicit authorization, the `p2-lifecycle`
-  checkbox was ticked in `docs/roadmap/Agent_Roadmap.html` and a PR targeting `main` was
-  created for review; the PR is not merged, `main` remains at
-  `1319b393ec54ae154c02a48e2d0f7cb67584063b`, and merge is withheld pending independent
-  review. Roadmap after the tick: 131 tasks, 35 checked, 96 remaining, Phase 0 12/12,
+  checkbox was ticked in `docs/roadmap/Agent_Roadmap.html` and PR #8 targeting `main` was
+  created for review; PR #8 remains open and unmerged, `main` remains at
+  `1319b393ec54ae154c02a48e2d0f7cb67584063b`, and merge is withheld pending review. A
+  Sourcery review of PR #8 left eight comments; seven are corrected on the branch and
+  one (per-capability Plugin activation scope) is held for an architecture decision, as
+  recorded in section 16. Roadmap after the tick: 131 tasks, 35 checked, 96 remaining, Phase 0 12/12,
   Phase 1 16/16, Phase 2 7/9; SHA-256
   `1f0dbe645333a7846df7433ea8b5532dabb6044915cd238c204244f5349bbae5`. No code, schema, API,
   runtime, or test change exists outside the roadmap checkbox and documentation. Historical
@@ -23,8 +25,8 @@ future implementation milestone must update this file before it can be accepted 
   state (2026-12-21): changes were uncommitted in the working tree because the original
   mission prohibited commit, push, PR, and merge; that state ended with commit
   `4e143137853acfe77235b8fbc84613ef3ed15956`.
-- Status source: `git fetch` and direct inspection of the local repository, remote GitHub
-  state, GitHub API, and GitHub Actions runs on 2026-12-21.
+-   Status source: `git fetch` and direct inspection of the local repository, remote GitHub
+  state, GitHub API, and GitHub Actions runs on 2026-12-22.
 - Historical verified `main` HEAD (at the previous consistency update):
   `95e25588963ed5070c18feb2877ca053969311df`
   (post-merge reconciliation commit for PR #4; parent
@@ -455,11 +457,12 @@ verification requirements of each phase.
   grant, and enforcement and preserves least privilege, no implicit Plugin permission,
   core-side enforcement, and Worker/Event/Message boundaries. The full manifest, grant
   schema, permission catalog, runtime, and enforcement remain deferred to Phases 6 and 11.
-- Phase 2 Mission `p2-lifecycle` (in progress; documentation only; roadmap checkbox not
-  ticked; branch `feature/p2-lifecycle-contract`, baseline `main` at
+- Phase 2 Mission `p2-lifecycle` (in progress; documentation only; roadmap checkbox ticked
+  on branch `feature/p2-lifecycle-contract`, baseline `main` at
   `1319b393ec54ae154c02a48e2d0f7cb67584063b`; contract commit
-  `4e143137853acfe77235b8fbc84613ef3ed15956` pushed to the branch; mandatory review
-  corrections committed on the same branch; no PR created; not merged): the
+  `4e143137853acfe77235b8fbc84613ef3ed15956` and review corrections pushed to the branch;
+  PR #8 open and unmerged; not merged into `main`; Sourcery review remediation in
+  progress, with one item held for architecture decision): the
   cross-entity lifecycle contract is added to `docs/architecture/domain-model.md`. It
   expands Schedule's lifecycle with an explicit state and transition table (transient
   `created`, stored `active`/`suspended`/`completed`/`archived`, one-time completion after
@@ -490,8 +493,9 @@ verification requirements of each phase.
   item, or retry policy changed. This correction is committed and pushed on the same
   branch. The third independent review of `0c40f93e9420ae09979a36b8bbb212873989d851`
   approved the architecture on 2026-12-22. Mission status: roadmap closed on the mission
-  branch (checkbox ticked) and PR targeting `main` opened, not merged. Closure evidence is
-  recorded in section 16.
+  branch (checkbox ticked), PR #8 targeting `main` open and unmerged, not merged into
+  `main`, and Sourcery review remediation in progress. Closure evidence and the Sourcery
+  remediation record are in section 16.
 - The Worker contract in `docs/architecture/domain-model.md` was expanded: Worker identity
   and ownership (independent of host/process identity), capacity and concurrency (advertised
   at registration, consumed at the Execution lease grant, released at the Execution final
@@ -906,17 +910,21 @@ contract commit `4e143137853acfe77235b8fbc84613ef3ed15956` (parent
 `origin/feature/p2-lifecycle-contract`. Mandatory architecture review corrections are
 committed and pushed on the same branch; the correction commit SHA and its parent are
 recorded in the correction final report because this file cannot contain the SHA of its own
-commit. No PR was created; no merge was made; `main` remains at
-`1319b393ec54ae154c02a48e2d0f7cb67584063b`. No roadmap task is ticked and the official
-roadmap HTML is unchanged. Follow-up records: the second independent review of
+commit. Historical state before the 2026-12-22 roadmap closure: no PR had been created,
+no merge had been made, `main` remained at `1319b393ec54ae154c02a48e2d0f7cb67584063b`, no
+roadmap task was ticked, and the roadmap HTML was unchanged; roadmap closure later
+ticked only `p2-lifecycle` and PR #8 was opened. Current state: `main` remains at
+`1319b393ec54ae154c02a48e2d0f7cb67584063b`, PR #8 is open and unmerged, and the `p2-lifecycle`
+checkbox is ticked on the branch only. Follow-up records: the second independent review of
 `6c6261b41348638dee831c5aeac9ef30db34574e` accepted the cross-entity atomicity section and
 the corrected state record, and required one timeout retry-classification correction in
 the outcome table. That correction is committed and pushed on the same branch at
 `0c40f93e9420ae09979a36b8bbb212873989d851` (parent
 `6c6261b41348638dee831c5aeac9ef30db34574e`). The third independent architecture review
-approved the architecture on 2026-12-22. Mission status: architecture approved, awaiting
-roadmap tick authorization; the roadmap checkbox, PR, and merge are not done and need
-separate authorization.
+approved the architecture on 2026-12-22. Historical state at that point: architecture
+approved, awaiting roadmap tick authorization; the roadmap checkbox, PR, and merge were
+not yet done. Current state: `p2-lifecycle` is ticked on the branch and PR #8 is open,
+not merged; merge is withheld pending review.
 
 ### p2-lifecycle closure evidence (2026-12-22)
 
@@ -939,9 +947,11 @@ separate authorization.
      `docs/architecture/domain-model.md` +4/-2; 2 files changed, 19 insertions(+),
      5 deletions(-).
 - Final reviewed architecture head: `0c40f93e9420ae09979a36b8bbb212873989d851`.
-- Changed files over the mission: `docs/architecture/domain-model.md` and
-  `PROJECT_STATE.md` only. No code, test, workflow, dependency, roadmap, or other
-  documentation file changed.
+- Changed files through the reviewed architecture head `0c40f93e...`:
+  `docs/architecture/domain-model.md` and `PROJECT_STATE.md` only. No code, test,
+  workflow, dependency, roadmap, or other documentation file changed in that phase.
+  The later authorized roadmap closure commit added `docs/roadmap/Agent_Roadmap.html` and
+  changed exactly one checkbox (`p2-lifecycle`); no other roadmap content changed.
 - Architecture review: approved by the independent architecture reviewer on 2026-12-22 at
   `0c40f93e9420ae09979a36b8bbb212873989d851`. The first review of `4e143137...` required
   cross-entity Task/Execution atomicity and state-record corrections; the second review of
@@ -960,11 +970,20 @@ separate authorization.
   35 checked, 96 remaining, Phase 0 12/12, Phase 1 16/16, Phase 2 7/9; SHA-256
   `1f0dbe645333a7846df7433ea8b5532dabb6044915cd238c204244f5349bbae5`. The changes were
   committed and pushed to `feature/p2-lifecycle-contract`, and a PR targeting `main` was
-  created with the complete lifecycle mission scope. The PR is not merged; merge is
-  withheld pending independent review of the PR. `main` remains at
-  `1319b393ec54ae154c02a48e2d0f7cb67584063b`. The closure commit SHA and PR number are
-  recorded in the closure final report because this file cannot contain the SHA of its own
-  commit. No next roadmap task was started.
+  created as PR #8 with the complete lifecycle mission scope. PR #8 is open and unmerged;
+  merge is withheld pending review. `main` remains at
+  `1319b393ec54ae154c02a48e2d0f7cb67584063b`. The closure commit SHA is recorded in the
+  closure final report because this file cannot contain the SHA of its own commit. No
+  next roadmap task was started.
+- Sourcery review remediation on PR #8 (2026-12-22): eight review comments. Seven are
+  corrected in `docs/architecture/domain-model.md` and this file: creation-path validation
+  and transient states; failure pairing conditional on no accepted cancellation; Schedule
+  occurrence/Archive race; enabled-dependent block on Plugin disable/uninstall; suppressed
+  occurrence precedence over run-once-on-recovery; Agent creation path in the lifecycle
+  matrix; and mission status reconciliation in this file. One comment (scope of Plugin
+  enablement versus per-Agent-capability activation) is held for an architecture decision;
+  no new Plugin state or association model was invented. PR #8 remains open and unmerged
+  while the remediation commit awaits review.
 
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
@@ -1332,9 +1351,9 @@ Recorded only as deferred items; they are not approved scope and add no phases:
   checked on `main`. Current mission: `p2-lifecycle` — «طراحی State Machine و انتقال‌های
   مجاز وضعیت» — is in progress on branch `feature/p2-lifecycle-contract`; documentation
   only; architecture approved on 2026-12-22 at `0c40f93e9420ae09979a36b8bbb212873989d851`;
-  roadmap-closed on the branch with the `p2-lifecycle` checkbox ticked and a PR targeting
-  `main` open for review, not merged; closure evidence in section 16. No next mission is
-  issued yet. No later Phase 2 task is authorized until the technical lead
+  roadmap-closed on the branch with the `p2-lifecycle` checkbox ticked, PR #8 open for
+  review and not merged, and Sourcery remediation in progress (one item held for an
+  architecture decision); closure evidence in section 16. No next mission is issued yet. No later Phase 2 task is authorized until the technical lead
   issues the next mission.
 
 ## 22. Recovery and Portability Status

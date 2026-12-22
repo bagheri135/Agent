@@ -855,7 +855,9 @@ A time-based or recurring rule that determines when work should be created or di
 ### One-time schedules
 
 - Fires once at a specified time for one Agent.
-- Creates one Task, then becomes completed unless suspended or rescheduled.
+- Creates at most one Task, then becomes completed after its single occurrence is
+  consumed under the missed-occurrence and Agent boundary rules, unless suspended or
+  rescheduled.
 
 ### Recurring schedules
 
@@ -898,7 +900,7 @@ State transitions:
 | `created` | `active` | Successful creation, in the same atomic operation as validation | All creation validation passes; owning Agent is not `archived` | The Schedule is stored as `active`; no Task is created by creation itself |
 | `active` | `suspended` | Suspension accepted | Schedule is `active` | Future occurrences create no Tasks; existing Tasks are not cancelled or changed |
 | `suspended` | `active` | Activation accepted | Schedule is `suspended`; owning Agent is not `archived` | Future occurrences are evaluated again; no backlog is created for suspended or missed occurrences |
-| `active` | `completed` | The only occurrence of a one-time Schedule is consumed | Schedule is one-time and `active`; its single scheduled occurrence was handled by creating one Task under the Agent status rule, or was recorded as suppressed because the Agent was not `enabled`, or was recorded as missed and skipped under the per-Schedule missed-occurrence policy | No further occurrence is evaluated; existing Tasks are not changed |
+| `active` | `completed` | The only occurrence of a one-time Schedule is consumed | Schedule is one-time and `active`; its single scheduled occurrence is consumed: a Task was created under the Agent status rule, or the occurrence was recorded as suppressed because the Agent was not `enabled`, or a scheduler-downtime missed occurrence was resolved under the per-Schedule policy (recorded as skipped, or run once on recovery after the Agent is enabled), and no recovery decision is still pending | No further occurrence is evaluated; existing Tasks are not changed |
 | `active` | `archived` | Archive accepted | Schedule is `active` | Kept for history; no future occurrence creates a Task; existing Tasks are not changed |
 | `suspended` | `archived` | Archive accepted | Schedule is `suspended` | Kept for history; no future occurrence creates a Task; existing Tasks are not changed |
 | `completed` | `archived` | Archive accepted | Schedule is `completed` | Kept for history; the completed result is preserved |
@@ -922,17 +924,35 @@ Rules for Schedule transitions:
 - **One-time completion.** A one-time Schedule enters `completed` only after its single
   scheduled occurrence has been consumed as described in the transition table. Suspending
   the Schedule before that occurrence keeps it `suspended`; it does not complete without
-  handling the occurrence. A missed occurrence handled by the configured policy (skip or
-  run once on recovery) also ends in `completed` after that policy has been applied.
+  handling the occurrence. A scheduler-downtime missed occurrence with the skip policy
+  ends in `completed` after the skip is recorded. A scheduler-downtime missed occurrence
+  with the run-once-on-recovery policy keeps the Schedule `active` while recovery is
+  pending; when recovery runs with the owning Agent `enabled`, at most one Task is created
+  and the Schedule then completes. If the owning Agent is `disabled` or `archived` when
+  recovery would run, the Agent boundary rule wins: the occurrence is recorded as
+  suppressed, no Task is created, it is never replayed later, and the Schedule then
+  completes. The Schedule is never completed while a recovery decision is still pending.
+- **Agent suppression takes precedence over recovery.** An occurrence suppressed because
+  the owning Agent is `disabled` or `archived` is never converted into a recovery Task,
+  even when the per-Schedule missed-occurrence policy is run once on recovery. It is
+  recorded as suppressed, no backlog forms, and enabling the Agent again does not replay
+  it. Run once on recovery applies only to occurrences missed while the scheduler was
+  down, and only when the Agent is `enabled` when recovery runs.
 - **Rescheduling.** Rescheduling before the single occurrence of a one-time Schedule is
   consumed changes the future occurrence plan and is not a lifecycle state transition; it
   is not allowed to reopen `completed` or `archived`. The detailed rescheduling rules are
   outside this lifecycle contract and deferred to the scheduling phase.
 - **Archive is terminal.** Archive is allowed from any stored non-archived state and does
   not cancel or alter existing Tasks. Once Archive commits, future due occurrences create
-  no Tasks. If an occurrence Task creation and Archive race, only the first atomic commit
-  succeeds: an occurrence that creates a Task before Archive leaves that Task subject to
-  its own lifecycle, and Archive that commits first suppresses the occurrence.
+  no Tasks. Occurrence Task creation and Schedule Archive are independent commits: an
+  occurrence whose Task creation commits before Archive does not change the Schedule
+  state, so it does not prevent a later `active -> archived` commit from succeeding; the
+  earlier Task stays subject to its own lifecycle. Task creation verifies atomically that
+  the Schedule is still `active` and the owning Agent is `enabled`. If Archive commits
+  first, every occurrence that has not yet committed its Task creation is suppressed and
+  creates no Task. Occurrence uniqueness by `(schedule_id, scheduled_for)` is preserved:
+  at most one Task exists per occurrence, and Archive neither recreates nor removes a Task
+  whose creation already committed.
 - **Repeated requests.** Activating an `active` Schedule, suspending a `suspended` Schedule,
   or archiving an `archived` Schedule is a forbidden self-transition and is rejected with
   no state change. Repeated evaluation of the same occurrence is not a lifecycle
@@ -961,7 +981,10 @@ Operational rules:
 - Every skipped or coalesced occurrence is recorded for audit.
 - The same policy covers occurrences suppressed because the Agent was `disabled` or
   `archived`: they are recorded, not replayed as a batch when the Agent is enabled again,
-  and no backlog is formed.
+  and no backlog is formed. Agent suppression takes precedence over run once on recovery;
+  such an occurrence is never turned into a Task on recovery. Run once on recovery
+  applies only to occurrences missed because the scheduler was down, and only when the
+  owning Agent is `enabled` when recovery runs.
 
 ### Duplicate prevention
 
@@ -2030,6 +2053,13 @@ mechanism here.
 - Plugin dependencies are declared with version ranges and resolved before activation.
 - Conflicting or missing dependencies block activation with a clear error.
 - Third-party package dependencies of a Plugin are part of the dependency risk review.
+- **Enabled dependents block disable and uninstall.** A Plugin cannot be disabled or
+  uninstalled while any enabled Plugin depends on it. The operation is rejected with an
+  explicit error that names the enabled dependents. Every dependent Plugin must first be
+  disabled explicitly; no implicit cascade is performed, because a cascade would have
+  side effects on other Agents and existing work without a separate decision.
+  Dependency compatibility and explicit activation requirements remain required on every
+  enable transition (`installed -> enabled` and `disabled -> enabled`).
 
 ### Lifecycle
 
@@ -2081,7 +2111,8 @@ Rules for Plugin lifecycle transitions:
   extension invocation, and an existing Execution must not treat either state as permission
   to start a new one. Neither transition implicitly cancels an existing extension
   invocation or Execution; existing work follows the official Execution cancellation and
-  fencing rules.
+  fencing rules. Disable and uninstall are rejected while any enabled Plugin depends on
+  the target Plugin (see Dependencies); no implicit cascade occurs.
 - **Disable before uninstall.** An `enabled` Plugin must first move to `disabled`; it cannot
   jump directly to `uninstalled`. This preserves the explicit deactivation step in the
   existing lifecycle order. An `installed` Plugin that was never enabled can be uninstalled
@@ -2283,7 +2314,7 @@ tables referenced above.
 
 | Entity | Initial state | States | Allowed transitions | Terminal state(s) |
 | --- | --- | --- | --- | --- |
-| Agent | `created` (transient) | `created`, `disabled`, `enabled`, `archived` | `created -> disabled`; `disabled -> enabled`; `enabled -> disabled`; `disabled -> archived` | `archived` |
+| Agent | `created` (transient) | `created`, `disabled`, `enabled`, `archived` | `(new) -> created` and `created -> disabled` in one atomic registration; `disabled -> enabled`; `enabled -> disabled`; `disabled -> archived` | `archived` |
 | Task | `pending` for a stored Task | `pending`, `queued`, `running`, `succeeded`, `failed`, `cancelled` | `(new) -> pending`; `pending -> queued`; `pending -> cancelled`; `queued -> running`; `queued -> cancelled`; `running -> succeeded`; `running -> queued` (retry); `running -> failed`; `running -> cancelled` | `succeeded`, `failed`, `cancelled` |
 | Schedule | `created` (transient) | `created`, `active`, `suspended`, `completed`, `archived` | `(new) -> created` and `created -> active` in one atomic creation; `active -> suspended`; `suspended -> active`; `active -> completed` (one-time only); `active -> archived`; `suspended -> archived`; `completed -> archived` | `archived`; `completed` only allows `completed -> archived` |
 | Execution | `created` for a new attempt | `created`, `leased`, `running`, `succeeded`, `failed`, `cancelled` | `(new attempt) -> created`; `created -> leased`; `created -> cancelled`; `leased -> running`; `leased -> failed`; `leased -> cancelled`; `running -> succeeded`; `running -> failed`; `running -> cancelled` | `succeeded`, `failed`, `cancelled` |
@@ -2297,6 +2328,14 @@ Event delivery is a per-subscriber delivery lifecycle, not a change to the accep
 record. Failure and retry never create a new Event or a new business operation. Message
 addressing, acknowledgement, and delivery mechanics are deferred by the Event and Message
 contract; this lifecycle contract defines no Message state machine.
+
+Creation paths are part of this complete matrix. Where an entity contract defines a
+transient construction state (Agent and Schedule `created`), the `(new) -> created` step
+and the first stored transition commit in one atomic creation or registration operation;
+the transient state is never stored or observed. Other creation rows store their initial
+state (for example Task `pending`, Execution `created` for a new attempt, and Plugin
+`discovered`). Creation never requires an existing stored source entity, and it verifies
+atomically that no entity with the same identifier already exists.
 
 ### Terminality and reopening
 
@@ -2318,9 +2357,21 @@ contract; this lifecycle contract defines no Message state machine.
 
 ### Shared transition rules
 
-1. **Valid transition.** A transition is accepted only when the stored source state equals
-   the source state of one row in the entity's transition table, the named trigger is
-   authorized, and every precondition and guard in that row is true at the atomic commit.
+1. **Valid transition.** A transition is accepted only when the named trigger is
+   authorized, every precondition and guard in the matching row is true at the atomic
+   commit, and the source condition matches:
+   - For a transition between stored states, the stored source state must equal the source
+     state of exactly one row in the entity's transition table.
+   - For a creation row `(new) -> ...`, there is no stored source state. Creation is
+     accepted only when no entity with the same identifier already exists; that
+     uniqueness check and the creation commit are one atomic operation, so two concurrent
+     creations with the same identifier cannot both succeed.
+   - For a transient construction state named by the entity contract (`created` for Agent
+     and Schedule), the transition from that transient state is evaluated in the same
+     atomic operation that creates or registers the entity. The transient state is never
+     stored or observed. Where the entity contract stores the initial state (for example
+     Task `pending` from a new Task, Execution `created` for a new attempt, and Plugin
+     `discovered` from a new Plugin), the creation row stores that state.
    A missing, false, or unevaluable guard rejects the transition. No partial transition is
    accepted.
 2. **Atomicity and effects.** The new state, every field and timestamp required by the
@@ -2426,8 +2477,8 @@ or transition beyond the entity tables.
 | --- | --- | --- |
 | Attempt start | `(new attempt) -> created` | `queued -> running` (increments `attempts_used`) |
 | Success, no cancellation accepted | `running -> succeeded` | `running -> succeeded` (stores the validated output) |
-| Retryable failure | `running -> failed` (retryable error kind) | `running -> queued` (sets `next_attempt_at` and a new `queue_seq`) |
-| Non-retryable or exhausted failure | `running -> failed` (non-retryable error kind, invalid output, or `attempts_used = max_attempts`) | `running -> failed` |
+| Retryable failure, no cancellation accepted | `running -> failed` (retryable error kind) | `running -> queued` (sets `next_attempt_at` and a new `queue_seq`) |
+| Non-retryable or exhausted failure, no cancellation accepted | `running -> failed` (non-retryable error kind, invalid output, or `attempts_used = max_attempts`) | `running -> failed` |
 | Lease expiry before start | `leased -> failed` (`lease_expired`) | `running -> queued` when the Task retry policy classifies the error as retryable, attempts remain, and no cancellation is accepted; otherwise `running -> failed`; `running -> cancelled` when cancellation was accepted |
 | Lease expiry while running | `running -> failed` (`lease_expired`) | The same Task disposition as lease expiry before start |
 | Timeout | `running -> failed` (`timeout`) | `running -> queued` when the Task retry policy classifies `timeout` as retryable, `attempts_used < max_attempts`, and no cancellation is accepted (sets `next_attempt_at` and a new `queue_seq`); `running -> failed` when the classification is non-retryable or attempts are exhausted; `running -> cancelled` when cancellation was accepted |
@@ -2435,6 +2486,12 @@ or transition beyond the entity tables.
 | Cancellation while leased | `leased -> cancelled` | `running -> cancelled` (no output) |
 | Cancellation while running ends the attempt | `running -> cancelled` | `running -> cancelled` (no output) |
 | Worker final outcome commits while cancellation is accepted | `running -> succeeded` or `running -> failed` (actual outcome under `## Execution`) | `running -> cancelled` (no output; the result is not stored as Task output) |
+
+The retryable and non-retryable/exhausted failure rows apply only when no cancellation has
+been accepted for the Task. Once cancellation is accepted, the Worker final-outcome row is
+the sole paired outcome for a Worker-reported `succeeded` or `failed`: the Task becomes
+`cancelled` with no output, and the Execution records its actual final outcome. Every case
+has exactly one Task outcome.
 
 Normative cross-entity atomicity rules:
 
@@ -2508,8 +2565,9 @@ Normative cross-entity atomicity rules:
 13. A Schedule creates at most one Task per occurrence, only while `active` and only when
     the owning Agent is `enabled` at the atomic commit. Suspended, completed, and archived
     Schedules create no new Tasks; missed or suppressed occurrences are recorded, not
-    replayed as a batch. A one-time Schedule enters `completed` only after its single
-    occurrence is consumed and cannot reopen.
+    replayed as a batch, and an occurrence suppressed because the Agent was `disabled` or
+    `archived` is never converted into a recovery Task. A one-time Schedule enters
+    `completed` only after its single occurrence is consumed and cannot reopen.
 14. A Plugin in `disabled` or `uninstalled` cannot start a new extension invocation, and an
     existing Execution cannot use either state as permission to start one. Enablement does
     not grant permission, trust, or execution authority; untrusted execution remains gated
@@ -2541,10 +2599,13 @@ Normative cross-entity atomicity rules:
   so no stored Schedule is left unevaluated and Archive preconditions remain meaningful.
   Stored states are `active`, `suspended`, `completed`, and `archived`. Archive is allowed
   from any non-archived stored state, and a one-time Schedule completes after its single
-  occurrence is consumed (including a suppressed or missed-skipped occurrence), because
-  such a Schedule has no future occurrence and otherwise could remain active forever.
-  Rescheduling is not a lifecycle transition, is allowed only before completion, and cannot
-  reopen `completed` or `archived`.
+  occurrence is consumed (Task created, or occurrence recorded as suppressed or
+  missed-and-skipped after policy resolution), because such a Schedule has no future
+  occurrence and otherwise could remain active forever. Agent-disabled or archived
+  suppression takes precedence over run once on recovery; run once on recovery applies
+  only to scheduler-downtime misses while the owning Agent is enabled. Rescheduling is not
+  a lifecycle transition, is allowed only before completion, and cannot reopen
+  `completed` or `archived`.
 - **Plugin lifecycle completion.** The existing linear sketch is retained and completed with
   explicit re-enable (`disabled -> enabled`) and direct removal of a never-enabled install
   (`installed -> uninstalled`). Disable is required before uninstall of an enabled Plugin,
