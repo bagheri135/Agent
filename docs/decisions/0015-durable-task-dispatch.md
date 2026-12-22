@@ -1,6 +1,6 @@
 # ADR 0015: Durable Task Admission and Queue Ordering
 
-- **Status:** Accepted for Phase 4 \`p4-dispatch\`
+- **Status:** Accepted for Phase 4 `p4-dispatch`
 - **Date:** 2026-12-22
 - **Decision owners:** Agent project technical ownership
 
@@ -10,8 +10,8 @@ The Scheduler design requires a narrow Dispatch boundary that durably accepts du
 
 ## Decision
 
-1. Persist each logical Task in a \`tasks\` table; do not create an in-memory-only queue or add a broker dependency.
-2. Allocate \`queue_seq\` from a singleton \`queue_counters\` row using an atomic database increment with \`RETURNING\`. Task insertion, sequence allocation, and transition to \`queued\` share one caller-owned transaction.
+1. Persist each logical Task in a `tasks` table; do not create an in-memory-only queue or add a broker dependency.
+2. Allocate `queue_seq` from a singleton `queue_counters` row using an atomic database increment with `RETURNING`. Task insertion, sequence allocation, and transition to `queued` share one caller-owned transaction.
 3. Enforce queue-sequence uniqueness among queued Tasks with a partial unique index. Order queued Tasks by priority descending and sequence ascending.
 4. Require the owning Agent to exist and be enabled at admission. Snapshot priority, maximum attempts, and timeout from explicit values, Agent defaults, and platform defaults.
 5. Require an injected Task type/version validator. Dispatch does not invent a catalog or accept unknown task types.
@@ -29,5 +29,5 @@ The Scheduler design requires a narrow Dispatch boundary that durably accepts du
 
 - **In-memory queue:** rejected because queued work would be lost on process shutdown or crash.
 - **Redis/Celery or another broker:** rejected because the current local-first modular monolith does not justify a mandatory external service.
-- **Compute \`MAX(queue_seq) + 1\`:** rejected because concurrent writers can allocate the same value.
+- **Compute `MAX(queue_seq) + 1`:** rejected because concurrent writers can allocate the same value.
 - **Let Dispatch execute Agent code:** rejected because queue admission and Worker execution are separate domain responsibilities.

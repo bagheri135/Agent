@@ -104,7 +104,7 @@ class DispatchLayer:
         except Exception as error:
             raise DispatchValidationError("Task type or input validation failed") from error
 
-        if submission.source_kind not in {"manual", "schedule"}:
+        if not isinstance(submission.source_kind, str) or submission.source_kind not in {"manual", "schedule"}:
             raise DispatchValidationError("source_kind must be manual or schedule")
         schedule_id: str | None = None
         scheduled_for: datetime | None = None
@@ -121,6 +121,7 @@ class DispatchLayer:
             select(Agent, AgentConfig)
             .join(AgentConfig, AgentConfig.agent_id == Agent.config_id)
             .where(Agent.agent_id == str(agent_id))
+            .with_for_update(of=Agent)
         ).one_or_none()
         if row is None or row[0].status != "enabled":
             raise DispatchAgentUnavailableError("Task owner must exist and be enabled")

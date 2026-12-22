@@ -60,6 +60,21 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             assert first.configuration.revision == 1
             assert len(registry.list_agents()) == 2
 
+        with pytest.raises(AgentNameConflictError):
+            with database.session_scope() as session:
+                AgentRegistry(session).register_agent(" postgresql agent ")
+
+        with database.session_scope() as session:
+            changed = AgentConfigurationService(session).update_configuration(
+                first.agent_id,
+                expected_revision=1,
+                document={"task_defaults": {"priority": 4}},
+            )
+            assert changed.revision == 2
+            assert changed.document["task_defaults"] == {"priority": 4}
+
+        with database.session_scope() as session:
+            assert AgentLifecycleService(session).enable_agent(first.agent_id).status == "enabled"
         with database.session_scope() as session:
             from agent.dispatch import DispatchLayer, TaskSubmission
 
@@ -90,21 +105,6 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             assert persisted.input_document == {"message": "postgres"}
             assert persisted.created_at.tzinfo is not None
 
-        with pytest.raises(AgentNameConflictError):
-            with database.session_scope() as session:
-                AgentRegistry(session).register_agent(" postgresql agent ")
-
-        with database.session_scope() as session:
-            changed = AgentConfigurationService(session).update_configuration(
-                first.agent_id,
-                expected_revision=1,
-                document={"task_defaults": {"priority": 4}},
-            )
-            assert changed.revision == 2
-            assert changed.document["task_defaults"] == {"priority": 4}
-
-        with database.session_scope() as session:
-            assert AgentLifecycleService(session).enable_agent(first.agent_id).status == "enabled"
         with database.session_scope() as session:
             stopped = AgentLifecycleService(session).stop_agent(first.agent_id)
             assert stopped.status == "disabled" and stopped.cancellation_requested
