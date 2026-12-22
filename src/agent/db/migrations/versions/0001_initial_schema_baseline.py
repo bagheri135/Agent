@@ -7,7 +7,6 @@ Create Date: 2026-12-22
 
 from typing import Sequence, Union
 
-from alembic import op
 
 revision: str = "0001_initial_schema_baseline"
 down_revision: Union[str, Sequence[str], None] = None
