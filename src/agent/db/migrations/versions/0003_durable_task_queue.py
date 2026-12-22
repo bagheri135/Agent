@@ -41,13 +41,14 @@ def upgrade() -> None:
         sa.Column("attempts_used", sa.Integer(), nullable=False),
         sa.Column("next_attempt_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("queue_seq", sa.Integer(), nullable=True),
-        sa.Column("output_document", sa.JSON(), nullable=True),
+        sa.Column("output_document", sa.JSON(none_as_null=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.CheckConstraint("source_kind IN ('manual', 'schedule')", name="ck_tasks_source_kind"),
         sa.CheckConstraint(
             "(source_kind = 'manual' AND schedule_id IS NULL AND scheduled_for IS NULL) "
-            "OR (source_kind = 'schedule' AND schedule_id IS NOT NULL AND scheduled_for IS NOT NULL)",
+            "OR (source_kind = 'schedule' AND schedule_id IS NOT NULL "
+            "AND scheduled_for IS NOT NULL)",
             name="ck_tasks_source_shape",
         ),
         sa.CheckConstraint(
@@ -68,7 +69,10 @@ def upgrade() -> None:
             "(status != 'succeeded' AND output_document IS NULL)",
             name="ck_tasks_output_state",
         ),
-        sa.CheckConstraint("next_attempt_at IS NULL OR status = 'queued'", name="ck_tasks_next_attempt_state"),
+        sa.CheckConstraint(
+            "next_attempt_at IS NULL OR status = 'queued'",
+            name="ck_tasks_next_attempt_state",
+        ),
         sa.ForeignKeyConstraint(
             ["agent_id"], ["agents.agent_id"], name="fk_tasks_agent", ondelete="RESTRICT"
         ),

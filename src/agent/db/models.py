@@ -115,7 +115,6 @@ class AgentConfig(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
 
 
-
 class QueueCounter(Base):
     """Database-backed monotonic allocator for durable queue sequence numbers."""
 
@@ -137,7 +136,8 @@ class Task(Base):
         CheckConstraint("source_kind IN ('manual', 'schedule')", name="ck_tasks_source_kind"),
         CheckConstraint(
             "(source_kind = 'manual' AND schedule_id IS NULL AND scheduled_for IS NULL) "
-            "OR (source_kind = 'schedule' AND schedule_id IS NOT NULL AND scheduled_for IS NOT NULL)",
+            "OR (source_kind = 'schedule' AND schedule_id IS NOT NULL "
+            "AND scheduled_for IS NOT NULL)",
             name="ck_tasks_source_shape",
         ),
         CheckConstraint(
@@ -158,7 +158,10 @@ class Task(Base):
             "(status != 'succeeded' AND output_document IS NULL)",
             name="ck_tasks_output_state",
         ),
-        CheckConstraint("next_attempt_at IS NULL OR status = 'queued'", name="ck_tasks_next_attempt_state"),
+        CheckConstraint(
+            "next_attempt_at IS NULL OR status = 'queued'",
+            name="ck_tasks_next_attempt_state",
+        ),
         ForeignKeyConstraint(
             ["agent_id"], ["agents.agent_id"], name="fk_tasks_agent", ondelete="RESTRICT"
         ),
@@ -189,6 +192,6 @@ class Task(Base):
     attempts_used: Mapped[int] = mapped_column(Integer, nullable=False)
     next_attempt_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     queue_seq: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    output_document: Mapped[Any | None] = mapped_column(JSON, nullable=True)
+    output_document: Mapped[Any | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)

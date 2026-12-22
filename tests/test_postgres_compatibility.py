@@ -79,7 +79,9 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             from agent.dispatch import DispatchLayer, TaskSubmission
 
             class _Accept:
-                def validate_input(self, task_type: str, version: int, input_document: object) -> None:
+                def validate_input(
+                    self, task_type: str, version: int, input_document: object
+                ) -> None:
                     if task_type != "example.echo" or version != 1:
                         raise ValueError("unsupported")
 
@@ -98,7 +100,9 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             from agent.dispatch import DispatchLayer
 
             class _Accept:
-                def validate_input(self, task_type: str, version: int, input_document: object) -> None:
+                def validate_input(
+                    self, task_type: str, version: int, input_document: object
+                ) -> None:
                     return None
 
             persisted = DispatchLayer(session, _Accept()).get_task(queued.task_id)
