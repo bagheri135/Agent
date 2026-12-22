@@ -49,12 +49,18 @@ class AgentLifecycleService:
     def enable_agent(self, agent_id: UUID | str) -> AgentLifecycleResult:
         """Enable a disabled Agent only after validating its stored configuration."""
         identifier = _validate_agent_id(agent_id)
+        observed_updated_at = self._session.scalar(
+            select(Agent.updated_at).where(Agent.agent_id == identifier)
+        )
+        if observed_updated_at is None:
+            raise AgentNotFoundError("Agent was not found")
         AgentConfigurationService(self._session).get_configuration(identifier)
         return self._transition(
             identifier,
             expected_status="disabled",
             target_status="enabled",
             action="enable",
+            expected_updated_at=observed_updated_at,
         )
 
     def disable_agent(self, agent_id: UUID | str) -> AgentLifecycleResult:
@@ -108,6 +114,7 @@ class AgentLifecycleService:
         action: str,
         archive: bool = False,
         cancellation_requested: bool = False,
+        expected_updated_at: datetime | None = None,
     ) -> AgentLifecycleResult:
         current = self._session.execute(
             select(Agent)
@@ -120,7 +127,12 @@ class AgentLifecycleService:
             raise AgentInvalidTransitionError(
                 f"cannot {action} Agent in state {current.status!r}; expected {expected_status!r}"
             )
+        if expected_updated_at is not None and current.updated_at != expected_updated_at:
+            raise AgentLifecycleConflictError(
+                f"Agent changed while attempting to {action}; reload and retry"
+            )
 
+        observed_updated_at = expected_updated_at or current.updated_at
         now = max(datetime.now(UTC), current.updated_at + timedelta(microseconds=1))
         values: dict[str, object] = {
             "status": target_status,
@@ -134,7 +146,7 @@ class AgentLifecycleService:
             .where(
                 Agent.agent_id == identifier,
                 Agent.status == expected_status,
-                Agent.updated_at == current.updated_at,
+                Agent.updated_at == observed_updated_at,
             )
             .values(**values)
         )
