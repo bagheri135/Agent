@@ -1,0 +1,37 @@
+# Alembic Migration Infrastructure
+
+**Status:** Implemented for roadmap task `p3-alembic`; independent validation pending.  
+**Scope:** Versioned migration tooling, configuration, environment, and a root baseline revision. Domain tables and ORM metadata are not implemented by this task.
+
+## Configuration and runtime
+
+- Alembic is a runtime dependency, locked in `uv.lock`.
+- Configuration lives at repository-root `alembic.ini`; migration scripts are under `src/agent/db/migrations/versions`.
+- The Alembic environment reads the validated `AGENT_DATABASE_URL` setting from the existing Pydantic Settings object. The ini URL is only a fallback for CLI tooling; runtime configuration is authoritative.
+- Online migrations use a short-lived SQLAlchemy connection with `NullPool`; offline mode emits SQL without opening a DBAPI connection.
+- `target_metadata` is intentionally `None`: no domain ORM metadata exists yet. Autogeneration is not currently a supported workflow.
+
+## Current baseline
+
+Revision `0001_initial_schema_baseline` establishes a versioned migration chain without creating domain tables. Alembic creates and maintains its own `alembic_version` marker. This baseline is deliberately empty; it must not be mistaken for implementation of the proposed Phase 3 schema.
+
+Future schema changes must be authored as new revisions after their ORM/schema scope is approved. Do not edit an already applied revision to change database state.
+
+## Commands
+
+From the repository root:
+
+```bash
+uv run alembic upgrade head
+uv run alembic current
+uv run alembic history
+uv run alembic downgrade base
+```
+
+Set `AGENT_DATABASE_URL` before running the commands to target a non-default database. Never put credentials or production URLs in committed configuration.
+
+## Boundaries
+
+- No domain ORM entities, tables, schema autogeneration, Registry, CRUD, Agent persistence, or lifecycle operations.
+- No PostgreSQL compatibility claim; that belongs to the separate `p3-postgres` task.
+- The baseline and SQLite migration smoke tests prove the versioned migration mechanism only, not the proposed schema's implementation or data recovery.
