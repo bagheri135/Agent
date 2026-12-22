@@ -1213,9 +1213,11 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   repository roadmap.
 - `p1-merge` is complete: the user approved the merge, PR #1 was merged into `main`, and
   the checkbox is checked in the repository roadmap.
-- Phase 0 is closed. Phase 2 is active. `p2-agent` and `p2-task` are approved and closed
-  as missions; Phase 2 itself is not closed. PR #3 (`p2-task`) is merged into `main` as
-  `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; no later Phase 2 task is authorized.
+- Phase 0 is closed. Phase 2 remains active. `p2-agent` and `p2-task` are approved and
+  closed as missions; Phase 2 itself is not closed. PR #3 (`p2-task`) is merged into
+  `main` as `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`. Mission `p2-adr` — «ثبت مدل دامنه
+  و تصمیمات در مستندات و ADR» — is authorized to start and is not completed. No mission
+  after `p2-adr` is authorized without a separate technical-lead decision.
 - Repository security settings other than Private Vulnerability Reporting are unchanged;
   Dependabot security updates, non-provider secret scanning patterns, and secret scanning
   validity checks remain disabled. These are not part of approved scope in this mission.
