@@ -69,7 +69,9 @@ def test_upgrade_and_downgrade_are_repeatable_for_fresh_databases(tmp_path: Path
 def test_baseline_revision_is_a_valid_root_revision_with_no_domain_schema() -> None:
     from importlib.util import module_from_spec, spec_from_file_location
 
-    revision_path = ROOT / "src" / "agent" / "db" / "migrations" / "versions" / "0001_initial_schema_baseline.py"
+    revision_path = (
+        ROOT / "src" / "agent" / "db" / "migrations" / "versions" / "0001_initial_schema_baseline.py"
+    )"
     spec = spec_from_file_location("agent_initial_migration", revision_path)
     assert spec is not None and spec.loader is not None
     module = module_from_spec(spec)
