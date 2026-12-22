@@ -91,8 +91,7 @@ def _valid_identifier(value: object) -> bool:
         _non_empty_string(value)
         and isinstance(value, str)
         and not any(
-            character.isspace()
-            or unicodedata.category(character) in {"Cc", "Cf"}
+            character.isspace() or unicodedata.category(character) in {"Cc", "Cf"}
             for character in value
         )
     )
@@ -346,12 +345,8 @@ class AgentConfigurationService:
                     select(Agent.status).where(Agent.agent_id == identifier)
                 )
                 if current_status == "archived":
-                    raise ConfigurationReadOnlyError(
-                        "archived Agent configurations are read-only"
-                    )
-                raise ConfigurationRevisionConflictError(
-                    "expected configuration revision is stale"
-                )
+                    raise ConfigurationReadOnlyError("archived Agent configurations are read-only")
+                raise ConfigurationRevisionConflictError("expected configuration revision is stale")
 
             config_result = self._session.execute(
                 update(AgentConfig)
@@ -366,8 +361,6 @@ class AgentConfigurationService:
                 )
             )
             if config_result.rowcount != 1:
-                raise ConfigurationRevisionConflictError(
-                    "expected configuration revision is stale"
-                )
+                raise ConfigurationRevisionConflictError("expected configuration revision is stale")
 
         return self.get_configuration(identifier)
