@@ -6,7 +6,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import update
 
-from agent.configuration import ConfigurationValidationError
+from agent.configuration import AgentConfigurationService, ConfigurationValidationError
 from agent.db.models import Agent, AgentConfig
 from agent.db.session import Database
 from agent.lifecycle import (
