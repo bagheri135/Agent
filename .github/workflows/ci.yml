@@ -11,6 +11,22 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: agent_test
+          POSTGRES_USER: agent
+          POSTGRES_PASSWORD: agent
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U agent -d agent_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      AGENT_TEST_POSTGRES_URL: postgresql+psycopg://agent:agent@localhost:5432/agent_test
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,6 +40,9 @@ jobs:
 
       - name: Install dependencies
         run: uv sync --locked
+
+      - name: Install pinned PostgreSQL test driver
+        run: uv pip install --python .venv/bin/python "psycopg[binary]==3.2.9"
 
       - name: Lint with Ruff
         run: uv run ruff check .

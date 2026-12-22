@@ -1,0 +1,102 @@
+"""PostgreSQL compatibility acceptance test for the Phase 3 persistence layer."""
+
+import os
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine, inspect
+from sqlalchemy.engine import make_url
+
+from agent.configuration import AgentConfigurationService
+from agent.db.session import Database
+from agent.lifecycle import AgentLifecycleService
+from agent.registry import AgentNameConflictError, AgentRegistry
+
+ROOT = Path(__file__).resolve().parents[1]
+ALEMBIC_HEAD = "0002_agent_registry"
+
+
+def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
+    """Exercise the real migration and Registry path against a disposable PostgreSQL DB."""
+    database_url = os.getenv("AGENT_TEST_POSTGRES_URL")
+    if not database_url:
+        pytest.skip("set AGENT_TEST_POSTGRES_URL to run the PostgreSQL compatibility test")
+    pytest.importorskip("psycopg")
+    url = make_url(database_url)
+    assert url.drivername == "postgresql+psycopg"
+    assert url.database == "agent_test", "refusing destructive test outside dedicated agent_test DB"
+
+    engine = create_engine(database_url, pool_pre_ping=True)
+    database = Database(database_url)
+    config = Config(str(ROOT / "alembic.ini"))
+    config.attributes["database_url"] = database_url
+    try:
+        assert inspect(engine).get_table_names(schema="public") == []
+        command.upgrade(config, "head")
+        inspector = inspect(engine)
+        assert set(inspector.get_table_names(schema="public")) == {
+            "alembic_version", "agents", "agent_configs"
+        }
+        fks = {item["name"]: item for item in inspector.get_foreign_keys("agents")}
+        assert fks["fk_agents_config"]["options"] == {
+            "deferrable": True, "initially": "DEFERRED"
+        }
+        with engine.connect() as connection:
+            indexdef = connection.exec_driver_sql(
+                "SELECT indexdef FROM pg_indexes "
+                "WHERE schemaname='public' AND indexname='uq_agents_active_name_key'"
+            ).scalar_one()
+        assert "WHERE" in indexdef.upper() and "status" in indexdef.lower()
+
+        with database.session_scope() as session:
+            registry = AgentRegistry(session)
+            first = registry.register_agent("PostgreSQL Agent", "compatibility test")
+            second = registry.register_agent("Independent PostgreSQL Agent")
+            assert first.created_at.tzinfo is not None
+            assert first.configuration.revision == 1
+            assert len(registry.list_agents()) == 2
+
+        with pytest.raises(AgentNameConflictError):
+            with database.session_scope() as session:
+                AgentRegistry(session).register_agent(" postgresql agent ")
+
+        with database.session_scope() as session:
+            changed = AgentConfigurationService(session).update_configuration(
+                first.agent_id, expected_revision=1,
+                document={"task_defaults": {"priority": 4}},
+            )
+            assert changed.revision == 2
+            assert changed.document["task_defaults"] == {"priority": 4}
+
+        with database.session_scope() as session:
+            assert AgentLifecycleService(session).enable_agent(first.agent_id).status == "enabled"
+        with database.session_scope() as session:
+            stopped = AgentLifecycleService(session).stop_agent(first.agent_id)
+            assert stopped.status == "disabled" and stopped.cancellation_requested
+        with database.session_scope() as session:
+            archived = AgentLifecycleService(session).archive_agent(first.agent_id)
+            assert archived.status == "archived"
+            assert archived.archived_at == archived.updated_at
+        with database.session_scope() as session:
+            registry = AgentRegistry(session)
+            assert [item.agent_id for item in registry.list_agents()] == [second.agent_id]
+            assert len(registry.list_agents(include_archived=True)) == 2
+            assert registry.get_agent(first.agent_id).configuration.revision == 2
+
+        command.downgrade(config, "base")
+        assert inspect(engine).get_table_names(schema="public") == ["alembic_version"]
+        with engine.connect() as connection:
+            assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").all() == []
+        command.upgrade(config, "head")
+        assert set(inspect(engine).get_table_names(schema="public")) == {
+            "alembic_version", "agents", "agent_configs"
+        }
+        with engine.connect() as connection:
+            assert connection.exec_driver_sql(
+                "SELECT version_num FROM alembic_version"
+            ).scalar_one() == ALEMBIC_HEAD
+    finally:
+        database.dispose()
+        engine.dispose()

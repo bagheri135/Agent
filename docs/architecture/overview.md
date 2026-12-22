@@ -62,6 +62,7 @@ boundaries make that change possible without a rewrite.
   Alembic migrations.
 - Database access will go through a repository layer inside the application.
 - The application will not rely on SQLite-only SQL features.
+- PostgreSQL 16 compatibility for the current Registry, migrations, configuration, and lifecycle path is exercised in CI; SQLite remains the default local-first backend.
 - Because SQLAlchemy and Alembic support both databases, the same models and migrations can
   target PostgreSQL later.
 - PostgreSQL is the planned database for larger deployments or for multiple concurrent worker
@@ -95,5 +96,6 @@ New components are added as new packages under `src/agent/` when their design is
 - [Security and Permissions Model](security-model.md)
 - [Phase Acceptance Criteria](phase-acceptance-criteria.md)
 - [Phase 3 Integration Tests](phase3-integration-tests.md)
+- [PostgreSQL Compatibility and Test Path](postgresql.md)
 - [Data Retention and Recovery](data-retention-and-recovery.md)
 - [Architecture Decision Records](../decisions/)
