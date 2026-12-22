@@ -1881,3 +1881,35 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
   complete**. The next authorized roadmap task, in strict existing order, is Phase 3
   `p3-tests` — «تست یکپارچه دیتابیس، Migration و Registry». No later roadmap item is
   authorized until this task is accepted and closed.
+
+
+## 35. Phase 3 `p3-tests` — Implementation Submitted for Exact-SHA Validation (2026-12-22)
+
+- Mission: Phase 3 `p3-tests` — «تست یکپارچه دیتابیس، Migration و Registry», the next
+  unchecked task in the official roadmap after accepted `p3-lifecycle`.
+- Implementation branch: `feature/p3-phase3-integration-tests`, created directly from
+  verified `main` baseline `d7dfe95abe3689f231b2391d3d0434bf7a9675e8`.
+- Added `tests/test_phase3_integration.py` with real temporary SQLite database-file coverage.
+  The migration test upgrades a fresh file to Alembic head, verifies the version and exact
+  schema tables, downgrades to base, verifies removal of domain tables/revision rows, and
+  upgrades the same file to head again.
+- The end-to-end Registry test exercises registration of multiple Agents, retrieval, listing,
+  metadata update, independent configuration revisions, invalid configuration rejection,
+  and the complete Enable/Disable/Stop/Archive workflow. It verifies cancellation semantics,
+  invalid and repeated transitions, archived read-only behavior, and default versus explicit
+  archived listing.
+- The integration path uses the actual Alembic migration chain, SQLAlchemy Database sessions,
+  Registry, configuration, and lifecycle services against the same on-disk SQLite database.
+  It does not mock the persistence boundary.
+- Added `docs/architecture/phase3-integration-tests.md` describing test scope, execution,
+  disposable-database downgrade safety, and explicit exclusions. Linked it from
+  `docs/architecture/overview.md`.
+- No application behavior, migration, dependency, CI workflow, PostgreSQL acceptance, API,
+  Task, Schedule, Execution, Worker, Scheduler, or runtime feature was added. The separate
+  `p3-postgres` task remains untouched.
+- No roadmap checkbox was changed. `p3-tests` remains unchecked pending independent review,
+  exact-SHA Freebuff validation, and CI. Official Roadmap counts remain 43/131 overall and
+  Phase 3 6/8.
+- Validation status: pending. Freebuff must validate only the exact SHA supplied by ChatGPT
+  using the five authorized commands. ChatGPT remains the sole implementation and Git owner;
+  Freebuff remains validation-only.
