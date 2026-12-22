@@ -278,12 +278,13 @@ Before this design is accepted, verify:
 
 - Every persisted field, state, and relationship aligns with the normative domain model.
 - Task provenance, type version, retry counters, queue ordering, and output-state consistency are represented.
-- Schedule occurrence uniqueness is durable and can be committed atomically with Task creation.
+- Schedule occurrence uniqueness is durable and can be committed atomically with Task creation; Task/Schedule ownership is enforced across Agent boundaries and each Task links to at most one occurrence.
 - Execution lifecycle, lease, heartbeat, timeout, cancellation, and final outcome fields align with the domain contract.
-- Worker liveness remains distinct from individual Execution lease expiry.
-- Configuration version/revision have one unambiguous persisted source of truth.
+- Worker liveness remains distinct from individual Execution lease expiry; Worker and Plugin lifecycle states match their normative contracts.
+- Configuration version/revision have one unambiguous persisted source of truth, and every stored Agent is guaranteed exactly one configuration (not merely at most one).
+- Event persistence and atomic recording meet the Phase 3 domain requirement; Message storage and transport/delivery mechanics remain unresolved.
 - Lifecycle, state-transition, fencing, and atomicity requirements are represented without claiming implementation.
 - No raw secret storage is introduced.
 - Retention and recovery rules are respected.
-- ADR 0013 remains Proposed and no Event/Message storage decision is accidentally finalized.
+- ADR 0013 remains Proposed; this schema does not finalize Message persistence, transport, delivery guarantees, or causation-reference retention.
 - Schema choices remain portable and do not prematurely lock the project to a database engine.
