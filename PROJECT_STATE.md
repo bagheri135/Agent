@@ -23,7 +23,7 @@ future implementation milestone must update this file before it can be accepted 
   the original six core concepts, while Event and Message were introduced later
   in ADR 0013; this is not a current contradiction and ADR 0003 must not be
   retroactively changed. ADR 0013 remains Proposed (review pending; transport
-  and storage deferred). Evidence and limitations are recorded in section 20.
+  and storage deferred). Evidence and limitations are recorded in section 23.
   The roadmap checkbox is synchronized by this closure PR; Phase 2 is not formally
   closed on `main` until independent PR review and merge. Phase 3 is not authorized.
   Mission `p2-adr` was completed on `main` through PR #11
@@ -1493,7 +1493,7 @@ At the end of every milestone:
 6. Set section 21 (Approved Next Step) to exactly one next approved step.
 
 
-## 20. Phase 2 `p2-review` — Technical Review and Acceptance Record (2026-12-22)
+## 23. Phase 2 `p2-review` — Technical Review and Acceptance Record (2026-12-22)
 
 - Review baseline: `d97037ca898e84e03b1ea0ee6fbfabb5a2cb2d12` (`main` before this closure-preparation PR).
 - Technical-lead decision: **PASS WITH NON-BLOCKING FINDINGS**. The Phase 2 architecture
