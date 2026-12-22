@@ -1,9 +1,9 @@
 from datetime import UTC
 from pathlib import Path
 
-import pytest
 from alembic import command
 from alembic.config import Config
+import pytest
 from sqlalchemy import update
 
 from agent.configuration import ConfigurationValidationError
@@ -195,7 +195,7 @@ def test_unknown_agent_is_rejected(database):
             )
 
 
-def test_stale_concurrent_transition_cannot_overwrite_newer_state(database):
+def test_second_session_cannot_repeat_transition_after_commit(database):
     created = register_agent(database)
     first = database.session_factory()
     second = database.session_factory()
@@ -212,7 +212,7 @@ def test_stale_concurrent_transition_cannot_overwrite_newer_state(database):
         second.close()
 
 
-def test_transition_conflict_preserves_session_for_outer_rollback(database):
+def test_rejected_transition_does_not_abort_outer_unit_of_work(database):
     created = register_agent(database)
     with database.session_scope() as session:
         service = AgentLifecycleService(session)
