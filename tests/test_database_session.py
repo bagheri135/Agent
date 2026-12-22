@@ -69,8 +69,10 @@ def test_session_scope_closes_session_after_success_and_failure() -> None:
 
 def test_database_dispose_releases_engine_resources() -> None:
     database = Database("sqlite:///:memory:")
-    database.engine.connect().close()
+    connection = database.engine.connect()
+    connection.close()
+    original_pool = database.engine.pool
 
     database.dispose()
 
-    assert database.engine.pool.checkedout() == 0
+    assert database.engine.pool is not original_pool
