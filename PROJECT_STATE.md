@@ -1450,9 +1450,9 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 
 ## 21. Approved Next Step
 
-- Phase 3 mission `p3-db-design` — «طراحی Schema و روابط دیتابیس» — is technically approved, merged, and closed on 2026-12-22 through PR #18, squash merge commit `0a2f078b0d7f8a72df98100c4be1871532a7bfdc`. The roadmap checkbox is checked after post-merge validation.
-- Post-merge validation on exact main SHA `0a2f078b0d7f8a72df98100c4be1871532a7bfdc` passed: `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest` (1 passed), and `uv build`. Freebuff reported clean working tree before/after and no mismatches.
-- Next roadmap task: Phase 3 `p3-sqlalchemy` — «پیاده‌سازی لایه SQLAlchemy و مدیریت Session». It is the next task in official roadmap order and is not yet authorized or started. A separate technical-lead mission prompt is required.
+- Phase 3 `p3-db-design` — «طراحی Schema و روابط دیتابیس» — is merged and closed through PR #18, squash merge commit `0a2f078b0d7f8a72df98100c4be1871532a7bfdc`; its roadmap checkbox is checked. Post-merge validation passed all five project checks.
+- Phase 3 `p3-sqlalchemy` — «پیاده‌سازی لایه SQLAlchemy و مدیریت Session» — is merged and closed through PR #19, squash merge commit `3b890e7af8e17493c25af663749a509c501613a5`; its roadmap checkbox is checked after exact-head validation.
+- Current active task: Phase 3 `p3-alembic` — «راه‌اندازی Alembic و Migrationهای نسخه‌بندی‌شده», PR #20 at branch `feature/p3-alembic-migrations`. Implementation is under independent technical review and validation; its roadmap checkbox remains unchecked. No later Phase 3 task may begin until this task is accepted and closed.
 
 ## 22. Recovery and Portability Status
 
