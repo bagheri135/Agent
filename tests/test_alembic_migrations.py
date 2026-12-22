@@ -1,5 +1,5 @@
-import sqlite3
 from pathlib import Path
+import sqlite3
 
 from alembic import command
 from alembic.config import Config
@@ -42,7 +42,7 @@ def test_upgrade_head_records_baseline_revision(tmp_path: Path) -> None:
     assert tables == {"alembic_version"}  # Migration tracking only; no domain schema.
 
 
-def test_downgrade_base_removes_migration_version_table(tmp_path: Path) -> None:
+def test_downgrade_base_clears_migration_version_rows(tmp_path: Path) -> None:
     database_path = tmp_path / "downgrade.db"
     config = make_config(database_path)
     command.upgrade(config, "head")
@@ -55,8 +55,11 @@ def test_downgrade_base_removes_migration_version_table(tmp_path: Path) -> None:
                 "SELECT name FROM sqlite_master WHERE type = 'table'"
             ).fetchall()
         }
+        version_rows = connection.execute("SELECT version_num FROM alembic_version").fetchall()
 
-    assert "alembic_version" not in tables
+    # Alembic retains its internal version table at base, but removes the revision row.
+    assert "alembic_version" in tables
+    assert version_rows == []
 
 
 def test_upgrade_and_downgrade_are_repeatable_for_fresh_databases(tmp_path: Path) -> None:
