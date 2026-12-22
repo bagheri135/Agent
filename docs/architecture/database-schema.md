@@ -100,6 +100,8 @@ One row per Schedule timing definition.
 | `created_at`, `updated_at` | UTC timestamps | Required |
 | `next_due_at` | UTC timestamp | Nullable scheduling cursor; derived/cursor semantics are finalized with Scheduler work |
 
+**Constraints and indexes:** PK on `schedule_id`; FK to Agent; unique `(schedule_id, agent_id)` to provide the referenced key for the Task composite ownership FK; check `schedule_kind`, stored status, and missed-occurrence policy domains. Index active due-time evaluation as finalized by Scheduler implementation.
+
 A Schedule owns timing, not Task content or execution results. Its stored lifecycle is `active`, `suspended`, `completed`, or `archived`; `created` is transient. A one-time Schedule may become `completed` only after its sole occurrence is consumed or resolved under the missed-occurrence policy. Recurring Schedules do not use `completed` as a normal firing state. Creation is permitted for a disabled Agent but not an archived Agent. A due occurrence creates a Task only if the Schedule is active and its Agent is currently enabled, verified atomically. Agent suppression is recorded and never replayed later. Scheduler downtime recovery applies only to missed occurrences under the selected policy; it must never create a burst of missed Tasks.
 
 ### `schedule_occurrences`
