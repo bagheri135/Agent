@@ -5,7 +5,6 @@ Revises:
 Create Date: 2026-12-22
 """
 
-
 revision: str = "0001_initial_schema_baseline"
 down_revision: str | tuple[str, ...] | None = None
 branch_labels: str | tuple[str, ...] | None = None
