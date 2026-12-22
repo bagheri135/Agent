@@ -49,7 +49,7 @@ Agent is in an early stage. This section separates what exists today from what i
 - [`docs/architecture/`](docs/architecture/): overview, domain model, security model, phase acceptance criteria for all 15 roadmap phases, and data retention and recovery requirements.
 - [`docs/decisions/`](docs/decisions/): architecture decision records (ADRs).
 
-These are design documents, not runtime features. Phase 0 was approved and closed on 2026-12-20. Phase 1 is closed: all 16 Phase 1 tasks are checked, and PR #1 was merged into `main` on 2026-12-21. Phase 2 has not started.
+These are design documents, not runtime features. Phase 0 was approved and closed on 2026-12-20. Phase 1 is closed: all 16 Phase 1 tasks are checked, and PR #1 was merged into `main` on 2026-12-21. Phase 2 (Core Architecture & Domain Model) is complete and closed; Phase 3 (Database Persistence) is in progress.
 
 ### Implemented — Phase 3 database infrastructure (domain schema still proposed)
 
