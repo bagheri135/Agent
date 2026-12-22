@@ -44,7 +44,14 @@ def test_upgrade_head_creates_registry_schema_and_records_revision(tmp_path: Pat
         }
 
     assert version == (REGISTRY_REVISION,)
-    assert tables == {"alembic_version", "agents", "agent_configs", "queue_counters", "tasks", "schedules"}
+    assert tables == {
+        "alembic_version",
+        "agents",
+        "agent_configs",
+        "queue_counters",
+        "tasks",
+        "schedules",
+    }
 
 
 def test_downgrade_base_removes_domain_schema_and_revision_rows(tmp_path: Path) -> None:
