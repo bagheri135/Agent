@@ -4,7 +4,6 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config
 
-
 ROOT = Path(__file__).resolve().parents[1]
 ALEMBIC_INI = ROOT / "alembic.ini"
 BASELINE_REVISION = "0001_initial_schema_baseline"
