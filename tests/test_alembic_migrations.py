@@ -9,7 +9,7 @@ from agent.core.config import get_settings
 ROOT = Path(__file__).resolve().parents[1]
 ALEMBIC_INI = ROOT / "alembic.ini"
 BASELINE_REVISION = "0001_initial_schema_baseline"
-REGISTRY_REVISION = "0003_durable_task_queue"
+REGISTRY_REVISION = "0004_schedule_definitions"
 
 
 def make_config(database_path: Path) -> Config:
@@ -27,6 +27,7 @@ def test_alembic_config_points_to_versioned_migration_directory() -> None:
     assert (versions / "0001_initial_schema_baseline.py").is_file()
     assert (versions / "0002_agent_registry.py").is_file()
     assert (versions / "0003_durable_task_queue.py").is_file()
+    assert (versions / "0004_schedule_definitions.py").is_file()
 
 
 def test_upgrade_head_creates_registry_schema_and_records_revision(tmp_path: Path) -> None:
@@ -43,7 +44,7 @@ def test_upgrade_head_creates_registry_schema_and_records_revision(tmp_path: Pat
         }
 
     assert version == (REGISTRY_REVISION,)
-    assert tables == {"alembic_version", "agents", "agent_configs", "queue_counters", "tasks"}
+    assert tables == {"alembic_version", "agents", "agent_configs", "queue_counters", "tasks", "schedules"}
 
 
 def test_downgrade_base_removes_domain_schema_and_revision_rows(tmp_path: Path) -> None:
@@ -66,6 +67,7 @@ def test_downgrade_base_removes_domain_schema_and_revision_rows(tmp_path: Path) 
     assert "agent_configs" not in tables
     assert "tasks" not in tables
     assert "queue_counters" not in tables
+    assert "schedules" not in tables
     assert version_rows == []
 
 

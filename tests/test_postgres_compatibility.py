@@ -15,7 +15,7 @@ from agent.lifecycle import AgentLifecycleService
 from agent.registry import AgentNameConflictError, AgentRegistry
 
 ROOT = Path(__file__).resolve().parents[1]
-ALEMBIC_HEAD = "0003_durable_task_queue"
+ALEMBIC_HEAD = "0004_schedule_definitions"
 
 
 def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
@@ -42,6 +42,7 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             "agent_configs",
             "queue_counters",
             "tasks",
+            "schedules",
         }
         fks = {item["name"]: item for item in inspector.get_foreign_keys("agents")}
         assert fks["fk_agents_config"]["options"] == {"deferrable": True, "initially": "DEFERRED"}
@@ -133,6 +134,7 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             "agent_configs",
             "queue_counters",
             "tasks",
+            "schedules",
         }
         with engine.connect() as connection:
             assert (

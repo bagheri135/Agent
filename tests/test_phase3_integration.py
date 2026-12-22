@@ -16,7 +16,7 @@ from agent.lifecycle import AgentInvalidTransitionError, AgentLifecycleService
 from agent.registry import AgentRegistry, AgentValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
-ALEMBIC_HEAD = "0003_durable_task_queue"
+ALEMBIC_HEAD = "0004_schedule_definitions"
 
 
 def _alembic_config(database_path: Path) -> Config:
@@ -36,7 +36,7 @@ def test_migrations_upgrade_downgrade_and_reupgrade_real_database_file(tmp_path:
     database = Database(database_url)
     try:
         tables = set(inspect(database.engine).get_table_names())
-        assert tables == {"alembic_version", "agents", "agent_configs", "queue_counters", "tasks"}
+        assert tables == {"alembic_version", "agents", "agent_configs", "queue_counters", "tasks", "schedules"}
     finally:
         database.dispose()
 
@@ -65,6 +65,7 @@ def test_migrations_upgrade_downgrade_and_reupgrade_real_database_file(tmp_path:
             "agent_configs",
             "queue_counters",
             "tasks",
+            "schedules",
         }
     finally:
         database.dispose()
