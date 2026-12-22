@@ -36,7 +36,14 @@ def test_migrations_upgrade_downgrade_and_reupgrade_real_database_file(tmp_path:
     database = Database(database_url)
     try:
         tables = set(inspect(database.engine).get_table_names())
-        assert tables == {"alembic_version", "agents", "agent_configs", "queue_counters", "tasks", "schedules"}
+        assert tables == {
+            "alembic_version",
+            "agents",
+            "agent_configs",
+            "queue_counters",
+            "tasks",
+            "schedules",
+        }
     finally:
         database.dispose()
 
