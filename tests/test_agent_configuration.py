@@ -124,7 +124,7 @@ def test_missing_optional_keys_receive_defaults_on_write(database):
         ({"execution_mode": "model_assisted", "model_provider": {"provider": "local", "model": "x", "parameters": {"api_key": "redacted"}}}, "model_provider.parameters", "secrets.raw_credentials_forbidden"),
         ({"execution_mode": "model_assisted", "model_provider": {"provider": "local", "model": "x", "parameters": {"nullable": None}}}, "model_provider.parameters", "json.null_not_allowed"),
         ({"execution_mode": "model_assisted", "model_provider": {"provider": "local", "model": "x", "parameters": {"endpoint": "https://example.invalid"}}}, "model_provider.parameters", "json.string_parameter_not_allowed"),
-        ({"revision": 99}, "revision", "document.unknown_key"),
+        ({"revision": 99}, "$", "document.unknown_key"),
     ],
 )
 def test_invalid_documents_are_rejected_without_persisting(database, document, path, rule):
