@@ -4,6 +4,8 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config
 
+from agent.core.config import get_settings
+
 ROOT = Path(__file__).resolve().parents[1]
 ALEMBIC_INI = ROOT / "alembic.ini"
 BASELINE_REVISION = "0001_initial_schema_baseline"
@@ -96,3 +98,24 @@ def test_baseline_revision_is_a_valid_root_revision_with_no_domain_schema() -> N
     assert module.down_revision is None
     assert callable(module.upgrade)
     assert callable(module.downgrade)
+
+
+
+def test_explicit_default_agent_database_url_overrides_ini_url(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("AGENT_DATABASE_URL", "sqlite:///./agent.db")
+    get_settings.cache_clear()
+
+    ini_database_path = tmp_path / "ini-configured.db"
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("sqlalchemy.url", f"sqlite:///{ini_database_path.as_posix()}")
+
+    try:
+        command.upgrade(config, "head")
+    finally:
+        get_settings.cache_clear()
+
+    assert (tmp_path / "agent.db").is_file()
+    assert not ini_database_path.exists()
