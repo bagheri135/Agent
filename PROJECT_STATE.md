@@ -1773,3 +1773,38 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
   and may pull the exact requested SHA, run only the five commands provided by ChatGPT, and
   return the raw results. Freebuff must not edit, commit, push, branch, create PRs, merge, or
   modify the roadmap.
+
+
+## 32. Phase 3 `p3-config` — Technical Acceptance, Merge, Roadmap Synchronization, and Closure (2026-12-22)
+
+- Mission: `p3-config` — «ذخیره و اعتبارسنجی تنظیمات مستقل هر ایجنت».
+- PR #22: https://github.com/bagheri135/Agent/pull/22; branch
+  `feature/p3-agent-config`; exact validated head
+  `339d327bf67a355dac94f91eb39d9373b8aaa80b`.
+- Independent review accepted the exact PR diff. The change adds per-Agent configuration
+  retrieval and full-document updates; schema-version-1 validation; safe, structured
+  diagnostics; revision compare-and-set; atomic Agent/config timestamp updates; stale-writer
+  and archived-Agent protections; and focused temporary SQLite-file tests. Permission grants
+  remain fail-closed until Phase 6 defines authorization and approval. Provider parameter
+  strings remain rejected pending provider-specific schemas. No credentials or secret
+  resolution were introduced, and no migration was needed because the existing
+  `agent_configs` envelope already stores schema version, revision, JSON document, and
+  timestamps.
+- Freebuff validated the exact head SHA with a clean working tree before and after. All five
+  commands exited 0: `uv sync --locked`, `uv run ruff check .`,
+  `uv run ruff format --check .` (47 files already formatted),
+  `uv run pytest` (48 passed), and `uv build` (sdist and wheel).
+- GitHub Actions CI for the exact PR head completed successfully. GitHub reported the PR
+  mergeable with a clean merge state and no base-branch divergence.
+- PR #22 was squash-merged into `main`. Merge commit:
+  `b2679268befc988aaa9eb1b3d8ed0a3cf40c9392`.
+- After merge, ChatGPT checked only the existing `p3-config` checkbox in
+  `docs/roadmap/Agent_Roadmap.html`; no task, identifier, description, order, phase, or
+  scope was added or changed. Roadmap synchronization commit:
+  `a7d48455c6b83ca2e54366201aacc6dbf5bbae8e`. The resulting official roadmap contains
+  42 checked tasks out of 131; Phase 3 is 5/8.
+- Updated `docs/architecture/agent-registry.md` to reflect that configuration retrieval,
+  validation, and revisioned updates are now accepted on main through PR #22.
+- Mission `p3-config` is **accepted, merged, roadmap-closed, and complete**. The next
+  roadmap item, in strict order, is Phase 3 `p3-lifecycle` — «فعال‌سازی، توقف، غیرفعال‌سازی
+  و آرشیو ایجنت»; no later item is authorized by this closure.
