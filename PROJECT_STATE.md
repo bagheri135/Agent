@@ -1913,3 +1913,42 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Validation status: pending. Freebuff must validate only the exact SHA supplied by ChatGPT
   using the five authorized commands. ChatGPT remains the sole implementation and Git owner;
   Freebuff remains validation-only.
+
+
+
+## 36. Phase 3 `p3-tests` — Technical Acceptance, Merge, Roadmap Synchronization, and Closure (2026-12-22)
+
+- Mission: Phase 3 `p3-tests` — «تست یکپارچه دیتابیس، Migration و Registry».
+- PR #24: https://github.com/bagheri135/Agent/pull/24; branch
+  `feature/p3-phase3-integration-tests`; exact validated head
+  `d6e93bbd67c729a3fe5b1cc6ccc3e8b5e1b2290b`.
+- Independent review accepted the four-file PR scope: two real-file SQLite integration tests,
+  the integration-test architecture note, its overview link, and the project-state submission
+  record. No application code, schema migration, dependency, CI workflow, or Roadmap scope
+  was added.
+- The migration integration test upgrades a fresh temporary SQLite database to Alembic head,
+  verifies the exact schema and revision, downgrades only that disposable database to base,
+  and re-upgrades the same database. The Registry integration test exercises persisted
+  registration, retrieval/listing, metadata updates, independent configuration revisions,
+  invalid configuration rejection, lifecycle transitions and rejected transitions, Stop
+  cancellation semantics, and archived read-only/listing behavior.
+- Freebuff validated the exact head SHA with a clean working tree before and after. All five
+  authorized commands exited 0: `uv sync --locked`, `uv run ruff check .`,
+  `uv run ruff format --check .` (52 files already formatted),
+  `uv run pytest` (64 passed in 10.61s), and `uv build`.
+- GitHub Actions CI for the exact same head SHA completed successfully:
+  run `51167367026`; the quality job and all steps (dependency install, Ruff lint,
+  format check, tests, and package build) succeeded. GitHub reported the PR mergeable and
+  the head remained unchanged at the validated SHA.
+- PR #24 was squash-merged into `main`. Merge commit:
+  `4ed6f513735767faef1cfcd406b01fefcebf14f5`.
+- After merge, ChatGPT checked only the existing `p3-tests` checkbox in
+  `docs/roadmap/Agent_Roadmap.html`. Roadmap synchronization commit:
+  `cf7735d8a09cb4adc6da106f50c17fbae70a348b`. The official roadmap now contains
+  44 checked tasks out of 131; Phase 3 is 7/8. No task, identifier, description,
+  ordering, phase, or scope was added or changed.
+- The integration-test architecture document and Registry architecture deferred-work note
+  were updated to reflect acceptance on main. The separate `p3-postgres` task remains
+  unchecked and is the next authorized roadmap item in strict existing order.
+- Mission `p3-tests` is **accepted, merged, roadmap-closed, and complete**. No later
+  roadmap item is authorized until `p3-postgres` is accepted and closed.
