@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     environment: Literal["development", "testing", "production"] = "development"
     api_host: str = "127.0.0.1"
     api_port: int = 8000
+    database_url: str = "sqlite:///./agent.db"
+    database_echo: bool = False
 
 
 @lru_cache
