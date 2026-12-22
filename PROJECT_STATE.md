@@ -4,7 +4,19 @@ This file is the single authoritative record of the actual state of the Agent pr
 future implementation milestone must update this file before it can be accepted for review.
 
 - Last updated: 2026-12-22
-- Updated during: p2-adr final acceptance, PR #11 squash merge, and post-merge verification.
+- Updated during: p2-adr final acceptance, PR #11 squash merge, and post-merge verification; PR #12 merge record.
+  PR #12 (branch `docs/project-state-p2-adr-post-merge`) was merged into
+  `main`; its merge commit is
+  `826881206fead6dcfc444a057ad34607ebe163fa`. Post-merge verification on
+  `main` confirmed HEAD at that SHA and a clean working tree. The five
+  CI-equivalent commands passed: `uv sync --locked`, `uv run ruff check .`,
+  `uv run ruff format --check .`, `uv run pytest` (1 passed), and `uv build`.
+  The only file changed by PR #12 relative to PR #11's merge was
+  `PROJECT_STATE.md`; `docs/roadmap/Agent_Roadmap.html` was unchanged
+  (131 tasks, 36 checked, 95 remaining; SHA-256
+  `5c87824eac89fb0ef699f0adf10b1c29bc31d9c407521827cae6952066bc6c20`).
+  This is a project-state/verification record only; it does not complete or
+  start any roadmap task.
   Mission `p2-adr` was completed on `main` through PR #11
   (`docs/p2-adr-tick`), squash-merged as
   `44f803a2ad1b975fe62bbcef5a8ec6d726732e1d`.
