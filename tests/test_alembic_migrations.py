@@ -99,6 +99,7 @@ def test_baseline_revision_is_a_valid_root_revision_with_no_domain_schema() -> N
     assert callable(module.upgrade)
     assert callable(module.downgrade)
 
+
 def test_explicit_default_agent_database_url_overrides_ini_url(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("AGENT_DATABASE_URL", "sqlite:///./agent.db")
