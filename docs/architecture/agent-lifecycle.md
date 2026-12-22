@@ -1,6 +1,6 @@
 # Agent Lifecycle
 
-**Status:** Implemented in the p3-lifecycle pull request; exact-head validation and merge are pending.  
+**Status:** Accepted and merged into main through PR #23; exact-head validation passed.  
 **Scope:** Enable, Disable, Stop, and Archive transitions for the persistent Agent definition. This task does not implement Scheduler dispatch, Worker processes, Execution persistence, Task/Schedule persistence, or runtime cancellation.
 
 ## State machine
