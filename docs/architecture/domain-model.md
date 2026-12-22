@@ -151,7 +151,7 @@ keys are:
 | `revision` | integer | Required. Starts at `1` and increases by exactly `1` on each accepted configuration change. |
 | `execution_mode` | enum | `deterministic`, `model_assisted`, or `mixed`. Default `deterministic`. |
 | `model_provider` | object or absent | Optional model provider selection. Allowed only when `execution_mode` is `model_assisted` or `mixed`; forbidden for `deterministic`. Default absent. |
-| `capabilities` | list | Selected tools and plugin capabilities the agent may use. Default empty list. No duplicates. |
+| `capabilities` | list | Selected tools and Plugin capabilities available to this Agent. Default empty list. No duplicates. This is per-Agent configuration, not a Plugin lifecycle state. |
 | `permissions` | list | Explicit permission grants for the agent, following `security-model.md`. Default empty list. |
 | `task_defaults` | object | Default policies applied to Tasks owned by this Agent. Default: no overrides. |
 
@@ -163,7 +163,13 @@ Key rules:
   non-model behavior must remain possible.
 - `capabilities` lists identifiers. An identifier that is unknown when the agent is enabled
   grants nothing; capability resolution follows default deny. Capability selection never
-  grants a permission by itself.
+  grants a permission by itself. A Plugin capability is available to an Agent only when the
+  Plugin is globally `enabled`, the capability is in that Agent's `capabilities`, and the
+  Agent's permissions allow it. A globally enabled Plugin does not automatically expose
+  all its capabilities to every Agent. Removing a capability from one Agent's configuration
+  deactivates that Plugin capability for that Agent only; it does not change the Plugin
+  lifecycle state or affect other Agents. Re-enabling a Plugin does not restore
+  capabilities previously removed from an Agent's configuration.
 - `permissions` grants follow the permission tuple in `security-model.md`. Every grant must
   identify: the subject (the Agent it applies to), the action category, the target scope,
   the grant source (default policy, user grant, or temporary grant), the grant owner (the
@@ -471,8 +477,9 @@ This contract fixes meaning and rules, not implementation:
 
 - **Task**: an Agent is the owner of its Tasks. Deleting an Agent definition must not silently
   destroy execution history.
-- **Plugin**: an Agent may use only capabilities from enabled Plugins that its permissions
-  allow.
+- **Plugin**: an Agent may use only capabilities from globally enabled Plugins that the
+  Agent's own `capabilities` configuration selects and its permissions allow. Capability
+  selection is per-Agent configuration, not a Plugin lifecycle state.
 
 ### Agent vs. worker
 
@@ -2077,8 +2084,8 @@ The conceptual lifecycle is:
 | `discovered` | A Plugin candidate has been discovered; identity and contents are not yet verified. | No |
 | `verified` | Identity, version, compatibility, and declared permissions have been reviewed. | No |
 | `installed` | The Plugin is recorded as available, is not enabled, and cannot act for any Agent. | No |
-| `enabled` | The Plugin is active for a permitted Agent capability. Enablement grants no permission and does not authorize execution. | No |
-| `disabled` | The Plugin is inactive but its record is kept. Its contributions are removed from new extension invocations immediately. | No |
+| `enabled` | The Plugin is globally active. It does not by itself expose all its capabilities to every Agent; each Agent's own configuration selects the capabilities available to it. Enablement grants no permission and does not authorize execution. | No |
+| `disabled` | The Plugin is globally inactive but its record is kept. Its contributions are removed from new extension invocations for every Agent immediately. Disabling does not change any Agent's configured capability list. | No |
 | `uninstalled` | The Plugin is removed from active use; historical records remain. | Yes; no transition out. |
 
 State transitions:
@@ -2088,10 +2095,10 @@ State transitions:
 | (new Plugin) | `discovered` | Discovery accepted | Manifest is available for review | Candidate is known but not verified, installed, or usable |
 | `discovered` | `verified` | Verification accepted | Identity, version, compatibility range, and declared permissions pass the checks required by `security-model.md` | The Plugin may proceed to installation; no contribution is active |
 | `verified` | `installed` | Installation accepted | Installation checks pass; dependencies are declared with compatible ranges and visible for review; required permissions are declared with reasons and scope | Plugin record is stored as available but not enabled; untrusted code does not run |
-| `installed` | `enabled` | Enable accepted | Dependencies are satisfied and compatible; required permissions are visible and any required approvals are granted; the Agent capability association is explicit | Plugin is active for permitted contributions; enabling grants no permission and untrusted execution remains gated by ADR 0007 |
+| `installed` | `enabled` | Enable accepted | Dependencies are satisfied and compatible; required permissions are visible and any required approvals are granted; lifecycle is global to the Plugin record and no per-association state exists | Plugin is globally active; this does not add capabilities to any Agent configuration, enabling grants no permission, and untrusted execution remains gated by ADR 0007 |
 | `installed` | `uninstalled` | Uninstall accepted | Plugin is `installed` and has never been enabled in this lifecycle | Plugin is removed from active use; historical records remain; no contribution is active |
 | `enabled` | `disabled` | Disable accepted | Plugin is `enabled` | Contributions are removed from new extension invocations immediately; existing work follows the Execution cancellation and fencing rules |
-| `disabled` | `enabled` | Enable accepted | Plugin is `disabled`; compatibility and dependencies remain satisfied; any permission increase has a new explicit approval; Agent capability association is explicit | Plugin becomes active again for permitted contributions; enabling grants no permission and the isolation gate is unchanged |
+| `disabled` | `enabled` | Enable accepted | Plugin is `disabled`; compatibility and dependencies remain satisfied; any permission increase has a new explicit approval; lifecycle is global to the Plugin record and no per-association state exists | Plugin becomes globally active again; previously removed per-Agent capabilities are not restored; enabling grants no permission and the isolation gate is unchanged |
 | `disabled` | `uninstalled` | Uninstall accepted | Plugin is `disabled` | Plugin is removed from active use; historical records remain; no contribution is active |
 
 Every other transition is forbidden and explicitly rejected. This includes every transition
@@ -2104,6 +2111,18 @@ Rules for Plugin lifecycle transitions:
 - **Failed checks do not advance the lifecycle.** A failed verification or installation is
   rejected and leaves no installed or enabled Plugin. No `failed` Plugin state exists in
   this contract; whether a rejected discovery record is retained is deferred to Phase 11.
+- **Global lifecycle, per-Agent capability configuration.** The Plugin lifecycle states
+  (`installed`, `enabled`, `disabled`, `uninstalled`) are global to the Plugin record.
+  There is no per-association lifecycle state, association entity, or per-Agent Plugin
+  state. A globally `enabled` Plugin does not automatically expose all its capabilities to
+  every Agent; each Agent's own `capabilities` configuration determines which Plugin
+  capabilities are available to that Agent, subject to permissions, approvals,
+  dependency requirements, and isolation rules. Deactivating one Plugin capability for one
+  Agent is an Agent configuration change that removes that capability from the Agent's
+  configured capabilities; it does not change the global Plugin lifecycle state or affect
+  other Agents. Globally disabling a Plugin removes its contributions from new invocations
+  for every Agent. Re-enabling a Plugin does not restore capabilities previously removed
+  from individual Agent configurations. Capability configuration never grants permission.
 - **Enablement is not trust, permission, or execution.** An `enabled` Plugin remains subject
   to Agent permissions, operation classification, approval, and isolation. Untrusted
   Plugin execution stays disabled until ADR 0007 isolation requirements are met.
@@ -2137,7 +2156,10 @@ model.
 ### Relationships with Agents and core components
 
 - Agents use Plugin capabilities only through the Tool Registry and documented Extension
-  Points, under the acting Agent's permissions and policy.
+  Points, under the acting Agent's permissions and policy. A Plugin must be globally
+  `enabled`, and the capability must be selected in that Agent's own `capabilities`
+  configuration; global enablement does not make every Plugin capability available to
+  every Agent.
 - A disabled or uninstalled Plugin cannot be used for new extension invocations with
   immediate effect. Disabling or uninstalling a Plugin does not implicitly cancel an
   existing extension invocation or Execution; existing work follows the official Execution
@@ -2335,7 +2357,10 @@ and the first stored transition commit in one atomic creation or registration op
 the transient state is never stored or observed. Other creation rows store their initial
 state (for example Task `pending`, Execution `created` for a new attempt, and Plugin
 `discovered`). Creation never requires an existing stored source entity, and it verifies
-atomically that no entity with the same identifier already exists.
+atomically that no entity with the same identifier already exists. Plugin lifecycle states
+are global to the Plugin record. An Agent's `capabilities` configuration is not a Plugin
+lifecycle state and has no row in this matrix; selecting or removing a Plugin capability
+for one Agent is an Agent configuration change, not a Plugin transition.
 
 ### Terminality and reopening
 
@@ -2459,9 +2484,14 @@ atomically that no entity with the same identifier already exists.
   Replayed, duplicated, late, or out-of-order Events and Messages never reopen a terminal
   state, create a second Task for one Schedule occurrence, start a second active Execution,
   or overwrite a final outcome. An Event or Message never carries or grants permission.
-- **Plugin lifecycle.** `disabled` and `uninstalled` Plugins cannot start new extension
-  invocations; existing work follows the Execution cancellation and fencing rules and is
-  not implicitly cancelled. `enabled` grants no permission, trust, or execution authority;
+- **Plugin lifecycle.** Plugin lifecycle is global to the Plugin record. `disabled` and
+  `uninstalled` Plugins cannot start new extension invocations for any Agent; existing work
+  follows the Execution cancellation and fencing rules and is not implicitly cancelled.
+  `enabled` makes the Plugin globally active but does not expose all its capabilities to
+  every Agent; each Agent's own configuration selects the capabilities available to it.
+  Removing a capability from one Agent's configuration affects only that Agent and does not
+  change the Plugin state or other Agents; re-enabling a Plugin does not restore removed
+  Agent capabilities. `enabled` grants no permission, trust, or execution authority;
   untrusted Plugin execution stays gated by ADR 0007. Plugin lifecycle does not change
   Worker ownership, Event admission, Message rules, or Agent state.
 
@@ -2568,10 +2598,15 @@ Normative cross-entity atomicity rules:
     replayed as a batch, and an occurrence suppressed because the Agent was `disabled` or
     `archived` is never converted into a recovery Task. A one-time Schedule enters
     `completed` only after its single occurrence is consumed and cannot reopen.
-14. A Plugin in `disabled` or `uninstalled` cannot start a new extension invocation, and an
-    existing Execution cannot use either state as permission to start one. Enablement does
-    not grant permission, trust, or execution authority; untrusted execution remains gated
-    by ADR 0007.
+14. A Plugin in `disabled` or `uninstalled` cannot start a new extension invocation for
+    any Agent, and an existing Execution cannot use either state as permission to start
+    one. Plugin lifecycle is global to the Plugin record; per-Agent `capabilities`
+    configuration is not a Plugin lifecycle state. A globally enabled Plugin does not make
+    all its capabilities available to every Agent, removing one capability from one Agent
+    affects only that Agent and not the Plugin state, and re-enabling a Plugin does not
+    restore removed Agent capabilities. Enablement and capability selection do not grant
+    permission, trust, or execution authority; untrusted execution remains gated by ADR
+    0007.
 15. An accepted Event record is immutable and has state `recorded`. Event recording is
     atomic with the transition it reports when persistence exists; delivery failure never
     rolls back entity state. Event and Message duplication, replay, or late arrival never
@@ -2612,7 +2647,12 @@ Normative cross-entity atomicity rules:
   preserving the explicit deactivation step in the existing lifecycle order and avoiding a
   hidden deactivation side effect during uninstall. No `failed` or `updating` state is added;
   verification failures do not advance the lifecycle, and update/upgrade behavior remains
-  Phase 11 work.
+  Phase 11 work. The approved architecture decision of 2026-12-22 fixes the scope: Plugin
+  lifecycle is global to the Plugin record, while per-Agent `capabilities` configuration
+  controls which Plugin capabilities each Agent may use. No per-association lifecycle
+  state, association entity, or new Plugin state is introduced. Deactivating one capability
+  for one Agent is an Agent configuration change; global disables affect every Agent; and
+  re-enabling a Plugin does not restore capabilities removed from an Agent configuration.
 - **Duplicate and race handling.** Self-transitions are rejected as in every existing entity
   contract. Cancellation while running remains a pending request rather than a new state,
   so it does not conflict with the active attempt's final transition. Event acknowledgement

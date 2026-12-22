@@ -13,9 +13,10 @@ future implementation milestone must update this file before it can be accepted 
   checkbox was ticked in `docs/roadmap/Agent_Roadmap.html` and PR #8 targeting `main` was
   created for review; PR #8 remains open and unmerged, `main` remains at
   `1319b393ec54ae154c02a48e2d0f7cb67584063b`, and merge is withheld pending review. A
-  Sourcery review of PR #8 left eight comments; seven are corrected on the branch and
-  one (per-capability Plugin activation scope) is held for an architecture decision, as
-  recorded in section 16. Roadmap after the tick: 131 tasks, 35 checked, 96 remaining, Phase 0 12/12,
+  Sourcery review of PR #8 left eight comments; all eight are addressed on the branch.
+  The final one, the per-capability Plugin activation scope, was approved by the architect
+  on 2026-12-22 (global Plugin lifecycle with per-Agent capability configuration) and
+  recorded in `docs/architecture/domain-model.md`, as recorded in section 16. Roadmap after the tick: 131 tasks, 35 checked, 96 remaining, Phase 0 12/12,
   Phase 1 16/16, Phase 2 7/9; SHA-256
   `1f0dbe645333a7846df7433ea8b5532dabb6044915cd238c204244f5349bbae5`. No code, schema, API,
   runtime, or test change exists outside the roadmap checkbox and documentation. Historical
@@ -461,8 +462,9 @@ verification requirements of each phase.
   on branch `feature/p2-lifecycle-contract`, baseline `main` at
   `1319b393ec54ae154c02a48e2d0f7cb67584063b`; contract commit
   `4e143137853acfe77235b8fbc84613ef3ed15956` and review corrections pushed to the branch;
-  PR #8 open and unmerged; not merged into `main`; Sourcery review remediation in
-  progress, with one item held for architecture decision): the
+  PR #8 open and unmerged; not merged into `main`; Sourcery review remediation complete,
+  with the final Plugin activation scope decision approved by the architect on 2026-12-22):
+  the
   cross-entity lifecycle contract is added to `docs/architecture/domain-model.md`. It
   expands Schedule's lifecycle with an explicit state and transition table (transient
   `created`, stored `active`/`suspended`/`completed`/`archived`, one-time completion after
@@ -494,8 +496,8 @@ verification requirements of each phase.
   branch. The third independent review of `0c40f93e9420ae09979a36b8bbb212873989d851`
   approved the architecture on 2026-12-22. Mission status: roadmap closed on the mission
   branch (checkbox ticked), PR #8 targeting `main` open and unmerged, not merged into
-  `main`, and Sourcery review remediation in progress. Closure evidence and the Sourcery
-  remediation record are in section 16.
+  `main`, and Sourcery review remediation complete (all eight comments addressed). Closure
+  evidence and the Sourcery remediation record are in section 16.
 - The Worker contract in `docs/architecture/domain-model.md` was expanded: Worker identity
   and ownership (independent of host/process identity), capacity and concurrency (advertised
   at registration, consumed at the Execution lease grant, released at the Execution final
@@ -975,15 +977,26 @@ not merged; merge is withheld pending review.
   `1319b393ec54ae154c02a48e2d0f7cb67584063b`. The closure commit SHA is recorded in the
   closure final report because this file cannot contain the SHA of its own commit. No
   next roadmap task was started.
-- Sourcery review remediation on PR #8 (2026-12-22): eight review comments. Seven are
-  corrected in `docs/architecture/domain-model.md` and this file: creation-path validation
-  and transient states; failure pairing conditional on no accepted cancellation; Schedule
+- Sourcery review remediation on PR #8 (2026-12-22): eight review comments, all addressed
+  in `docs/architecture/domain-model.md` and this file: creation-path validation and
+  transient states; failure pairing conditional on no accepted cancellation; Schedule
   occurrence/Archive race; enabled-dependent block on Plugin disable/uninstall; suppressed
   occurrence precedence over run-once-on-recovery; Agent creation path in the lifecycle
-  matrix; and mission status reconciliation in this file. One comment (scope of Plugin
-  enablement versus per-Agent-capability activation) is held for an architecture decision;
-  no new Plugin state or association model was invented. PR #8 remains open and unmerged
-  while the remediation commit awaits review.
+  matrix; mission status reconciliation in this file; and the Plugin activation scope.
+  Approved architecture decision (2026-12-22) for the last comment: Plugin lifecycle
+  (`installed`, `enabled`, `disabled`, `uninstalled`) is global to the Plugin record; a
+  globally enabled Plugin does not automatically expose all its capabilities to every
+  Agent; each Agent's own `capabilities` configuration determines which Plugin
+  capabilities are available to it; deactivating one Plugin capability for one Agent is an
+  Agent configuration change that does not change the Plugin state or affect other Agents;
+  disabling a Plugin globally removes its contributions from new invocations for every
+  Agent; re-enabling a Plugin does not restore capabilities previously removed from
+  individual Agent configurations; no per-association lifecycle state, association entity,
+  or new Plugin state is introduced. Permission, approval, dependency, isolation, and
+  non-cancellation rules are preserved, and capability configuration never grants
+  permission. The decision is recorded in `docs/architecture/domain-model.md`; its commit
+  SHA is recorded in the final report. PR #8 remains open and unmerged while the
+  remediation commit awaits review.
 
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
@@ -1352,8 +1365,9 @@ Recorded only as deferred items; they are not approved scope and add no phases:
   مجاز وضعیت» — is in progress on branch `feature/p2-lifecycle-contract`; documentation
   only; architecture approved on 2026-12-22 at `0c40f93e9420ae09979a36b8bbb212873989d851`;
   roadmap-closed on the branch with the `p2-lifecycle` checkbox ticked, PR #8 open for
-  review and not merged, and Sourcery remediation in progress (one item held for an
-  architecture decision); closure evidence in section 16. No next mission is issued yet. No later Phase 2 task is authorized until the technical lead
+  review and not merged, and Sourcery remediation complete (all eight comments addressed,
+  including the architect-approved Plugin activation scope decision); closure evidence in
+  section 16. No next mission is issued yet. No later Phase 2 task is authorized until the technical lead
   issues the next mission.
 
 ## 22. Recovery and Portability Status
