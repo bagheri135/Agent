@@ -32,7 +32,7 @@ AgentRegistry is a persistence service bound to a caller-owned SQLAlchemy Sessio
 - list_agents(include_archived=False, limit=100, offset=0): list in stable creation/UUID order; archived rows are excluded by default.
 - update_agent(agent_id, name=None, description=None): update only mutable metadata. UUID, status, creation time, and config revision are not user-editable.
 
-Physical deletion is intentionally absent. The domain contract defines Archive as the terminal lifecycle operation and forbids hard deletion. Enable, disable, stop, and archive belong to p3-lifecycle. Configuration mutation and full configuration validation belong to p3-config.
+Physical deletion is intentionally absent. The domain contract defines Archive as the terminal lifecycle operation and forbids hard deletion. Enable, disable, stop, and archive belong to p3-lifecycle. Configuration retrieval, full-document validation, and revisioned compare-and-set updates are proposed in p3-config PR #22; permission grant approval and enforcement remain Phase 6 work.
 
 ## Transaction and timestamp guarantees
 
@@ -45,7 +45,7 @@ Physical deletion is intentionally absent. The domain contract defines Archive a
 
 ## Deferred work
 
-- Per-Agent configuration read/update, full document validation, and revision compare-and-set: p3-config.
+- Permission grant schema, authorization provenance, and approval/enforcement: Phase 6 (`p6-permissions`, `p6-approval`).
 - Enable/disable/stop/archive operations and their preconditions: p3-lifecycle.
 - Phase-wide integration coverage: p3-tests.
 - PostgreSQL validation and operational path: p3-postgres.

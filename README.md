@@ -16,7 +16,7 @@
 
 Agent is designed to run on your own machine, manage multiple independent agents, and execute scheduled work without mandatory paid AI services. Deterministic, routine jobs will not require model calls. Local model providers such as Ollama will remain optional.
 
-> **Development status:** Phases 0–2 are complete and closed. Phase 3 is in progress: database schema design ([PR #18](https://github.com/bagheri135/Agent/pull/18)), SQLAlchemy session management ([PR #19](https://github.com/bagheri135/Agent/pull/19)), and Alembic migration infrastructure ([PR #20](https://github.com/bagheri135/Agent/pull/20)) are merged. Agent Registry persistence and CRUD are implemented and merged through [PR #21](https://github.com/bagheri135/Agent/pull/21); configuration read/update and validation remain the next Phase 3 task. The project is not yet at a feature-complete release stage. See [PROJECT_STATE.md](PROJECT_STATE.md) for the authoritative status.
+> **Development status:** Phases 0–2 are complete and closed. Phase 3 is in progress: database schema design ([PR #18](https://github.com/bagheri135/Agent/pull/18)), SQLAlchemy session management ([PR #19](https://github.com/bagheri135/Agent/pull/19)), and Alembic migration infrastructure ([PR #20](https://github.com/bagheri135/Agent/pull/20)) are merged. Agent Registry persistence and CRUD are implemented and merged through [PR #21](https://github.com/bagheri135/Agent/pull/21). Per-Agent configuration retrieval, validation, and revisioned updates are proposed in [PR #22](https://github.com/bagheri135/Agent/pull/22) and await exact-head validation. The project is not yet at a feature-complete release stage. See [PROJECT_STATE.md](PROJECT_STATE.md) for the authoritative status.
 
 ## Project principles
 
@@ -53,7 +53,7 @@ These are design documents, not runtime features. Phase 0 was approved and close
 
 ### Planned — not implemented yet
 
-- Multiple independent agents and per-agent configuration.
+- Multiple independent agents; per-agent configuration retrieval, validation, and revisioned updates are proposed in PR #22 and await exact-head validation.
 - Minute-level recurring schedules and a scheduler.
 - Task queues, execution workers, and persistent task history.
 - Agent lifecycle management and inter-agent communication.
@@ -62,8 +62,8 @@ These are design documents, not runtime features. Phase 0 was approved and close
 - Optional local LLM integration through Ollama.
 - Management API, dashboard, monitoring, logs, error handling, and recovery.
 - Backup, migration, and environment recovery.
-- Agent Registry persistence is proposed in open PR #21 and is not accepted until exact-commit validation and merge.
-- Agent lifecycle operations, configuration update/validation, and persistence for other domain entities remain planned.
+- Agent Registry persistence and CRUD are accepted and merged through PR #21.
+- Agent configuration retrieval, validation, and revisioned updates are proposed in open PR #22; lifecycle operations and persistence for other domain entities remain planned.
 
 The planned items above are not yet accepted as part of the main branch. See [the architecture overview](docs/architecture/overview.md) and [PROJECT_STATE.md](PROJECT_STATE.md) for implementation and review status.
 
@@ -144,7 +144,8 @@ file. See [`.env.example`](.env.example) for the available variables. Never comm
 - [`PROJECT_STATE.md`](PROJECT_STATE.md): authoritative current project state.
 - [Architecture overview](docs/architecture/overview.md): architecture and component status.
 - [Domain model](docs/architecture/domain-model.md): domain boundaries.
-- [Agent Registry](docs/architecture/agent-registry.md): implemented Registry persistence scope and transaction guarantees.
+- [Agent Registry](docs/architecture/agent-registry.md): Registry persistence scope and transaction guarantees.
+- [Agent Configuration](docs/architecture/agent-configuration.md): configuration validation and revisioned update contract.
 - [Security and permissions model](docs/architecture/security-model.md): security and permissions.
 - [Phase acceptance criteria](docs/architecture/phase-acceptance-criteria.md): phase acceptance gates.
 - [Data retention and recovery](docs/architecture/data-retention-and-recovery.md): retention, backup, and recovery requirements.
