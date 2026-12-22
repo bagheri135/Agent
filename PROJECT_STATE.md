@@ -1840,3 +1840,42 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Validation status: pending Freebuff exact-SHA execution of the five authorized commands.
   Freebuff remains validation-only and may pull the exact SHA, run only those five commands,
   and return raw outputs. ChatGPT is the sole implementation and Git owner.
+
+
+## 34. Phase 3 `p3-lifecycle` — Technical Acceptance, Merge, Roadmap Synchronization, and Closure (2026-12-22)
+
+- Mission: Phase 3 `p3-lifecycle` — «فعال‌سازی، توقف، غیرفعال‌سازی و آرشیو ایجنت».
+- PR #23: https://github.com/bagheri135/Agent/pull/23; branch
+  `feature/p3-agent-lifecycle`; exact validated head
+  `50103e9f8bfb1765b6ba865634aad721af2b34b2`.
+- Independent review accepted the exact PR diff. `AgentLifecycleService` implements Enable,
+  Disable, Stop, and Archive with conditional compare-and-set updates guarded by expected
+  source status and the observed `updated_at` version. Enable validates the persisted
+  configuration and retains the pre-validation timestamp as its concurrency guard, preventing
+  a configuration or metadata write during validation from being overwritten.
+- Disable prevents future work without requesting cancellation. Stop transitions to disabled
+  and returns an explicit cooperative-cancellation request for the future runtime caller; it
+  does not claim that a process was terminated or cancellation delivered in Phase 3. Archive
+  is terminal, allowed only from disabled, and atomically sets `archived_at` and `updated_at`.
+  Task/Schedule dependency checks remain a required extension before those persistence and
+  admission paths are introduced in later phases.
+- No migration was required because the existing Agent schema already contains lifecycle
+  status, `updated_at`, `archived_at`, and the relevant database constraints. No API,
+  Scheduler, Worker, Execution, Task, Schedule, permission, or hard-delete scope was added.
+- Freebuff independently validated the exact head SHA with a clean working tree before and
+  after. All five authorized commands exited 0: `uv sync --locked`,
+  `uv run ruff check .` (All checks passed), `uv run ruff format --check .`
+  (50 files already formatted), `uv run pytest` (62 passed), and `uv build`.
+- GitHub Actions CI for the exact same head SHA completed successfully
+  (run 51164910680). GitHub reported the PR mergeable with a clean merge state, and the PR
+  head remained unchanged at the validated SHA.
+- PR #23 was squash-merged into `main`. Merge commit:
+  `796cd213ef7391f5f8fd04bf72e49c2c910b1792`.
+- After merge, ChatGPT checked only the existing `p3-lifecycle` checkbox in
+  `docs/roadmap/Agent_Roadmap.html`. Roadmap synchronization commit:
+  `e0d672716f1860ae4e5d6b884d54b66abff6cbe7`. The official roadmap now contains
+  43 checked tasks out of 131; Phase 3 is 6/8. No task, identifier, description, ordering,
+  phase, or scope was added or changed.
+- Updated the lifecycle and Registry architecture documents to mark lifecycle implementation
+  accepted on main. Mission `p3-lifecycle` is **accepted, merged, roadmap-closed, and
+  complete**. The next task must be selected from the official roadmap in its existing order.
