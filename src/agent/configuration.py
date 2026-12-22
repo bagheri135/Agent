@@ -139,9 +139,7 @@ def _validate_json_value(
 def _validate_document(document: object) -> dict[str, Any]:
     issues: list[ConfigurationIssue] = []
     if not isinstance(document, Mapping):
-        raise ConfigurationValidationError(
-            [ConfigurationIssue("$", "document.must_be_object")]
-        )
+        raise ConfigurationValidationError([ConfigurationIssue("$", "document.must_be_object")])
 
     supplied = dict(document)
     for key in supplied:
@@ -220,23 +218,11 @@ def _validate_document(document: object) -> dict[str, Any]:
             if key not in _TASK_DEFAULT_KEYS:
                 _issue(issues, "task_defaults", "task_defaults.unknown_key")
                 continue
-            if key == "priority" and (
-                not isinstance(value, int)
-                or isinstance(value, bool)
-                or not 1 <= value <= 5
-            ):
+            if key == "priority" and (not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= 5):
                 _issue(issues, f"task_defaults.{key}", "task_defaults.out_of_range")
-            elif key == "max_attempts" and (
-                not isinstance(value, int)
-                or isinstance(value, bool)
-                or not 1 <= value <= 10
-            ):
+            elif key == "max_attempts" and (not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= 10):
                 _issue(issues, f"task_defaults.{key}", "task_defaults.out_of_range")
-            elif key == "timeout_seconds" and (
-                not isinstance(value, int)
-                or isinstance(value, bool)
-                or not 1 <= value <= 86400
-            ):
+            elif key == "timeout_seconds" and (not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= 86400):
                 _issue(issues, f"task_defaults.{key}", "task_defaults.out_of_range")
         normalized["task_defaults"] = dict(task_defaults)
 
