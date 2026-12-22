@@ -1452,7 +1452,7 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 
 - Phase 3 mission `p3-db-design` — «طراحی Schema و روابط دیتابیس» — is technically approved, merged, and closed on 2026-12-22 through PR #18, squash merge commit `0a2f078b0d7f8a72df98100c4be1871532a7bfdc`. The roadmap checkbox is checked after post-merge validation.
 - Post-merge validation on exact main SHA `0a2f078b0d7f8a72df98100c4be1871532a7bfdc` passed: `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest` (1 passed), and `uv build`. Freebuff reported clean working tree before/after and no mismatches.
-- Next roadmap task: Phase 3 `p3-sqlalchemy` — «پیاده‌سازی لایه SQLAlchemy و مدیریت Session». It is the next task in official roadmap order and is not yet authorized or started. A separate technical-lead mission prompt is required.
+- Next roadmap task after `p3-db-design`: Phase 3 `p3-sqlalchemy` — «پیاده‌سازی لایه SQLAlchemy و مدیریت Session». This task was completed and merged through PR #19; see section 25. The next roadmap task is `p3-alembic`, not started and requiring a separate technical-lead mission.
 
 ## 22. Recovery and Portability Status
 
@@ -1518,3 +1518,14 @@ At the end of every milestone:
 - Post-merge validation by Freebuff at exact SHA `0a2f078b0d7f8a72df98100c4be1871532a7bfdc`: fetch and fast-forward succeeded; `main` and `origin/main` matched the target SHA; working tree clean before and after; only `docs/architecture/database-schema.md` was in the merge commit. All five commands passed: `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest` (1 passed), and `uv build`. No errors or mismatches reported.
 - Roadmap synchronized by ChatGPT: only existing task `p3-db-design` checkbox checked; 131 tasks total, 38 checked, 93 unchecked; Phase 3 now 1/8. Roadmap SHA-256 after this checkbox update is pending local computation/verification.
 - Next task, strictly in roadmap order: `p3-sqlalchemy` — «پیاده‌سازی لایه SQLAlchemy و مدیریت Session». Not started; requires its own mission scope and acceptance criteria.
+
+
+## 25. Phase 3 `p3-sqlalchemy` — SQLAlchemy Session Layer Acceptance and Validation (2026-12-22)
+
+- Mission: `p3-sqlalchemy` — «پیاده‌سازی لایه SQLAlchemy و مدیریت Session»; scoped to SQLAlchemy dependency, configured Engine/sessionmaker, transaction-scoped Session commit/rollback/close, Engine disposal, SQLite-focused tests, and architecture documentation. No Alembic/migrations, domain ORM entities, Registry/CRUD, Agent persistence, lifecycle behavior, PostgreSQL validation, or API endpoints were added.
+- PR #19: https://github.com/bagheri135/Agent/pull/19; branch `feature/p3-sqlalchemy-session`; validated final head `9d70d618d251bce67c929b026400a1310a9c207b`. The initial validation identified one SQLite pool-test portability issue; ChatGPT corrected only that test, and the second validation passed.
+- Independent technical review of the final PR head confirmed the Database implementation, settings, lockfile, focused tests, and scope-limited documentation align with the approved task. The corrected disposal test checks that Engine disposal replaces the pool instance rather than calling a pool-specific unsupported method.
+- Freebuff validated exact SHA `9d70d618d251bce67c929b026400a1310a9c207b`: `uv sync --locked` PASS; `uv run ruff check .` PASS; `uv run ruff format --check .` PASS (35 files); `uv run pytest` PASS (6 passed); `uv build` PASS (sdist and wheel). HEAD matched 1/1; working tree clean before and after; no errors or mismatches.
+- User authorized merge after validation. PR #19 squash-merged into `main` as commit `3b890e7af8e17493c25af663749a509c501613a5`.
+- Roadmap checkbox `p3-sqlalchemy` was checked by ChatGPT after review and validation; roadmap update commit `e8d8b2980f71c22dc87d6a707e49f0eac23b3d74`. Current expected roadmap progress: 131 tasks total, 39 checked, 92 unchecked; Phase 3 2/8.
+- Next task in official order: Phase 3 `p3-alembic` — Alembic migration infrastructure. It has not started; separate mission scope and acceptance criteria must be issued before implementation.
