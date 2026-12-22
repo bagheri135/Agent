@@ -1,6 +1,6 @@
 # PostgreSQL Compatibility and Test Path
 
-**Status:** PostgreSQL 16 compatibility is exercised by the dedicated integration test and CI service. SQLite remains the default local-first database.  
+**Status:** Accepted on main. PostgreSQL 16 compatibility is exercised by the dedicated integration test and CI service. SQLite remains the default local-first database.  
 **Scope:** Roadmap task `p3-postgres`; this validates the current Registry, migrations, configuration, and lifecycle path. It does not change the default database or configure production infrastructure.
 
 ## Test baseline

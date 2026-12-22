@@ -1982,3 +1982,37 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
   `p3-postgres` until both pass and the complete PR diff is independently reviewed.
 - Freebuff remains validation-only and may run only the five authorized commands against the
   exact SHA provided by ChatGPT. ChatGPT retains all implementation and Git responsibilities.
+
+
+## 38. Phase 3 `p3-postgres` — Technical Acceptance, Merge, Roadmap Synchronization, and Closure (2026-12-22)
+
+- Mission: PostgreSQL compatibility test and path documentation; existing roadmap item
+  `p3-postgres` only.
+- PR #25: https://github.com/bagheri135/Agent/pull/25; branch
+  `feature/p3-postgres-compatibility`; exact validated head
+  `4fd053b1e81c31c517d0170051a7e18dd754e639`.
+- Independent review accepted the eight-file PR scope: PostgreSQL 16 CI service, exact-pinned
+  test-only psycopg driver, real PostgreSQL integration coverage, PostgreSQL test-path
+  documentation, directly related architecture updates, and the corrective PostgreSQL
+  downgrade change. The downgrade no longer issues redundant row DELETEs before dropping
+  the disposable Registry tables, avoiding pending deferred-FK trigger events in PostgreSQL.
+- Freebuff validated the exact head SHA with a clean working tree before and after. All five
+  authorized commands exited 0: `uv sync --locked`, Ruff format check, Ruff lint,
+  `uv run pytest` (64 passed, 1 skipped because the local PostgreSQL URL was intentionally
+  unset), and `uv build`.
+- GitHub Actions CI for the exact same SHA completed successfully (run 51177936191).
+  PostgreSQL 16 service reached healthy state; the pinned driver installed; lint, format,
+  tests, and build succeeded. The CI pytest output was **65 passed**, confirming the
+  PostgreSQL integration test executed rather than skipped.
+- PR #25 was squash-merged into `main`. Merge commit:
+  `f9c7fac3ab9bc3468b0421f717c305d42a8f34c3`.
+- After merge, ChatGPT checked only the existing `p3-postgres` checkbox in
+  `docs/roadmap/Agent_Roadmap.html`. This closure synchronization updates the official
+  count to 45/131 overall and Phase 3 to 8/8. No task, identifier, description, order,
+  phase, or scope was added or changed.
+- PostgreSQL compatibility documentation now records acceptance on main. SQLite remains
+  the default local-first backend; PostgreSQL 16 is the verified compatibility baseline,
+  not a production deployment guarantee.
+- Phase 3 is **accepted, merged, roadmap-closed, and complete**. The next authorized task
+  in strict roadmap order is Phase 4 `p4-scheduler` — «طراحی Scheduler مستقل از چرخه
+  درخواست‌های API». No later Phase 4 task is included in this mission.

@@ -1,6 +1,6 @@
 # Alembic Migration Infrastructure
 
-**Status:** Implemented for p3-alembic and p3-registry; PostgreSQL 16 migration compatibility is exercised by p3-postgres.  
+**Status:** Implemented for p3-alembic and p3-registry; PostgreSQL 16 migration compatibility is accepted and exercised by CI.  
 **Scope:** Versioned migration tooling and the linear schema history. The root baseline remains empty; Registry tables are introduced only by revision 0002_agent_registry.
 
 ## Configuration and runtime
