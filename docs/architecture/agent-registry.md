@@ -1,6 +1,6 @@
 # Agent Registry
 
-**Status:** Implemented in the p3-registry pull request; exact-commit validation and merge are pending.  
+**Status:** Accepted and merged to main through PR #21; exact-head validation passed.  
 **Scope:** Persistent Agent identity and metadata, the required initial configuration row, and Registry create/read/list/update operations. No lifecycle transition API or physical deletion is implemented.
 
 ## Persistence model
