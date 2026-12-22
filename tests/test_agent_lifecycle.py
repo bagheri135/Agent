@@ -4,14 +4,13 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import select, update
+from sqlalchemy import update
 
 from agent.configuration import ConfigurationValidationError
 from agent.db.models import Agent, AgentConfig
 from agent.db.session import Database
 from agent.lifecycle import (
     AgentInvalidTransitionError,
-    AgentLifecycleConflictError,
     AgentLifecycleService,
 )
 from agent.registry import AgentNotFoundError, AgentRegistry
@@ -146,10 +145,6 @@ def test_invalid_transition_is_rejected_without_mutation(database, operation, in
 
 def test_archive_requires_disabled_state_and_sets_terminal_timestamps(database):
     created = register_agent(database)
-    with database.session_scope() as session:
-        result = AgentLifecycleService(session).archive_agent(created.agent_id) if False else None
-    assert result is None
-
     with database.session_scope() as session:
         enabled = AgentLifecycleService(session).enable_agent(created.agent_id)
     assert enabled.status == "enabled"
