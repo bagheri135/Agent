@@ -1530,7 +1530,7 @@ At the end of every milestone:
 ## 26. Phase 3 `p3-alembic` — Versioned Migration Infrastructure (2026-12-22)
 
 - Mission: implement existing roadmap task `p3-alembic` — «راه‌اندازی Alembic و Migrationهای نسخه‌بندی‌شده» only. Acceptance criteria: Alembic dependency and lockfile; root Alembic configuration; environment using existing `AGENT_DATABASE_URL` setting with online/offline support; valid root baseline revision; documented upgrade/current/history/downgrade commands and scope boundaries; focused SQLite tests for config discovery, upgrade, downgrade, repeatable cycle, and baseline metadata.
-- Branch: `feature/p3-alembic-migrations`, based on PR #19 merge commit `3b890e7af8e17493c25af663749a509c501613a5`. PR final head SHA and number will be recorded after creation.
+- Branch: `feature/p3-alembic-migrations`, based on PR #19 merge commit `3b890e7af8e17493c25af663749a509c501613a5`. PR #20: https://github.com/bagheri135/Agent/pull/20. The exact current head SHA is the branch's latest commit; it will be used as the Freebuff validation target.
 - Files: `pyproject.toml`, `uv.lock`, `alembic.ini`, `src/agent/db/migrations/env.py`, revision template, `0001_initial_schema_baseline`, five focused SQLite tests, `docs/architecture/alembic-migrations.md`, README, and this state record.
 - Explicitly excluded: domain ORM entities/tables, schema autogeneration, Registry/CRUD, Agent persistence/lifecycle, PostgreSQL validation, and API endpoints. The initial revision is intentionally empty and does not claim the proposed domain schema is implemented.
 - Roadmap unchanged pending independent review and validation: 131 tasks, 39 checked, 92 unchecked; Phase 3 2/8; `p3-alembic` unchecked.
