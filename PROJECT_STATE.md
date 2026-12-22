@@ -268,7 +268,7 @@ only explicitly approved checkbox states are synchronized there.
     `docs/architecture/data-retention-and-recovery.md`,
     `docs/decisions/0013-events-and-messages.md`, and `PROJECT_STATE.md`. The `p2-events`
     checkbox is checked on `main`.
-  - The only remaining Phase 2 task not started is `p2-review`; 8 of 9 Phase 2 tasks are checked in the
+  - Phase 2 review `p2-review` was accepted on 2026-12-22 as PASS WITH NON-BLOCKING FINDINGS and merged via PR #14; all 9 of 9 Phase 2 tasks are checked in the
     repository roadmap (`p2-agent`, `p2-task`, `p2-execution`, `p2-worker`, `p2-events`,
     `p2-plugin-contract`, `p2-lifecycle`, and `p2-adr`). `p2-plugin-contract` was approved, closed, and merged by PR #7 (squash
     merge commit `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b`; CI run 50922110944, success);
@@ -282,8 +282,8 @@ only explicitly approved checkbox states are synchronized there.
 
 ## 5. Current Approved Phase
 
-- Active phase: **Phase 2 — Core Architecture & Domain Model** (in progress; 8 of 9 tasks
-  checked in the repository roadmap; Phase 2 still open). Missions `p2-agent`, `p2-task`,
+- Phase 2 — Core Architecture & Domain Model: **Completed and closed** on 2026-12-22 after technical review `p2-review` received PASS WITH NON-BLOCKING FINDINGS and PR #14 was merged into `main` as squash commit `30efa3750a3f08a75552599b6defa3d7743dc56b`. All 9 of 9 Phase 2 roadmap tasks are checked.
+- Next phase: **Phase 3 — Database & Agent Registry** is the next roadmap phase, but its first task is not yet authorized; it requires a separate technical-lead mission approval. Missions `p2-agent`, `p2-task`,
   `p2-execution`, `p2-worker`, `p2-events`, `p2-plugin-contract`, and `p2-lifecycle` are
   approved, closed, and merged. `p2-adr` — «ثبت مدل دامنه و تصمیمات در مستندات و ADR» — is approved,
   completed, and merged into `main` by PR #11 (squash merge commit
@@ -340,7 +340,7 @@ All 15 phases from the approved roadmap, in roadmap order:
 | --- | --- | --- | --- | --- |
 | Phase 0 | تثبیت محصول و معماری | 12 | Completed and closed | Approved and closed by the independent architectural reviewer on 2026-12-20; roadmap shows 12/12 tasks checked |
 | Phase 1 | Foundation — زیرساخت اولیه | 16 | Completed and closed | `src/agent/`, `tests/`, CI workflow; PR #1 merged into `main` as `666cf597...` on 2026-12-21; roadmap shows 16/16 tasks checked |
-| Phase 2 | Core Architecture & Domain Model | 9 | In progress | `p2-agent`, `p2-task`, and `p2-execution` merged (PR #4 squash merge `d948bd9...`); `p2-worker` approved, closed, and merged by PR #5 (merge commit `7adc576...`); `p2-events` approved, closed, and merged by PR #6 (squash merge `38e1e3f...`); `p2-plugin-contract` approved, closed, and merged by PR #7 (squash merge `b2fca1f...`); `p2-lifecycle` approved, closed, and merged by PR #8 (squash merge `a63a959...`); `p2-adr` approved, completed, and merged by PR #11 (squash merge `44f803a2ad1b975fe62bbcef5a8ec6d726732e1d`); roadmap checkbox checked on `main`; 8/9 checked |
+| Phase 2 | Core Architecture & Domain Model | 9 | Completed and closed | `p2-agent`, `p2-task`, and `p2-execution` merged (PR #4 squash merge `d948bd9...`); `p2-worker` approved, closed, and merged by PR #5 (merge commit `7adc576...`); `p2-events` approved, closed, and merged by PR #6 (squash merge `38e1e3f...`); `p2-plugin-contract` approved, closed, and merged by PR #7 (squash merge `b2fca1f...`); `p2-lifecycle` approved, closed, and merged by PR #8 (squash merge `a63a959...`); `p2-adr` approved, completed, and merged by PR #11 (squash merge `44f803a2ad1b975fe62bbcef5a8ec6d726732e1d`); roadmap checkbox checked on `main`; PR #14 `p2-review` accepted as PASS WITH NON-BLOCKING FINDINGS and squash-merged as `30efa3750a3f08a75552599b6defa3d7743dc56b`; 9/9 checked |
 | Phase 3 | Database & Agent Registry | 8 | Not started | Roadmap only: `p3-*` |
 | Phase 4 | Scheduler & Durable Task Queue | 8 | Not started | Roadmap only: `p4-*` |
 | Phase 5 | Agent Runtime & Worker Engine | 8 | Not started | Roadmap only: `p5-*` |
@@ -354,10 +354,9 @@ All 15 phases from the approved roadmap, in roadmap order:
 | Phase 13 | Reliability, Backup & Portability | 7 | Not started | Roadmap only: `p13-*` |
 | Phase 14 | Release & Open-Source Ecosystem | 9 | Not started | Roadmap only: `p14-*` |
 
-Total: 15 phases, 131 roadmap tasks; 36 tasks are checked in the repository roadmap,
-95 remain (Phase 0: 12 of 12; Phase 1: 16 of 16; Phase 2: 8 of 9 (`p2-agent`, `p2-task`,
-`p2-execution`, `p2-worker`, `p2-events`, `p2-plugin-contract`, `p2-lifecycle`, and
-`p2-adr`); Phases 3-14: 0). All 36 checked tasks are in the repository roadmap and on `main`.
+Total: 15 phases, 131 roadmap tasks; 37 tasks are checked in the repository roadmap,
+94 remain (Phase 0: 12 of 12; Phase 1: 16 of 16; Phase 2: 9 of 9; Phases 3-14: 0).
+All 37 checked tasks are in the repository roadmap and on `main`.
 The latest checked task is `p2-adr`, merged by PR #11
 (squash merge commit `44f803a2ad1b975fe62bbcef5a8ec6d726732e1d`).
 Roadmap checkbox process: the assistant reviews
@@ -1452,24 +1451,9 @@ Recorded only as deferred items; they are not approved scope and add no phases:
 
 ## 21. Approved Next Step
 
-- Phase 2 is active (in progress; 8 of 9 tasks checked in the repository roadmap, Phase
-  2 open). Missions `p2-agent`, `p2-task`, `p2-execution`, `p2-worker`, `p2-events`,
-  `p2-plugin-contract`, and `p2-lifecycle` are approved, closed, and merged (PR #3 merge
-  commit `742bfc5eec8dd39ed60d9b2211ae961adf158e1f`; PR #4 squash merge commit
-  `d948bd9f3d0a761139bace2e388cd4b716e6449b`; PR #5 merge commit
-  `7adc57670a180b0be305f86cda8302fa0731bf72`; PR #6 squash merge commit
-  `38e1e3f8cca51cae672866aae698f7ce9078f1ae`; PR #7 squash merge commit
-  `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b`; PR #8 squash merge commit
-  `a63a959f179d817fc841163f6f231aade03f5a2f`). `p2-adr` is approved,
-  completed, and merged into `main` by PR #11 (squash merge commit
-  `44f803a2ad1b975fe62bbcef5a8ec6d726732e1d`); its roadmap checkbox
-  is checked on `main`.
-- Last closed mission: `p2-adr` — «ثبت مدل دامنه و تصمیمات در مستندات و ADR» —
-  is approved, completed, and merged into `main` through PR #11
-  (squash merge commit `44f803a2ad1b975fe62bbcef5a8ec6d726732e1d`).
-  Its roadmap checkbox is checked on `main`.
-  Next step: `p2-review`, which has not started and requires separate
-  technical-lead authorization.
+- Phase 2 is completed and closed on `main` at merge commit `30efa3750a3f08a75552599b6defa3d7743dc56b` (PR #14). The official roadmap has 131 tasks, 37 checked, 94 remaining; Phase 2 is 9/9.
+- Next roadmap phase: **Phase 3 — Database & Agent Registry**. Its first task is `p3-db-design` — «طراحی Schema و روابط دیتابیس».
+- `p3-db-design` is **not yet authorized or started**. The technical lead must issue a separate mission prompt defining scope, acceptance criteria, evidence, and review/closure workflow before implementation begins.
 
 ## 22. Recovery and Portability Status
 
