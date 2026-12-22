@@ -94,8 +94,10 @@ def _validate_json_value(
         _issue(issues, path, "json.maximum_depth")
     elif value is None:
         _issue(issues, path, "json.null_not_allowed")
-    elif isinstance(value, bool | str | int):
+    elif isinstance(value, bool | int):
         return
+    elif isinstance(value, str):
+        _issue(issues, path, "json.string_parameter_not_allowed")
     elif isinstance(value, float):
         if not math.isfinite(value):
             _issue(issues, path, "json.non_finite_number")
