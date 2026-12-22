@@ -9,13 +9,12 @@ The sole source of scope is the approved HTML roadmap stored at
 [`docs/roadmap/Agent_Roadmap.html`](../roadmap/Agent_Roadmap.html).
 
 - Roadmap title: نقشه راه توسعه Agent, version 1.0.
-- SHA-256 verified on 2026-12-21 after the approved `p1-merge` checkbox synchronization and
-  the correction of the static status note:
-  `a7d448b0e682e6b1e040545757f0f127c836781cada64ae78a644e73ebe2d2c6`.
+- SHA-256 verified on 2026-12-22 (after the approved `p2-lifecycle` checkbox
+  synchronization): `1f0dbe645333a7846df7433ea8b5532dabb6044915cd238c204244f5349bbae5`.
 - Structure: 15 phases (Phase 0 to Phase 14) and 131 tracked tasks.
-- Checkbox states at verification: 28 checked (Phase 0: 12 of 12; Phase 1: 16 of 16;
-  Phases 2-14: 0 checked). Phase 0 and Phase 1 are completed and closed; Phase 2 has not
-  started.
+- Checkbox states at verification: 35 checked (Phase 0: 12 of 12; Phase 1: 16 of
+  16; Phase 2: 7 of 9; Phases 3-14: 0 checked). Phase 0 and Phase 1 are completed and
+  closed; Phase 2 is in progress (7 of 9 tasks checked).
 
 The roadmap scope is unmodified: phases, tasks, labels, identifiers, descriptions, and
 ordering are immutable. The roadmap browser persistence was corrected (storage version 2
