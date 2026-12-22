@@ -104,10 +104,10 @@ class DispatchLayer:
         except Exception as error:
             raise DispatchValidationError("Task type or input validation failed") from error
 
-        if (
-            not isinstance(submission.source_kind, str)
-            or submission.source_kind not in {"manual", "schedule"}
-        ):
+        if not isinstance(submission.source_kind, str) or submission.source_kind not in {
+            "manual",
+            "schedule",
+        }:
             raise DispatchValidationError("source_kind must be manual or schedule")
         schedule_id: str | None = None
         scheduled_for: datetime | None = None
@@ -139,13 +139,17 @@ class DispatchLayer:
 
         priority = _integer(
             submission.priority if submission.priority is not None else defaults.get("priority", 3),
-            "priority", 1, 5,
+            "priority",
+            1,
+            5,
         )
         max_attempts = _integer(
             submission.max_attempts
             if submission.max_attempts is not None
             else defaults.get("max_attempts", 3),
-            "max_attempts", 1, 10,
+            "max_attempts",
+            1,
+            10,
         )
         retry_base = _integer(
             submission.retry_base_delay_seconds, "retry_base_delay_seconds", 1, 600
@@ -157,7 +161,9 @@ class DispatchLayer:
             submission.timeout_seconds
             if submission.timeout_seconds is not None
             else defaults.get("timeout_seconds", 300),
-            "timeout_seconds", 1, 86400,
+            "timeout_seconds",
+            1,
+            86400,
         )
         retry_policy = {
             "max_attempts": max_attempts,
@@ -251,11 +257,7 @@ def _non_empty_string(value: object, field: str, *, maximum: int) -> str:
 
 
 def _integer(value: object, field: str, minimum: int, maximum: int) -> int:
-    if (
-        not isinstance(value, int)
-        or isinstance(value, bool)
-        or not minimum <= value <= maximum
-    ):
+    if not isinstance(value, int) or isinstance(value, bool) or not minimum <= value <= maximum:
         raise DispatchValidationError(f"{field} must be an integer from {minimum} to {maximum}")
     return value
 
