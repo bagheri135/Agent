@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from agent.configuration import AgentConfigurationService, ConfigurationValidationError
 from agent.db.models import Agent, AgentConfig
@@ -94,10 +94,13 @@ def test_enable_rejects_agent_change_after_configuration_validation(database, mo
 
     def get_then_change(service, agent_id):
         record = original_get(service, agent_id)
+        observed_updated_at = service._session.scalar(
+            select(Agent.updated_at).where(Agent.agent_id == str(agent_id))
+        )
         service._session.execute(
             update(Agent)
             .where(Agent.agent_id == str(agent_id))
-            .values(updated_at=Agent.updated_at + timedelta(microseconds=1))
+            .values(updated_at=observed_updated_at + timedelta(microseconds=1))
         )
         return record
 
