@@ -2,6 +2,7 @@
 
 import json
 import math
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -78,6 +79,17 @@ def _non_empty_string(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip()) and value == value.strip()
 
 
+def _valid_identifier(value: object) -> bool:
+    return (
+        _non_empty_string(value)
+        and isinstance(value, str)
+        and not any(
+            character.isspace() or unicodedata.category(character) in {"Cc", "Cf"}
+            for character in value
+        )
+    )
+
+
 def _is_secret_key(key: str) -> bool:
     normalized = "".join(character for character in key.casefold() if character.isalnum())
     return any(part in normalized for part in _SECRET_KEY_PARTS)
@@ -109,10 +121,10 @@ def _validate_json_value(
             if not isinstance(key, str):
                 _issue(issues, path, "json.object_keys_must_be_strings")
                 continue
-            child_path = f"{path}.{key}"
             if _is_secret_key(key):
-                _issue(issues, child_path, "secrets.raw_credentials_forbidden")
-            _validate_json_value(item, child_path, issues, depth=depth + 1)
+                _issue(issues, path, "secrets.raw_credentials_forbidden")
+            else:
+                _validate_json_value(item, f"{path}.{key}", issues, depth=depth + 1)
     else:
         _issue(issues, path, "json.value_not_supported")
 
@@ -127,7 +139,7 @@ def _validate_document(document: object) -> dict[str, Any]:
     supplied = dict(document)
     for key in supplied:
         if not isinstance(key, str) or key not in _CONFIGURATION_KEYS:
-            _issue(issues, str(key), "document.unknown_key")
+            _issue(issues, "$", "document.unknown_key")
 
     execution_mode = supplied.get("execution_mode", "deterministic")
     if not isinstance(execution_mode, str) or execution_mode not in _EXECUTION_MODES:
@@ -151,7 +163,7 @@ def _validate_document(document: object) -> dict[str, Any]:
             allowed_provider_keys = {"provider", "model", "parameters"}
             for key in provider:
                 if key not in allowed_provider_keys:
-                    _issue(issues, f"model_provider.{key}", "model_provider.unknown_key")
+                    _issue(issues, "model_provider", "model_provider.unknown_key")
             for key in ("provider", "model"):
                 if not _non_empty_string(provider.get(key)):
                     _issue(issues, f"model_provider.{key}", "model_provider.required_string")
@@ -177,7 +189,7 @@ def _validate_document(document: object) -> dict[str, Any]:
         seen: set[str] = set()
         for index, capability in enumerate(capabilities):
             path = f"capabilities[{index}]"
-            if not _non_empty_string(capability):
+            if not _valid_identifier(capability):
                 _issue(issues, path, "capabilities.identifier_required")
                 continue
             if capability in seen:
@@ -199,7 +211,7 @@ def _validate_document(document: object) -> dict[str, Any]:
     else:
         for key, value in task_defaults.items():
             if key not in _TASK_DEFAULT_KEYS:
-                _issue(issues, f"task_defaults.{key}", "task_defaults.unknown_key")
+                _issue(issues, "task_defaults", "task_defaults.unknown_key")
                 continue
             if key == "priority" and (
                 not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= 5
