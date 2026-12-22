@@ -1729,3 +1729,47 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Mission `p3-registry` is **accepted, merged, roadmap-closed, and complete**.
 - Authorized next mission, strictly in roadmap order: Phase 3 `p3-config` —
   «ذخیره و اعتبارسنجی تنظیمات مستقل هر ایجنت». No later roadmap task is authorized.
+
+
+## 31. Phase 3 `p3-config` — Implementation Submitted for Exact-SHA Validation (2026-12-22)
+
+- Mission: `p3-config` — «ذخیره و اعتبارسنجی تنظیمات مستقل هر ایجنت», the next task in the
+  official Phase 3 roadmap after accepted `p3-registry`.
+- PR #22: https://github.com/bagheri135/Agent/pull/22; branch
+  `feature/p3-agent-config`; implementation commit before this state synchronization:
+  `48313bd6be7523f6ca170cd31140fc3d83db8220`. The branch is based on `main` at
+  `0095263ede62cf4fd9a0cf9ea36f4fbc982b26b3`. The current PR head is the branch HEAD
+  containing this state synchronization commit; the exact validation SHA is issued separately.
+- Added `src/agent/configuration.py` with `AgentConfigurationService` read and complete-document
+  update operations, structured validation issues, and explicit stale-revision and archived
+  configuration errors. Reads do not change revision or timestamps.
+- Schema-version-1 validation applies to the whole payload: execution mode, optional model
+  provider selection, unique capability identifiers, and Task defaults (`priority`,
+  `max_attempts`, `timeout_seconds`). Unknown keys, nulls, invalid types/ranges, duplicate
+  capabilities, and unsupported values are rejected with field paths and stable rule IDs;
+  rejected values are not echoed. Missing optional keys receive explicit defaults on write.
+- The persisted `schema_version` and `revision` remain in the authoritative database columns,
+  outside `config_document`. Every accepted write requires `expected_revision`, compares it
+  atomically, replaces the complete payload, increments revision exactly once, and updates
+  the Agent and AgentConfig timestamps to the same monotonic UTC value. A stale writer or
+  archived Agent cannot change either record. The two conditional updates are protected by
+  a savepoint inside the caller-owned transaction.
+- Permission grants remain empty and non-empty grant lists are rejected until Phase 6 defines
+  the grant schema and authorized approval path. Provider parameter values are conservatively
+  restricted to numeric/boolean JSON values and nested structures until provider-specific
+  schemas are approved; no credential storage or secret resolution is introduced.
+- Added `tests/test_agent_configuration.py` with real temporary SQLite database-file coverage
+  for reads, defaults, full updates, revision increments, invalid documents, stale revisions,
+  archived read-only behavior, unknown Agents, and per-Agent configuration independence.
+  Added `docs/architecture/agent-configuration.md` and updated the README and Registry
+  architecture document.
+- No migration was required: the existing `agent_configs` table already contains the
+  authoritative envelope, JSON payload, and timestamp columns. No roadmap checkbox was
+  changed; `p3-config` remains unchecked pending independent review and exact-SHA validation.
+- Validation status: pending Freebuff exact-SHA execution of the five authorized commands.
+  Do not merge or tick the roadmap until ChatGPT accepts the raw report and independently
+  reviews the exact PR diff.
+- Role boundary: ChatGPT is the sole implementation and Git owner. Freebuff is validation-only
+  and may pull the exact requested SHA, run only the five commands provided by ChatGPT, and
+  return the raw results. Freebuff must not edit, commit, push, branch, create PRs, merge, or
+  modify the roadmap.
