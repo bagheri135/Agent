@@ -1,7 +1,7 @@
 # Agent Registry
 
-**Status:** Registry and configuration are accepted on main; lifecycle transitions are implemented in PR #23 and await exact-head validation.  
-**Scope:** Persistent Agent identity and metadata, the required initial configuration row, Registry create/read/list/update operations, and proposed lifecycle transitions in p3-lifecycle PR #23.
+**Status:** Registry, configuration, and lifecycle transitions are accepted on main through PRs #21, #22, and #23.  
+**Scope:** Persistent Agent identity and metadata, the required initial configuration row, Registry create/read/list/update operations, and accepted lifecycle transitions from p3-lifecycle PR #23.
 
 ## Persistence model
 
