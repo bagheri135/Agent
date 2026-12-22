@@ -31,8 +31,15 @@ def test_upgrade_head_records_baseline_revision(tmp_path: Path) -> None:
 
     with sqlite3.connect(database_path) as connection:
         version = connection.execute("SELECT version_num FROM alembic_version").fetchone()
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+        }
 
     assert version == (BASELINE_REVISION,)
+    assert tables == {"alembic_version"}  # Migration tracking only; no domain schema.
 
 
 def test_downgrade_base_removes_migration_version_table(tmp_path: Path) -> None:
