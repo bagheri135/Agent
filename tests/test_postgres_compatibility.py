@@ -40,9 +40,7 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             "alembic_version", "agents", "agent_configs"
         }
         fks = {item["name"]: item for item in inspector.get_foreign_keys("agents")}
-        assert fks["fk_agents_config"]["options"] == {
-            "deferrable": True, "initially": "DEFERRED"
-        }
+        assert fks["fk_agents_config"]["options"] == {"deferrable": True, "initially": "DEFERRED"}
         with engine.connect() as connection:
             indexdef = connection.exec_driver_sql(
                 "SELECT indexdef FROM pg_indexes "
@@ -64,7 +62,8 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
 
         with database.session_scope() as session:
             changed = AgentConfigurationService(session).update_configuration(
-                first.agent_id, expected_revision=1,
+                first.agent_id,
+                expected_revision=1,
                 document={"task_defaults": {"priority": 4}},
             )
             assert changed.revision == 2
