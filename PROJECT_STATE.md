@@ -91,8 +91,8 @@ only explicitly approved checkbox states are synchronized there.
 - Default branch: `main`
 - Integration branch: `main`. PR #11 (`p2-adr` documentation/roadmap closure) is open and
   unmerged; its active head branch is `docs/p2-adr-tick`, based on `main` at
-  `b04d8e3c6ecb360152fb9eb72bc6d171b85c9d0c` (PR head at the time of this record:
-  `583b2a3df07164bb73b4361280d39b6d4cc7d29b`). The `main` branch remains the integration
+  `b04d8e3c6ecb360152fb9eb72bc6d171b85c9d0c`. The preceding PR head before this
+  reconciliation was `583b2a3df07164bb73b4361280d39b6d4cc7d29b`. The `main` branch remains the integration
   target and has not received the `p2-adr` checkbox or this PR's project-state update.
   PR #5 is merged into `main` as merge commit `7adc57670a180b0be305f86cda8302fa0731bf72`
   (CI run 50899238006, success). PR #6 (`p2-events`) is merged into `main` as squash
