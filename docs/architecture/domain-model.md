@@ -2427,10 +2427,10 @@ or transition beyond the entity tables.
 | Attempt start | `(new attempt) -> created` | `queued -> running` (increments `attempts_used`) |
 | Success, no cancellation accepted | `running -> succeeded` | `running -> succeeded` (stores the validated output) |
 | Retryable failure | `running -> failed` (retryable error kind) | `running -> queued` (sets `next_attempt_at` and a new `queue_seq`) |
-| Non-retryable or exhausted failure | `running -> failed` (non-retryable error kind, invalid output, timeout, or `attempts_used = max_attempts`) | `running -> failed` |
+| Non-retryable or exhausted failure | `running -> failed` (non-retryable error kind, invalid output, or `attempts_used = max_attempts`) | `running -> failed` |
 | Lease expiry before start | `leased -> failed` (`lease_expired`) | `running -> queued` when the Task retry policy classifies the error as retryable, attempts remain, and no cancellation is accepted; otherwise `running -> failed`; `running -> cancelled` when cancellation was accepted |
 | Lease expiry while running | `running -> failed` (`lease_expired`) | The same Task disposition as lease expiry before start |
-| Timeout | `running -> failed` (`timeout`) | `running -> cancelled` when cancellation was accepted; otherwise `running -> failed` |
+| Timeout | `running -> failed` (`timeout`) | `running -> queued` when the Task retry policy classifies `timeout` as retryable, `attempts_used < max_attempts`, and no cancellation is accepted (sets `next_attempt_at` and a new `queue_seq`); `running -> failed` when the classification is non-retryable or attempts are exhausted; `running -> cancelled` when cancellation was accepted |
 | Cancellation before lease acquisition | `created -> cancelled` | `running -> cancelled` (no output) |
 | Cancellation while leased | `leased -> cancelled` | `running -> cancelled` (no output) |
 | Cancellation while running ends the attempt | `running -> cancelled` | `running -> cancelled` (no output) |

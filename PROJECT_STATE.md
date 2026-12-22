@@ -468,8 +468,17 @@ verification requirements of each phase.
   and repair tooling remain deferred. The first independent architecture review of
   `4e143137853acfe77235b8fbc84613ef3ed15956` required two corrections: an explicit
   normative cross-entity atomicity rule for Task and Execution outcomes, and corrected
-  current-state wording in this file. Both corrections are applied on the same branch;
-  independent architecture review is pending.
+  current-state wording in this file. Both corrections are applied on the same branch. A
+  follow-up independent review of `6c6261b41348638dee831c5aeac9ef30db34574e` confirmed the
+  atomicity section and the state record, and required one remaining correction: reconcile
+  the cross-entity outcome table with the existing Task retry policy. `timeout` is no
+  longer listed as an unconditional non-retryable or exhausted failure, and the Timeout
+  row now covers retryable timeout with attempts remaining and no accepted cancellation
+  (Task `running -> queued`), non-retryable timeout or exhausted attempts (Task
+  `running -> failed`), and accepted cancellation (Task `running -> cancelled`), with the
+  Task transition still atomic with Execution finalization. No state, transition, roadmap
+  item, or retry policy changed. This correction is committed and pushed on the same
+  branch; independent architecture review is pending.
 - The Worker contract in `docs/architecture/domain-model.md` was expanded: Worker identity
   and ownership (independent of host/process identity), capacity and concurrency (advertised
   at registration, consumed at the Execution lease grant, released at the Execution final
@@ -886,7 +895,12 @@ committed and pushed on the same branch; the correction commit SHA and its paren
 recorded in the correction final report because this file cannot contain the SHA of its own
 commit. No PR was created; no merge was made; `main` remains at
 `1319b393ec54ae154c02a48e2d0f7cb67584063b`. No roadmap task is ticked and the official
-roadmap HTML is unchanged. Independent architecture review is pending.
+roadmap HTML is unchanged. Follow-up records: the second independent review of
+`6c6261b41348638dee831c5aeac9ef30db34574e` accepted the cross-entity atomicity section and
+the corrected state record, and required one timeout retry-classification correction in
+the outcome table. That correction is committed and pushed on the same branch; its SHA
+and parent are recorded in the correction final report because this file cannot contain
+the SHA of its own commit. Independent architecture review is pending.
 
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
