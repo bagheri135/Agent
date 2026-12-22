@@ -235,7 +235,7 @@ only explicitly approved checkbox states are synchronized there.
     `docs/architecture/data-retention-and-recovery.md`,
     `docs/decisions/0013-events-and-messages.md`, and `PROJECT_STATE.md`. The `p2-events`
     checkbox is checked on `main`.
-  - Other Phase 2 tasks not started; 8 of 9 Phase 2 tasks are checked in the
+  - The only remaining Phase 2 task not started is `p2-review`; 8 of 9 Phase 2 tasks are checked in the
     repository roadmap (`p2-agent`, `p2-task`, `p2-execution`, `p2-worker`, `p2-events`,
     `p2-plugin-contract`, `p2-lifecycle`, and `p2-adr`). `p2-plugin-contract` was approved, closed, and merged by PR #7 (squash
     merge commit `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b`; CI run 50922110944, success);
@@ -1254,7 +1254,7 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   و تصمیمات در مستندات و ADR» — is approved and completed; the p2-adr
   checklist evidence (13-ADR audit accepted, domain-model review accepted,
   ADR 0013 stays Proposed, I-1 false positive, I-2 and I-3 not blockers, no
-  architectural correction and no new ADR) is recorded in section 8. No mission
+  architectural correction and no new ADR) is recorded in section 11. No mission
   after `p2-adr` is authorized without a separate technical-lead decision.
 - Repository security settings other than Private Vulnerability Reporting are unchanged;
   Dependabot security updates, non-provider secret scanning patterns, and secret scanning
