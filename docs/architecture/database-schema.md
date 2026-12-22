@@ -92,7 +92,7 @@ One row per Schedule timing definition.
 |---|---|---|
 | `schedule_id` | UUID | PK; stable and immutable |
 | `agent_id` | UUID | Required FK to Agent |
-| `schedule_kind` | text/enum | Required; one-time or recurring |
+| `schedule_kind` | text/enum | Required; exactly `one_time` or `recurring` |
 | `schedule_definition` | JSON/document | Required validated timing rule; exact schema/library deferred |
 | `timezone` | text | Required IANA timezone identifier |
 | `missed_occurrence_policy` | text/enum | Required; `skip` or `run_once_on_recovery`; default skip |
@@ -100,7 +100,7 @@ One row per Schedule timing definition.
 | `created_at`, `updated_at` | UTC timestamps | Required |
 | `next_due_at` | UTC timestamp | Nullable scheduling cursor; derived/cursor semantics are finalized with Scheduler work |
 
-A Schedule owns timing, not Task content or execution results. Creation is permitted for a disabled Agent but not an archived Agent. A due occurrence creates a Task only if the Schedule is active and its Agent is currently enabled, verified atomically. Agent suppression is recorded and never replayed later. Scheduler downtime recovery applies only to missed occurrences under the selected policy; it must never create a burst of missed Tasks.
+A Schedule owns timing, not Task content or execution results. Its stored lifecycle is `active`, `suspended`, `completed`, or `archived`; `created` is transient. A one-time Schedule may become `completed` only after its sole occurrence is consumed or resolved under the missed-occurrence policy. Recurring Schedules do not use `completed` as a normal firing state. Creation is permitted for a disabled Agent but not an archived Agent. A due occurrence creates a Task only if the Schedule is active and its Agent is currently enabled, verified atomically. Agent suppression is recorded and never replayed later. Scheduler downtime recovery applies only to missed occurrences under the selected policy; it must never create a burst of missed Tasks.
 
 ### `schedule_occurrences`
 
@@ -152,17 +152,18 @@ A record of runtime Worker identity and latest health/capacity metadata, not an 
 | Column | Logical type | Rules |
 |---|---|---|
 | `worker_id` | UUID | PK; immutable; new process restart receives a new identity |
-| `state` | text/enum | Required; exactly the Worker lifecycle states defined in the domain contract |
-| `capacity` | integer | Required positive concurrency limit |
+| `state` | text/enum | Required; exactly `starting`, `registering`, `ready`, `draining`, `lost`, or `stopped` |
+| `capacity` | integer | Required concurrency limit; integer 1–1000; set at registration |
 | `heartbeat_interval` | integer | Required positive seconds |
 | `lease_duration` | integer | Required positive seconds; at least 2 × heartbeat_interval |
 | `last_worker_heartbeat_at` | UTC timestamp | Nullable until first accepted heartbeat |
 | `worker_liveness_deadline` | UTC timestamp | Nullable; last accepted heartbeat + lease_duration |
 | `started_at` | UTC timestamp | Required |
 | `stopped_at` | UTC timestamp | Nullable |
-| `process_reference` | text | Nullable non-authoritative local/runtime reference; never a credential |
+| `host` | text | Nullable descriptive metadata only; never identity or authorization |
+| `process_reference` | text | Nullable descriptive process reference (for example OS process ID); never identity, authority, or a credential |
 
-Worker liveness and each Execution lease are independent. A lost Worker cannot acquire work or renew leases; existing leases remain held until each Execution reaches its own valid final state or lease expiry. One expired Execution lease does not mark an otherwise heartbeating Worker lost. Capacity slots are held from lease grant until the associated Execution becomes final. Host/process metadata never identifies or authorizes a Worker.
+Worker liveness and each Execution lease are independent. A lost Worker cannot acquire work or renew leases; existing leases remain held until each Execution reaches its own valid final state or lease expiry. One expired Execution lease does not mark an otherwise heartbeating Worker lost. Capacity slots are held from lease grant until the associated Execution becomes final. `lease_duration` must be at least twice `heartbeat_interval`. Host/process metadata never identifies or authorizes a Worker. A lost Worker does not recover; a restarted process receives a new `worker_id`. A draining Worker acquires no new work and may become stopped only after all capacity slots are released.
 
 ### `plugins`
 
