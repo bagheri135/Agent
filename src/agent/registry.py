@@ -1,8 +1,8 @@
 """Transactional Agent Registry operations."""
 
+import unicodedata
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-import unicodedata
 from uuid import UUID, uuid4
 
 from sqlalchemy import Select, insert, select, update

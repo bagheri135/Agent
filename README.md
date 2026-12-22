@@ -65,7 +65,7 @@ These are design documents, not runtime features. Phase 0 was approved and close
 - Agent Registry persistence is proposed in open PR #21 and is not accepted until exact-commit validation and merge.
 - Agent lifecycle operations, configuration update/validation, and persistence for other domain entities remain planned.
 
-Nothing in the planned list exists in the code today. See [the architecture overview](docs/architecture/overview.md) for details.
+The planned items above are not yet accepted as part of the main branch. See [the architecture overview](docs/architecture/overview.md) and [PROJECT_STATE.md](PROJECT_STATE.md) for implementation and review status.
 
 ## Requirements
 

@@ -5,8 +5,8 @@ Revises: 0001_initial_schema_baseline
 Create Date: 2026-12-22
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision: str = "0002_agent_registry"
 down_revision: str | tuple[str, ...] | None = "0001_initial_schema_baseline"

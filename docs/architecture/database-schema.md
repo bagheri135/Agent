@@ -3,7 +3,7 @@
 **Status:** The agents and agent_configs tables and their Registry persistence are implemented by p3-registry; all other tables remain proposed.  
 **Scope:** Logical relational schema and integrity requirements. The implemented Agent subset is described in agent-registry.md; this document remains the normative logical schema for deferred entities.
 
-This proposal translates the normative contracts in `domain-model.md`, `security-model.md`, and `data-retention-and-recovery.md` into a persistence model. It does not claim that any table, constraint, transaction, or recovery mechanism has been implemented.
+This document translates the normative contracts in `domain-model.md`, `security-model.md`, and `data-retention-and-recovery.md` into a persistence model. The Agent subset described below is implemented by `p3-registry`; remaining tables and mechanisms are proposed or deferred.
 
 ## 1. Design principles
 
