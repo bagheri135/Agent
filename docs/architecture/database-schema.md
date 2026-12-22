@@ -1,9 +1,9 @@
 # Database Schema Design
 
-**Status:** Proposed Phase 3 design; subject to technical-lead review before implementation.  
-**Scope:** Logical relational schema and integrity requirements only. No ORM classes, migrations, repository code, API, or runtime behavior are defined here.
+**Status:** The agents and agent_configs tables and their Registry persistence are implemented by p3-registry; all other tables remain proposed.  
+**Scope:** Logical relational schema and integrity requirements. The implemented Agent subset is described in agent-registry.md; this document remains the normative logical schema for deferred entities.
 
-This proposal translates the normative contracts in `domain-model.md`, `security-model.md`, and `data-retention-and-recovery.md` into a persistence model. It does not claim that any table, constraint, transaction, or recovery mechanism has been implemented.
+This document translates the normative contracts in `domain-model.md`, `security-model.md`, and `data-retention-and-recovery.md` into a persistence model. The Agent subset described below is implemented by `p3-registry`; remaining tables and mechanisms are proposed or deferred.
 
 ## 1. Design principles
 
@@ -27,6 +27,7 @@ One row per persistent Agent definition.
 | Column | Logical type | Rules |
 |---|---|---|
 | `agent_id` | UUID | PK; required; immutable; globally unique; never reused |
+| `config_id` | UUID | Required unique FK to agent_configs.agent_id; equals agent_id; deferred to transaction commit |
 | `name` | text | Required; 1–100 characters after trimming; human-readable; not an identifier |
 | `name_key` | text | Required; NFC + trimmed + case-folded comparison key; unique among non-archived Agents |
 | `description` | text | Required; default empty; max 1000 characters; no secrets |
@@ -35,7 +36,9 @@ One row per persistent Agent definition.
 | `updated_at` | UTC timestamp | Required; never decreases; changes with every accepted definition/config/status change |
 | `archived_at` | UTC timestamp | Nullable; present iff status is `archived`; immutable once set |
 
-**Constraints and indexes:** PK on `agent_id`; check status domain; check archived timestamp/status consistency; partial or equivalent unique constraint on `name_key` for rows not archived. Conditional uniqueness implementation is not selected. Name validation and atomic conflict handling must match the domain contract.
+**Constraints and indexes:** PK on agent_id; unique config_id; config_id = agent_id; deferred FK to agent_configs.agent_id; check status domain; check archived timestamp/status consistency; partial unique index on name_key for rows not archived. Name validation and atomic conflict handling must match the domain contract.
+
+**Implemented mapping (p3-registry):** agents.config_id is a required, unique, deferred FK to agent_configs.agent_id; agent_configs.agent_id is a deferred FK to agents.agent_id. Both use the same UUID, enforced by a check constraint. The circular deferred pair enforces total participation at transaction commit: neither side can be committed alone. SQLite creates the forward-referencing table first; PostgreSQL creates the Agent table first and adds the reverse FK after both tables exist.
 
 ### `agent_configs`
 
@@ -51,7 +54,7 @@ For an unambiguous persisted representation, this proposal stores the version en
 | `config_document` | JSON document | Required; complete validated payload excluding `schema_version` and `revision`; contains non-secret values and permitted secret-reference names only |
 | `updated_at` | UTC timestamp | Required; same accepted update as the Agent's `updated_at` |
 
-The primary-key/FK relationship guarantees at most one configuration row per Agent; by itself it does not guarantee that every Agent has a configuration. Total participation is a required cross-table invariant: registration must create the Agent and its configuration in one transaction, and restore/integrity validation must reject any Agent without exactly one configuration. The selected database implementation must enforce this invariant (for example, with a deferred constraint trigger or an equivalent transactionally enforced mechanism); application convention alone is insufficient. Updates validate the whole reconstructed document, compare the expected revision, reject archived Agents, and atomically replace the complete payload while incrementing revision and updating both timestamps. Concurrent stale updates fail without partial writes. Status transitions do not change revision. Archived configurations are read-only.
+The primary-key and deferred circular FK relationship guarantees exactly one configuration for every committed Agent. The same UUID is used for agents.agent_id, agents.config_id, and agent_configs.agent_id; a check constraint prevents cross-linking one Agent to another Agent's configuration. Registration writes both rows in one transaction. Updates validate the whole reconstructed document, compare the expected revision, reject archived Agents, and atomically replace the complete payload while incrementing revision and updating both timestamps. Concurrent stale updates fail without partial writes. Status transitions do not change revision. Archived configurations are read-only.
 
 This table does not store historical configuration snapshots. Revision values must never be reused, including after restore; the Phase 13 high-water-mark mechanism remains deferred.
 

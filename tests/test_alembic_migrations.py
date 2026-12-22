@@ -9,6 +9,7 @@ from agent.core.config import get_settings
 ROOT = Path(__file__).resolve().parents[1]
 ALEMBIC_INI = ROOT / "alembic.ini"
 BASELINE_REVISION = "0001_initial_schema_baseline"
+REGISTRY_REVISION = "0002_agent_registry"
 
 
 def make_config(database_path: Path) -> Config:
@@ -24,9 +25,10 @@ def test_alembic_config_points_to_versioned_migration_directory() -> None:
     versions = ROOT / "src" / "agent" / "db" / "migrations" / "versions"
     assert versions.is_dir()
     assert (versions / "0001_initial_schema_baseline.py").is_file()
+    assert (versions / "0002_agent_registry.py").is_file()
 
 
-def test_upgrade_head_records_baseline_revision(tmp_path: Path) -> None:
+def test_upgrade_head_creates_registry_schema_and_records_revision(tmp_path: Path) -> None:
     database_path = tmp_path / "upgrade.db"
     command.upgrade(make_config(database_path), "head")
 
@@ -39,11 +41,11 @@ def test_upgrade_head_records_baseline_revision(tmp_path: Path) -> None:
             ).fetchall()
         }
 
-    assert version == (BASELINE_REVISION,)
-    assert tables == {"alembic_version"}  # Migration tracking only; no domain schema.
+    assert version == (REGISTRY_REVISION,)
+    assert tables == {"alembic_version", "agents", "agent_configs"}
 
 
-def test_downgrade_base_clears_migration_version_rows(tmp_path: Path) -> None:
+def test_downgrade_base_removes_domain_schema_and_revision_rows(tmp_path: Path) -> None:
     database_path = tmp_path / "downgrade.db"
     config = make_config(database_path)
     command.upgrade(config, "head")
@@ -58,8 +60,9 @@ def test_downgrade_base_clears_migration_version_rows(tmp_path: Path) -> None:
         }
         version_rows = connection.execute("SELECT version_num FROM alembic_version").fetchall()
 
-    # Alembic retains its internal version table at base, but removes the revision row.
     assert "alembic_version" in tables
+    assert "agents" not in tables
+    assert "agent_configs" not in tables
     assert version_rows == []
 
 
@@ -73,11 +76,11 @@ def test_upgrade_and_downgrade_are_repeatable_for_fresh_databases(tmp_path: Path
 
     with sqlite3.connect(database_path) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            BASELINE_REVISION,
+            REGISTRY_REVISION,
         )
 
 
-def test_baseline_revision_is_a_valid_root_revision_with_no_domain_schema() -> None:
+def test_baseline_revision_remains_a_valid_immutable_root_revision() -> None:
     from importlib.util import module_from_spec, spec_from_file_location
 
     revision_path = (

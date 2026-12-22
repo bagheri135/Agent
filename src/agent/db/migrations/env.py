@@ -3,7 +3,7 @@
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import engine_from_config, event, pool
 
 from agent.core.config import get_settings
 
@@ -13,7 +13,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # An explicit programmatic override is useful for tests and embedding applications.
-# Otherwise, Agent settings are the single source of truth, including the default URL.
+# Otherwise, Agent settings are the single source of truth, including its default URL.
 database_url = config.attributes.get("database_url")
 if database_url is None:
     database_url = get_settings().database_url
@@ -21,6 +21,15 @@ if database_url is None:
 # Escaping percent signs is required by ConfigParser's interpolation.
 config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 target_metadata = None
+
+
+def _enable_sqlite_foreign_keys(connection: object, _record: object) -> None:
+    """Enable SQLite FK enforcement for migration connections."""
+    cursor = connection.cursor()  # type: ignore[attr-defined]
+    try:
+        cursor.execute("PRAGMA foreign_keys=ON")
+    finally:
+        cursor.close()
 
 
 def run_migrations_offline() -> None:
@@ -44,6 +53,8 @@ def run_migrations_online() -> None:
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
+    if connectable.dialect.name == "sqlite":
+        event.listen(connectable, "connect", _enable_sqlite_foreign_keys)
 
     try:
         with connectable.connect() as connection:

@@ -1,4 +1,5 @@
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from agent.db.session import Database
@@ -76,3 +77,22 @@ def test_database_dispose_releases_engine_resources() -> None:
     database.dispose()
 
     assert database.engine.pool is not original_pool
+
+
+def test_sqlite_connections_enforce_foreign_keys() -> None:
+    database = Database("sqlite:///:memory:")
+    try:
+        with database.engine.begin() as connection:
+            assert connection.exec_driver_sql("PRAGMA foreign_keys").scalar_one() == 1
+            connection.exec_driver_sql("CREATE TABLE parents (id INTEGER PRIMARY KEY)")
+            connection.exec_driver_sql(
+                "CREATE TABLE children (parent_id INTEGER REFERENCES parents(id))"
+            )
+            try:
+                connection.exec_driver_sql("INSERT INTO children (parent_id) VALUES (99)")
+            except IntegrityError:
+                pass
+            else:
+                raise AssertionError("SQLite must reject dangling foreign keys")
+    finally:
+        database.dispose()

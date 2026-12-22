@@ -1,7 +1,7 @@
 # Alembic Migration Infrastructure
 
-**Status:** Implemented for roadmap task `p3-alembic`; final exact-commit validation pending.  
-**Scope:** Versioned migration tooling, configuration, environment, and a root baseline revision. Domain tables and ORM metadata are not implemented by this task.
+**Status:** Implemented for p3-alembic and extended by the p3-registry migration.  
+**Scope:** Versioned migration tooling and the linear schema history. The root baseline remains empty; Registry tables are introduced only by revision 0002_agent_registry.
 
 ## Configuration and runtime
 
@@ -13,9 +13,9 @@
 
 ## Current baseline
 
-Revision `0001_initial_schema_baseline` establishes a versioned migration chain without creating domain tables. Alembic creates and maintains its own `alembic_version` marker. This baseline is deliberately empty; it must not be mistaken for implementation of the proposed Phase 3 schema.
+Revision 0001_initial_schema_baseline remains immutable and deliberately empty. Revision 0002_agent_registry creates agents and agent_configs, with deferred circular foreign keys enforcing one configuration per committed Agent and a partial unique index enforcing active-name uniqueness. The migration supports SQLite and uses a PostgreSQL-compatible create/alter ordering; PostgreSQL compatibility is not yet accepted until p3-postgres.
 
-Future schema changes must be authored as new revisions after their ORM/schema scope is approved. Do not edit an already applied revision to change database state.
+Future schema changes must be authored as new revisions. Never edit an already applied revision to change database state.
 
 ## Commands
 
@@ -32,6 +32,6 @@ Set `AGENT_DATABASE_URL` before running the commands to target a non-default dat
 
 ## Boundaries
 
-- No domain ORM entities, tables, schema autogeneration, Registry, CRUD, Agent persistence, or lifecycle operations.
-- No PostgreSQL compatibility claim; that belongs to the separate `p3-postgres` task.
+- No lifecycle transitions, configuration update API, schema autogeneration, or persistence for Task, Schedule, Execution, Worker, Plugin, Event, or Message.
+- No PostgreSQL compatibility claim; that belongs to the separate p3-postgres task.
 - The baseline and SQLite migration smoke tests prove the versioned migration mechanism only, not the proposed schema's implementation or data recovery.
