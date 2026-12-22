@@ -122,8 +122,8 @@ def test_missing_optional_keys_receive_defaults_on_write(database):
         ({"task_defaults": {"timeout_seconds": 0}}, "task_defaults.timeout_seconds", "task_defaults.out_of_range"),
         ({"task_defaults": {"unknown": 1}}, "task_defaults", "task_defaults.unknown_key"),
         ({"execution_mode": "model_assisted", "model_provider": {"provider": "local", "model": "x", "parameters": {"api_key": "redacted"}}}, "model_provider.parameters", "secrets.raw_credentials_forbidden"),
-        ({"execution_mode": "model_assisted", "model_provider": {"provider": "local", "model": "x", "parameters": {"nullable": None}}}, "model_provider.parameters.nullable", "json.null_not_allowed"),
-        ({"execution_mode": "model_assisted", "model_provider": {"provider": "local", "model": "x", "parameters": {"endpoint": "https://example.invalid"}}}, "model_provider.parameters.endpoint", "json.string_parameter_not_allowed"),
+        ({"execution_mode": "model_assisted", "model_provider": {"provider": "local", "model": "x", "parameters": {"nullable": None}}}, "model_provider.parameters", "json.null_not_allowed"),
+        ({"execution_mode": "model_assisted", "model_provider": {"provider": "local", "model": "x", "parameters": {"endpoint": "https://example.invalid"}}}, "model_provider.parameters", "json.string_parameter_not_allowed"),
         ({"revision": 99}, "revision", "document.unknown_key"),
     ],
 )
@@ -223,3 +223,16 @@ def test_configuration_is_independent_per_agent(database):
     assert first_config.document["task_defaults"] == {"priority": 5}
     assert second_config.revision == 1
     assert second_config.document["task_defaults"] == {}
+
+
+def test_unknown_field_names_are_not_echoed(database):
+    created = _create_agent(database)
+    with pytest.raises(ConfigurationValidationError) as caught:
+        with database.session_scope() as session:
+            AgentConfigurationService(session).update_configuration(
+                created.agent_id,
+                expected_revision=1,
+                document={"secret-material-that-must-not-echo": True},
+            )
+
+    assert "secret-material-that-must-not-echo" not in str(caught.value)

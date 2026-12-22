@@ -124,7 +124,7 @@ def _validate_json_value(
             if _is_secret_key(key):
                 _issue(issues, path, "secrets.raw_credentials_forbidden")
             else:
-                _validate_json_value(item, f"{path}.{key}", issues, depth=depth + 1)
+                _validate_json_value(item, path, issues, depth=depth + 1)
     else:
         _issue(issues, path, "json.value_not_supported")
 
