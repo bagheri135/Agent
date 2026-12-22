@@ -94,5 +94,6 @@ New components are added as new packages under `src/agent/` when their design is
 - [Domain Model](domain-model.md)
 - [Security and Permissions Model](security-model.md)
 - [Phase Acceptance Criteria](phase-acceptance-criteria.md)
+- [Phase 3 Integration Tests](phase3-integration-tests.md)
 - [Data Retention and Recovery](data-retention-and-recovery.md)
 - [Architecture Decision Records](../decisions/)
