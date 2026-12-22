@@ -118,8 +118,7 @@ class AgentLifecycleService:
             raise AgentNotFoundError("Agent was not found")
         if current.status != expected_status:
             raise AgentInvalidTransitionError(
-                f"cannot {action} Agent in state {current.status!r}; "
-                f"expected {expected_status!r}"
+                f"cannot {action} Agent in state {current.status!r}; expected {expected_status!r}"
             )
 
         now = max(datetime.now(UTC), current.updated_at + timedelta(microseconds=1))
