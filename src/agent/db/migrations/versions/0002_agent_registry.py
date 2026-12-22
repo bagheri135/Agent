@@ -126,8 +126,10 @@ def downgrade() -> None:
         op.drop_table("agents")
         op.drop_table("agent_configs")
     else:
-        op.execute(sa.text("DELETE FROM agents"))
-        op.execute(sa.text("DELETE FROM agent_configs"))
+        # PostgreSQL queues deferred FK trigger events for row-level DELETEs.
+        # DDL cannot alter a table while those events are pending in this
+        # migration transaction. Dropping the tables already removes their
+        # rows, so avoid DELETE and drop the cyclic FK before its target table.
         op.drop_constraint("fk_agents_config", "agents", type_="foreignkey")
         op.drop_table("agent_configs")
         op.drop_table("agents")

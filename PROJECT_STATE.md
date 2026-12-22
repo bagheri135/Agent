@@ -1968,8 +1968,17 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
   upgrade/downgrade/re-upgrade cycle only in that disposable database.
 - Roadmap checkbox remains unchanged and unchecked. Roadmap count remains 44/131; Phase 3
   remains 7/8. No other roadmap item is included.
-- Status: implementation submitted; exact-head Freebuff validation and GitHub CI are pending.
-  Do not accept, merge, or tick `p3-postgres` until exact-SHA validation, independent review,
-  and CI all pass.
+- Initial CI on implementation SHA `f89211df235abc6a70a5cc0634121feb44495ee2`
+  started PostgreSQL 16 successfully and executed the integration test, but failed during
+  downgrade: PostgreSQL rejected `ALTER TABLE agents DROP CONSTRAINT fk_agents_config`
+  because deferred FK trigger events remained pending after row-level DELETEs in the same
+  Alembic transaction. The local Freebuff run did not exercise this path because the
+  PostgreSQL test was skipped without a local database URL.
+- Corrective change removes redundant row-level DELETEs from the PostgreSQL downgrade path:
+  dropping the disposable Registry tables already removes their rows, and avoids pending
+  deferred-trigger events before DDL. SQLite's separate downgrade path is unchanged.
+- Status: corrective commit submitted; exact-head Freebuff validation and a successful
+  PostgreSQL-enabled GitHub Actions run are required before acceptance. Do not merge or tick
+  `p3-postgres` until both pass and the complete PR diff is independently reviewed.
 - Freebuff remains validation-only and may run only the five authorized commands against the
   exact SHA provided by ChatGPT. ChatGPT retains all implementation and Git responsibilities.
