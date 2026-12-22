@@ -7,19 +7,22 @@ future implementation milestone must update this file before it can be accepted 
 - Updated during: Phase 2 Mission `p2-lifecycle` — «طراحی State Machine و انتقال‌های مجاز
   وضعیت» — documentation only on branch `feature/p2-lifecycle-contract`, baseline `main` at
   `1319b393ec54ae154c02a48e2d0f7cb67584063b`. The cross-entity lifecycle contract in
-  `docs/architecture/domain-model.md` is committed and pushed at
-  `4e143137853acfe77235b8fbc84613ef3ed15956` (parent
-  `1319b393ec54ae154c02a48e2d0f7cb67584063b`). Mandatory architecture review corrections
-  are committed and pushed on the same branch. No PR was created and nothing was merged;
-  `main` remains at `1319b393ec54ae154c02a48e2d0f7cb67584063b`; independent architecture
-  review is approved (2026-12-22) at `0c40f93e9420ae09979a36b8bbb212873989d851`, mission
-  status is architecture approved, awaiting roadmap tick authorization, and `p2-lifecycle`
-  is not ticked. Roadmap unchanged: 131 tasks, 34
-  checked, 97 remaining, Phase 0 12/12, Phase 1 16/16, Phase 2 6/9; SHA-256
-  `8898b89e0eb637910ccfb9aa7ab698a7dbcdc2a358547a04d8faa430d4e7599f`. No code, schema, API,
-  runtime, or test change exists. Historical state (2026-12-21): changes were uncommitted
-  in the working tree because the original mission prohibited commit, push, PR, and merge;
-  that state ended with commit `4e143137853acfe77235b8fbc84613ef3ed15956`.
+  `docs/architecture/domain-model.md` is committed and pushed on the branch, with reviewed
+  architecture head `0c40f93e9420ae09979a36b8bbb212873989d851`; independent architecture
+  review approved it on 2026-12-22. With explicit authorization, the `p2-lifecycle`
+  checkbox was ticked in `docs/roadmap/Agent_Roadmap.html` and a PR targeting `main` was
+  created for review; the PR is not merged, `main` remains at
+  `1319b393ec54ae154c02a48e2d0f7cb67584063b`, and merge is withheld pending independent
+  review. Roadmap after the tick: 131 tasks, 35 checked, 96 remaining, Phase 0 12/12,
+  Phase 1 16/16, Phase 2 7/9; SHA-256
+  `1f0dbe645333a7846df7433ea8b5532dabb6044915cd238c204244f5349bbae5`. No code, schema, API,
+  runtime, or test change exists outside the roadmap checkbox and documentation. Historical
+  state (2026-12-22, before roadmap closure): `p2-lifecycle` was architecture approved,
+  awaiting roadmap tick authorization, with roadmap 131 tasks, 34 checked, 97 remaining,
+  SHA-256 `8898b89e0eb637910ccfb9aa7ab698a7dbcdc2a358547a04d8faa430d4e7599f`. Historical
+  state (2026-12-21): changes were uncommitted in the working tree because the original
+  mission prohibited commit, push, PR, and merge; that state ended with commit
+  `4e143137853acfe77235b8fbc84613ef3ed15956`.
 - Status source: `git fetch` and direct inspection of the local repository, remote GitHub
   state, GitHub API, and GitHub Actions runs on 2026-12-21.
 - Historical verified `main` HEAD (at the previous consistency update):
@@ -79,8 +82,9 @@ only explicitly approved checkbox states are synchronized there.
   `38e1e3f8cca51cae672866aae698f7ce9078f1ae` (CI run 50912037773, success). PR #7
   (`p2-plugin-contract`) is merged into `main` as squash merge commit
   `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b` (CI run 50922110944, success). The only active
-  feature mission branch is `feature/p2-lifecycle-contract` (Phase 2 `p2-lifecycle` in
-  progress, not merged); `feature/p2-plugin-contract` is a historical merged branch (not
+  feature mission branch is `feature/p2-lifecycle-contract` (Phase 2 `p2-lifecycle`
+  roadmap-closed on the branch, PR targeting `main` open, not merged);
+  `feature/p2-plugin-contract` is a historical merged branch (not
   deleted), and `feature/p2-events-contract` is also a historical merged branch.
 - Historical verified `main` HEAD (at the previous consistency update):
   `95e25588963ed5070c18feb2877ca053969311df` (the post-merge reconciliation commit
@@ -102,10 +106,14 @@ only explicitly approved checkbox states are synchronized there.
 - Python package name: `agent`, version `0.1.0`
 - License file: `LICENSE` (Apache-2.0)
 - Approved roadmap: `docs/roadmap/Agent_Roadmap.html` (version 1.0, 15 phases, 131 tasks;
-  SHA-256 `8898b89e0eb637910ccfb9aa7ab698a7dbcdc2a358547a04d8faa430d4e7599f` after checking
-  the approved task `p2-plugin-contract` in roadmap closure on branch
-  `feature/p2-plugin-contract` (131 tasks, 34 checked, 97 remaining, Phase 0 12/12,
-  Phase 1 16/16, Phase 2 6/9; only the `p2-plugin-contract` checkbox changed); before that
+  SHA-256 `1f0dbe645333a7846df7433ea8b5532dabb6044915cd238c204244f5349bbae5` after checking
+  the approved task `p2-lifecycle` in roadmap closure on branch
+  `feature/p2-lifecycle-contract` (131 tasks, 35 checked, 96 remaining, Phase 0 12/12,
+  Phase 1 16/16, Phase 2 7/9; only the `p2-lifecycle` checkbox changed); before that tick
+  the hash was `8898b89e0eb637910ccfb9aa7ab698a7dbcdc2a358547a04d8faa430d4e7599f` after
+  checking the approved task `p2-plugin-contract` (131 tasks, 34 checked, 97 remaining,
+  Phase 0 12/12, Phase 1 16/16, Phase 2 6/9; only the `p2-plugin-contract` checkbox
+  changed); before that
   tick the hash was `6462e5bb108d2b3ff7fda063d2b0db56b3ef043d3a0bdf79fdb2411b5c2df2b2` after
   checking the approved task `p2-events` (131 tasks, 33 checked, 98 remaining, Phase 0
   12/12, Phase 1 16/16, Phase 2 5/9; only the `p2-events` checkbox changed); before that
@@ -208,11 +216,11 @@ only explicitly approved checkbox states are synchronized there.
     (`p2-agent`, `p2-task`, `p2-execution`, `p2-worker`, `p2-events`, `p2-plugin-contract`).
     `p2-plugin-contract` was approved, closed, and merged by PR #7 (squash merge commit
     `b2fca1fb3c36668e728b8f88056dbb9c89a4bc3b`; CI run 50922110944, success); the roadmap
-    checkbox is checked on `main`. `p2-lifecycle` is on branch
-    `feature/p2-lifecycle-contract` (documentation only; architecture approved on
-    2026-12-22 at `0c40f93e9420ae09979a36b8bbb212873989d851`; awaiting roadmap tick
-    authorization; closure evidence in section 16; no PR created, not merged, not ticked);
-    later Phase 2 tasks are not started.
+    checkbox is checked on `main`.     `p2-lifecycle` is roadmap-closed on branch `feature/p2-lifecycle-contract`
+    (documentation only; architecture approved on 2026-12-22 at
+    `0c40f93e9420ae09979a36b8bbb212873989d851`; `p2-lifecycle` checkbox ticked in the
+    roadmap; PR targeting `main` opened, not merged; closure evidence in section 16); later
+    Phase 2 tasks are not started.
 
 ## 5. Current Approved Phase
 
@@ -260,8 +268,8 @@ only explicitly approved checkbox states are synchronized there.
   checkbox is checked on `main`. Current mission: `p2-lifecycle` — «طراحی State Machine و
   انتقال‌های مجاز وضعیت» — is in progress on branch `feature/p2-lifecycle-contract`;
   documentation only; architecture approved on 2026-12-22 at
-  `0c40f93e9420ae09979a36b8bbb212873989d851`; awaiting roadmap tick authorization; closure
-  evidence in section 16; no PR created, not merged, and roadmap checkbox not ticked. No
+  `0c40f93e9420ae09979a36b8bbb212873989d851`; `p2-lifecycle` checkbox ticked in the
+  roadmap; PR targeting `main` opened, not merged; closure evidence in section 16. No
   next mission is issued yet; no later Phase 2 task is authorized until the technical lead
   issues a separate mission.
 
@@ -287,11 +295,11 @@ All 15 phases from the approved roadmap, in roadmap order:
 | Phase 13 | Reliability, Backup & Portability | 7 | Not started | Roadmap only: `p13-*` |
 | Phase 14 | Release & Open-Source Ecosystem | 9 | Not started | Roadmap only: `p14-*` |
 
-Total: 15 phases, 131 roadmap tasks; 34 tasks are checked in the roadmap, 97 remain
-(Phase 0: 12 of 12; Phase 1: 16 of 16; Phase 2: 6 of 9 (`p2-agent`, `p2-task`,
-`p2-execution`, `p2-worker`, `p2-events`, `p2-plugin-contract`); Phases 3-14: 0). All 34
-checked tasks are on `main`; `p2-plugin-contract` is the latest checked task (PR #7
-merged).
+Total: 15 phases, 131 roadmap tasks; 35 tasks are checked in the roadmap on branch
+`feature/p2-lifecycle-contract`, 96 remain (Phase 0: 12 of 12; Phase 1: 16 of 16; Phase 2:
+7 of 9 (`p2-agent`, `p2-task`, `p2-execution`, `p2-worker`, `p2-events`,
+`p2-plugin-contract`, `p2-lifecycle`); Phases 3-14: 0). 34 checked tasks are on `main`;
+`p2-lifecycle` is the latest checked task and awaits PR review and merge.
 Roadmap checkbox process: the assistant reviews
 the evidence; after explicit approval, Freebuff updates the approved checkbox in the single
 authoritative repository roadmap (`docs/roadmap/Agent_Roadmap.html`), then commits and pushes
@@ -481,8 +489,9 @@ verification requirements of each phase.
   Task transition still atomic with Execution finalization. No state, transition, roadmap
   item, or retry policy changed. This correction is committed and pushed on the same
   branch. The third independent review of `0c40f93e9420ae09979a36b8bbb212873989d851`
-  approved the architecture on 2026-12-22. Mission status: architecture approved, awaiting
-  roadmap tick authorization. Closure evidence is recorded in section 16.
+  approved the architecture on 2026-12-22. Mission status: roadmap closed on the mission
+  branch (checkbox ticked) and PR targeting `main` opened, not merged. Closure evidence is
+  recorded in section 16.
 - The Worker contract in `docs/architecture/domain-model.md` was expanded: Worker identity
   and ownership (independent of host/process identity), capacity and concurrency (advertised
   at registration, consumed at the Execution lease grant, released at the Execution final
@@ -945,11 +954,17 @@ separate authorization.
   verification-failure retention, update/upgrade lifecycle, and installation mechanics
   (Phase 11); Event and Message transport, retry, acknowledgement, dead-letter/replay, and
   storage. No executable tests cover the lifecycle contract.
-- Not done and requires separate authorization: ticking `p2-lifecycle` in
-  `docs/roadmap/Agent_Roadmap.html`, opening a PR, and merging into `main`. Roadmap is
-  unchanged (131 tasks, 34 checked, 97 remaining, Phase 2 6/9; SHA-256
-  `8898b89e0eb637910ccfb9aa7ab698a7dbcdc2a358547a04d8faa430d4e7599f`); `main` remains at
-  `1319b393ec54ae154c02a48e2d0f7cb67584063b`; no PR exists for this mission.
+- Roadmap closure and PR (2026-12-22, authorized): exactly one checkbox,
+  `p2-lifecycle`, was changed to checked in `docs/roadmap/Agent_Roadmap.html`; no other
+  checkbox, task, phase, ordering, or content changed. Roadmap after the tick: 131 tasks,
+  35 checked, 96 remaining, Phase 0 12/12, Phase 1 16/16, Phase 2 7/9; SHA-256
+  `1f0dbe645333a7846df7433ea8b5532dabb6044915cd238c204244f5349bbae5`. The changes were
+  committed and pushed to `feature/p2-lifecycle-contract`, and a PR targeting `main` was
+  created with the complete lifecycle mission scope. The PR is not merged; merge is
+  withheld pending independent review of the PR. `main` remains at
+  `1319b393ec54ae154c02a48e2d0f7cb67584063b`. The closure commit SHA and PR number are
+  recorded in the closure final report because this file cannot contain the SHA of its own
+  commit. No next roadmap task was started.
 
 Recorded for the Phase 1 merge (2026-12-21); PR #1 was merged into `main` with a merge
 commit:
@@ -1160,8 +1175,9 @@ scheme, exact storage schema, scheduler library final choice, backup archive for
   Schedule suppression/rescheduling details, cooperative cancellation and timeout/lease
   fencing, Plugin update and verification-failure retention, Event delivery mechanics, and
   repair tooling for an unknown stored state are deferred to later phases. The
-  architecture was approved on 2026-12-22; roadmap tick, PR, and merge await separate
-  authorization. No unresolved contradiction
+  architecture was approved on 2026-12-22; the `p2-lifecycle` checkbox is ticked on the
+  mission branch and a PR targeting `main` is open for review, not merged. No unresolved
+  contradiction
   blocks the design; rescheduling rules and Plugin failed-discovery/update behavior remain
   open/deferred, and no automatic state repair is permitted before an approved process
   exists.
@@ -1316,8 +1332,9 @@ Recorded only as deferred items; they are not approved scope and add no phases:
   checked on `main`. Current mission: `p2-lifecycle` — «طراحی State Machine و انتقال‌های
   مجاز وضعیت» — is in progress on branch `feature/p2-lifecycle-contract`; documentation
   only; architecture approved on 2026-12-22 at `0c40f93e9420ae09979a36b8bbb212873989d851`;
-  awaiting roadmap tick authorization; closure evidence in section 16; no PR created, not
-  merged, and the roadmap checkbox is not ticked. No next mission is issued yet. No later Phase 2 task is authorized until the technical lead
+  roadmap-closed on the branch with the `p2-lifecycle` checkbox ticked and a PR targeting
+  `main` open for review, not merged; closure evidence in section 16. No next mission is
+  issued yet. No later Phase 2 task is authorized until the technical lead
   issues the next mission.
 
 ## 22. Recovery and Portability Status
