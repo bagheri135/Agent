@@ -2029,3 +2029,17 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Durable dispatch, interval/cron/one-shot semantics, minute precision, idempotency, concurrency, recovery, and integration/load tests remain excluded and are owned by their exact later roadmap items.
 - No roadmap checkbox was changed. `p4-scheduler` remains unchecked pending independent review and exact-SHA Freebuff validation. The next roadmap item after its acceptance is `p4-dispatch`; no later item is authorized.
 - Freebuff is validation-only. ChatGPT owns implementation, review, Git operations, and roadmap/state synchronization.
+
+
+## 40. Phase 4 `p4-scheduler` — Technical Acceptance, Merge, Roadmap Synchronization, and Closure (2026-12-22)
+
+- Mission: `p4-scheduler` — «طراحی Scheduler مستقل از چرخه درخواست‌های API».
+- PR #26: https://github.com/bagheri135/Agent/pull/26; branch `feature/p4-scheduler-design`.
+- Final exact validated head: `e606a0ba98e25d89c3c38f33059e0848ba505dab`. Freebuff confirmed the branch ref and detached HEAD matched this SHA, the working tree was clean before and after, and all five authorized commands exited 0: `uv sync --locked`, `uv run ruff format --check .` (56 files), `uv run ruff check .`, `uv run pytest` (64 passed, 1 skipped because the local PostgreSQL URL was intentionally unset), and `uv build`.
+- GitHub Actions CI for the exact same SHA succeeded (run `51180693231`). GitHub reported PR #26 mergeable.
+- Independent review identified and corrected two documentation inconsistencies on the PR branch before final validation: the architecture status vocabulary now defines `Designed`, and the Modular Monolith description explicitly allows separately supervised local processes while retaining one codebase and no microservice boundary. The corrected final SHA above was revalidated by Freebuff and CI.
+- PR #26 was squash-merged into `main` as `de3bf56499fbfb67b53de73e39fb7cf2534531b0`.
+- After merge, only the existing `p4-scheduler` checkbox was checked in `docs/roadmap/Agent_Roadmap.html`. The official Roadmap now contains 46 checked tasks out of 131; Phase 3 remains 8/8 and Phase 4 is 1/8. No task, identifier, title, order, phase, or scope was added or changed.
+- The Scheduler design and ADR 0014 are accepted on `main`. No Scheduler runtime, dependency, Schedule schema, queue, Dispatch implementation, API, Worker, or migration was introduced by this mission.
+- Mission `p4-scheduler` is **accepted, merged, roadmap-closed, and complete**. The next authorized task in strict Roadmap order is Phase 4 `p4-dispatch` — «ساخت Dispatch Layer و صف پایدار مبتنی بر دیتابیس». No later Phase 4 task is authorized until this task is accepted and closed.
+- ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization. Freebuff remains validation-only.
