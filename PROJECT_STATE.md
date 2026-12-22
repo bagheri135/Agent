@@ -1878,4 +1878,6 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
   phase, or scope was added or changed.
 - Updated the lifecycle and Registry architecture documents to mark lifecycle implementation
   accepted on main. Mission `p3-lifecycle` is **accepted, merged, roadmap-closed, and
-  complete**. The next task must be selected from the official roadmap in its existing order.
+  complete**. The next authorized roadmap task, in strict existing order, is Phase 3
+  `p3-tests` — «تست یکپارچه دیتابیس، Migration و Registry». No later roadmap item is
+  authorized until this task is accepted and closed.
