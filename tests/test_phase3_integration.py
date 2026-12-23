@@ -16,7 +16,7 @@ from agent.lifecycle import AgentInvalidTransitionError, AgentLifecycleService
 from agent.registry import AgentRegistry, AgentValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
-ALEMBIC_HEAD = "0004_schedule_definitions"
+ALEMBIC_HEAD = "0005_task_idempotency"
 
 
 def _alembic_config(database_path: Path) -> Config:
