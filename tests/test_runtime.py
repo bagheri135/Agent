@@ -484,3 +484,31 @@ def test_runtime_persists_output_larger_than_legacy_limit(database) -> None:
         task = session.get(Task, str(queued.task_id))
         assert execution is not None and task is not None
         assert execution.result_document == task.output_document
+
+
+class OverLimitOutputHandler(EchoHandler):
+    def execute(self, input_document: object) -> object:
+        return {"payload": "x" * 1_048_577}
+
+
+def test_runtime_rejects_output_above_one_mib_and_persists_failure(database) -> None:
+    agent_id = _enabled_agent(database)
+    registry = _registry(OverLimitOutputHandler())
+    queued = _queued_task(database, agent_id, registry)
+
+    with database.session_scope() as session:
+        result = AgentRuntime(session, registry).run(queued.task_id)
+
+    assert result.status == "failed"
+    assert result.error_kind == "output_invalid"
+    with database.session_scope() as session:
+        from agent.db.models import Execution, Task
+
+        execution = session.get(Execution, str(result.execution_id))
+        task = session.get(Task, str(queued.task_id))
+        assert execution is not None and task is not None
+        assert execution.state == "failed"
+        assert execution.result_document is None
+        assert execution.error_document["error_kind"] == "output_invalid"
+        assert task.status == "failed"
+        assert task.output_document is None
