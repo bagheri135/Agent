@@ -2240,3 +2240,40 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - After merge, only the existing `p5-runtime` checkbox was checked in authoritative `docs/roadmap/Agent_Roadmap.html`. Roadmap synchronization commit: `fa858ab0dfe64d3d11393749b648e306aef3e449`. No task, identifier, title, order, phase, or scope was changed.
 - p5-runtime is accepted, merged, Roadmap-synchronized, and closed. Phase 5 is now 1/8; overall Roadmap progress is 54/131. The next authorized task in strict Roadmap order is `p5-workers` — «مدیریت Worker، ظرفیت و چرخه عمر پردازش». No later Phase 5 task is authorized until p5-workers is independently accepted and closed.
 - User explicitly resumed Agent work after Phase 4 closure. Freebuff remains validation-only; ChatGPT owns implementation, independent review, Git operations, and Roadmap/state synchronization.
+## 56. Phase 5 p5-workers — Local Worker Management Submitted (2026-12-23)
+
+- Mission: official Roadmap task `p5-workers` — «مدیریت Worker، ظرفیت و چرخه عمر پردازش» only. Baseline `main`: `0c20237da329e31e3db93b5198a8b69d094c4d06`; branch: `feature/p5-workers`.
+- Implementation adds `src/agent/worker.py` with a local in-process `WorkerManager`. Each Worker gets a system-generated UUIDv4 `worker_id` (canonical lowercase, immutable, never reused). Capacity must be an integer from 1 to 1000. Lifecycle states are `starting`, `registering`, `ready`, `stopped`; only `starting -> registering -> ready -> stopped` transitions are allowed, and every other transition is rejected with `InvalidWorkerTransitionError`.
+- `WorkerManager.assign(task_id)` assigns one Task to the first ready Worker with a free slot, reserves one capacity slot, calls the injected AgentRuntime `run(task_id)`, and releases the slot in a `finally` block whether the call returns or raises. A Worker never accepts work while not `ready` or while its capacity is exhausted; assignment without a Runtime or with no ready Worker with a free slot raises `WorkerUnavailableError` and reserves no slot.
+- Adds focused tests in `tests/test_worker.py` (10 tests): capacity validation, lifecycle transitions, stop blocking new admissions, capacity exhaustion under a blocking Runtime, slot release after success, failure, and missing Task, first-ready-worker selection, and integration with the existing Task and AgentRuntime contracts.
+- Adds `docs/architecture/worker.md` describing Worker responsibilities and boundaries, lifecycle states and transitions, capacity semantics, assignment and slot lifecycle, concurrency guarantees and limitations, and explicit non-goals and future task boundaries.
+- Quality gates run locally: `uv sync --locked`; `uv run ruff check .`; `uv run ruff format --check .`; focused Worker/Runtime/Dispatch tests (37 passed); full suite (142 passed, 1 skipped; the skip is the PostgreSQL compatibility test because `AGENT_TEST_POSTGRES_URL` is unset); `uv build` (sdist + wheel); and `git diff --check origin/main...HEAD` (clean).
+- Scope exclusions: heartbeat/liveness, lease expiry, timeout/cancellation, retry, durable Execution history/result persistence, crash recovery, graceful shutdown/drain, new database schema/migrations, dependencies, Roadmap checkbox changes, and task inventory changes.
+- No official Roadmap checkbox has been changed. Independent technical review, exact-SHA Freebuff validation, and GitHub CI evidence are pending. Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
+
+### Independent Review Finding and Corrective Follow-up (2026-12-23)
+
+- ChatGPT reviewed PR #35 diff before assigning an independent validation target and found a race condition: concurrent calls to `WorkerManager.assign()` could both observe a free capacity slot before either reserved it, potentially exceeding the Worker capacity limit.
+- Corrected on `feature/p5-workers`: WorkerManager now synchronizes Worker registration/lookup/listing, lifecycle transitions, capacity candidate selection and reservation, and slot release with a reentrant lock. Runtime execution occurs outside the lock.
+- Added a deterministic barrier-based concurrency test with eight simultaneous admission attempts against capacity 1; exactly one call may enter the blocking Runtime, seven must be rejected, and capacity/task accounting must return to zero after release.
+- Updated `docs/architecture/worker.md` to specify lock-protected atomic selection/reservation and synchronized release.
+- Corrective commits: `ab9e038482c06098d79a24c655437d8544cbf3ea`, `bc923ebae6d22ae16d7d3cc44cec357d0a792aed`, `42ef9f1a2797db89cb5c3053a3ebc3bac5674fe8`, `b69ab5076ad6393d1fd17f47675f0528d760cfab`.
+- Updated exact validation target: `b69ab5076ad6393d1fd17f47675f0528d760cfab`. Independent Freebuff validation is now pending on this exact SHA. PR remains Draft/open; Roadmap remains unchanged and `p5-workers` unchecked.
+
+
+### Validation Failure and Deterministic Test Correction (2026-12-23)
+
+- Freebuff's exact-SHA validation of `5cd8226d692d3c6df698ebd8b659fb44aae821b3` failed: Ruff format reported `tests/test_worker.py` needing reformatting, and the concurrency test failed because it asserted seven rejections before all competing threads had completed their admission attempts. Full suite: 142 passed, 1 failed, 1 skipped; package build and diff check passed.
+- Corrected the test synchronization: rejected attempts are now protected by a Lock and signal an Event only after all seven expected rejections have been recorded; the main test waits for that Event before asserting. Added the missing Ruff-required blank line between tests.
+- Correction commit: `5763e11c594bc21cc366a362e8f6167fa871abef`.
+- New exact validation target: `5763e11c594bc21cc366a362e8f6167fa871abef`. Freebuff must pull and rerun the same validation gates against this SHA. No roadmap checkbox has changed; PR #35 remains open and unmerged.
+
+
+### Second Concurrency-Test Failure and Corrective Revision (2026-12-23)
+
+- Third-round exact-SHA validation on `4b1cb14eb5dc9fe3137aea1a27384b0457f3b963` again failed only in `test_concurrent_admission_never_exceeds_capacity`. Ruff lint/format, dependency sync, package build, and diff check passed; full suite was 142 passed, 1 failed, 1 skipped (PostgreSQL unavailable locally).
+- Review of the actual test shows the assertion raced with the worker threads: after the first Runtime call signalled `entered`, the main test immediately asserted that seven other threads had already recorded rejection. The Event did not establish that those admission attempts had completed. The Runtime timeout traceback was secondary: the test failed before releasing the deliberately blocked Runtime.
+- The WorkerManager already used an RLock around candidate selection and reservation. To make the invariant explicit and auditable, selection plus increment/add is now encapsulated in `_reserve_capacity(task_id)`, which performs the entire operation under the manager lock; Runtime execution remains outside the lock and slot release remains synchronized.
+- Replaced the racy test assertion with a completion Event signalled only after all seven expected rejections are recorded, protected the rejection list with a Lock, and placed Runtime release/thread joins in a `finally` block so failures cannot strand blocked threads.
+- Corrective commits: `8a79768c23aef80aa1b6f44f11b7cb30f7e96857` (atomic reservation helper) and `72c1c0f045375fc75d03b7660440f86c3080f8fc` (deterministic test synchronization).
+- New exact validation target will be the subsequent commit that records this update in `PROJECT_STATE.md`. PR #35 remains Draft/open; the official Roadmap checkbox remains unchecked. No later task is authorized.
