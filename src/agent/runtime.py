@@ -7,20 +7,19 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Protocol
 from threading import Event
+from typing import Any, Protocol
 from uuid import UUID
-
-from agent.execution_control import (
-    ExecutionCancelledError,
-    ExecutionContext,
-    ExecutionTimeoutError,
-)
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from agent.db.models import Task
+from agent.execution_control import (
+    ExecutionCancelledError,
+    ExecutionContext,
+    ExecutionTimeoutError,
+)
 
 
 class RuntimeErrorBase(Exception):
