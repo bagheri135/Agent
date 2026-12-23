@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -27,51 +27,87 @@ def database(tmp_path: Path):
         db.dispose()
 
 
-def _create_schedule(database: Database, *, start_at: str, every_seconds: int = 30):
+def _create_schedule(database: Database, *, every_seconds: int = 30):
+    start_at = datetime.now(UTC).replace(second=0, microsecond=0) + timedelta(
+        minutes=1, seconds=1
+    )
     with database.session_scope() as session:
         agent = AgentRegistry(session).register_agent("Minute Scheduler Agent")
-        return ScheduleService(session).create_schedule(
+        schedule = ScheduleService(session).create_schedule(
             agent_id=agent.agent_id,
-            name="Minute test",
+            name="Recovery test",
             task_type="example.echo",
             task_type_version=1,
             input_document={"message": "test"},
             schedule_kind="interval",
-            trigger_document={"every_seconds": every_seconds, "start_at": start_at},
+            trigger_document={
+                "every_seconds": every_seconds,
+                "start_at": start_at.isoformat(),
+            },
         )
+        return schedule, start_at
 
 
-def test_minute_tick_emits_every_occurrence_in_last_completed_minute(database) -> None:
-    schedule = _create_schedule(database, start_at="2026-01-01T12:00:00Z", every_seconds=30)
+def _cutoff(start_at: datetime, minutes: int = 4) -> datetime:
+    return start_at.replace(second=0, microsecond=0) + timedelta(minutes=minutes)
+
+
+def test_restart_recovers_missed_occurrences_and_persists_cursor(database) -> None:
+    _, start_at = _create_schedule(database, every_seconds=1)
+    cutoff = _cutoff(start_at)
+    first_process_events: list[DueOccurrence] = []
+
+    first_result = MinuteScheduler(database, first_process_events.append).run_tick(cutoff)
+
+    assert first_result.due_count == 60
+    assert first_result.schedules_with_backlog == 1
+    assert first_process_events[0].scheduled_for == start_at
+    assert first_process_events[-1].scheduled_for == start_at + timedelta(seconds=59)
+
+    restarted_events: list[DueOccurrence] = []
+    second_result = MinuteScheduler(database, restarted_events.append).run_tick(cutoff)
+
+    assert second_result.due_count == 60
+    assert second_result.schedule_errors == 0
+    assert restarted_events[0].scheduled_for == start_at + timedelta(seconds=60)
+
+
+def test_failed_dispatch_does_not_advance_cursor_and_retries_same_occurrence(database) -> None:
+    _, start_at = _create_schedule(database)
+    cutoff = _cutoff(start_at, minutes=2)
+    seen: list[datetime] = []
+
+    def failing_callback(item: DueOccurrence) -> None:
+        seen.append(item.scheduled_for)
+        if len(seen) == 2:
+            raise RuntimeError("simulated dispatch failure")
+
+    first = MinuteScheduler(database, failing_callback).run_tick(cutoff)
+    assert first.due_count == 1
+    assert first.schedule_errors == 1
+
+    recovered: list[DueOccurrence] = []
+    second = MinuteScheduler(database, recovered.append).run_tick(cutoff)
+    assert second.due_count == 1
+    assert recovered[0].scheduled_for == seen[1]
+
+
+def test_recovery_is_bounded_and_retains_remaining_backlog(database) -> None:
+    _, start_at = _create_schedule(database, every_seconds=1)
+    cutoff = _cutoff(start_at, minutes=5)
     emitted: list[DueOccurrence] = []
-    scheduler = MinuteScheduler(database, emitted.append)
 
-    result = scheduler.run_tick(datetime(2026, 1, 1, 12, 1, tzinfo=UTC))
+    first = MinuteScheduler(database, emitted.append).run_tick(cutoff)
+    assert first.due_count == 60
+    assert first.schedules_with_backlog == 1
 
-    assert result.window_start == datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
-    assert result.window_end == datetime(2026, 1, 1, 12, 1, tzinfo=UTC)
-    assert result.due_count == 2
-    assert result.schedule_errors == 0
-    assert [item.scheduled_for for item in emitted] == [
-        datetime(2026, 1, 1, 12, 0, 30, tzinfo=UTC),
-        datetime(2026, 1, 1, 12, 1, tzinfo=UTC),
-    ]
-    assert all(item.schedule.schedule_id == schedule.schedule_id for item in emitted)
+    second = MinuteScheduler(database, emitted.append).run_tick(cutoff)
+    assert second.due_count == 60
+    assert second.schedules_with_backlog == 1
+    assert len(emitted) == 120
 
 
-def test_minute_tick_does_not_catch_up_older_missed_windows(database) -> None:
-    _create_schedule(database, start_at="2026-01-01T12:00:00Z", every_seconds=60)
-    emitted: list[DueOccurrence] = []
-    scheduler = MinuteScheduler(database, emitted.append)
-
-    result = scheduler.run_tick(datetime(2026, 1, 1, 12, 5, 20, tzinfo=UTC))
-
-    assert result.window_start == datetime(2026, 1, 1, 12, 4, tzinfo=UTC)
-    assert result.window_end == datetime(2026, 1, 1, 12, 5, tzinfo=UTC)
-    assert [item.scheduled_for for item in emitted] == [datetime(2026, 1, 1, 12, 5, tzinfo=UTC)]
-
-
-def test_minute_scheduler_rejects_naive_clock_values(database) -> None:
+def test_recovery_rejects_naive_cutoff(database) -> None:
     scheduler = MinuteScheduler(database, lambda _occurrence: None)
     with pytest.raises(ValueError, match="timezone-aware"):
-        scheduler.run_tick(datetime(2026, 1, 1, 12, 1))
+        scheduler.run_tick(datetime(2026, 12, 23, 0, 1))

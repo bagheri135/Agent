@@ -2174,3 +2174,13 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - After merge, only the existing p4-concurrency checkbox was checked in the authoritative docs/roadmap/Agent_Roadmap.html; Roadmap synchronization commit: 40f8746bcda101181ba88abce2b26a9418e65725. The Roadmap remains 131 tasks; 51 checked and 80 remaining. Phase 4 is 6/8. No task, identifier, title, order, phase, or scope was added or changed.
 - Mission p4-concurrency is accepted, merged, roadmap-closed, and complete. The next authorized task in strict Roadmap order is Phase 4 p4-recovery — «بازیابی Jobهای ازدست‌رفته پس از Restart یا Crash». No later task is authorized until it is independently accepted and closed.
 - Freebuff remains validation-only. ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
+
+## 51. Phase 4 p4-recovery — Durable Missed-Occurrence Recovery Submitted (2026-12-23)
+
+- Mission: the next official Roadmap task `p4-recovery` — «بازیابی Jobهای ازدست‌رفته پس از Restart یا Crash» only. Baseline: `d88672675e6c8c9b5a96ff8bb8d01630f4a713ae`; branch: `feature/p4-recovery`.
+- Implementation persists one recovery cursor per Schedule in `schedule_recovery_cursors`. A new cursor starts at Schedule `created_at`; it advances only after the synchronous durable Dispatch callback succeeds.
+- MinuteScheduler now replays occurrences strictly after the cursor through the latest completed UTC minute. Recovery is chronological and bounded to 60 occurrences per Schedule per tick; backlog is retained and drained by later ticks, with no age-based discard.
+- A crash after Dispatch commit but before cursor commit may redeliver an occurrence. The existing Schedule UUID + UTC instant idempotency key makes this safe at queue admission and returns the original Task. This is at-least-once callback delivery, not exactly-once execution.
+- Migration `0007_schedule_recovery_cursors`, recovery service, restart/backlog/failure tests, ADR 0020, and `docs/architecture/schedule-recovery.md` are included in the implementation submission.
+- Scope exclusions: Worker claiming/execution, retry runtime, heartbeat, leader election, global concurrency, and the separate `p4-tests` load/end-to-end task. No Roadmap checkbox has been changed.
+- Pending independent technical review, exact-SHA Freebuff validation, and GitHub CI/PostgreSQL evidence. Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
