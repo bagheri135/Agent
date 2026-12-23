@@ -349,3 +349,34 @@ def test_timeout_is_retryable_and_cancellation_is_not(database) -> None:
         assert task is not None
         assert task.status == "failed"
         assert task.next_attempt_at is None
+
+
+
+class RetryableValidationHandler(EchoHandler):
+    def validate_input(self, input_document: object) -> None:
+        raise RetryableTaskError("must not retry validation")
+
+
+def test_retryable_signal_during_validation_is_non_retryable(database) -> None:
+    agent_id = _enabled_agent(database)
+    queued = _queued_task(database, agent_id, _registry())
+    with database.session_scope() as session:
+        result = AgentRuntime(session, _registry(RetryableValidationHandler())).run(queued.task_id)
+    assert result.status == "failed"
+    assert result.error_kind == "validation_failed"
+    assert result.retry_at is None
+
+
+class ValueErrorExecutionHandler(EchoHandler):
+    def execute(self, input_document: object) -> object:
+        raise ValueError("application failure is not implicitly transient")
+
+
+def test_unknown_execution_value_error_fails_closed(database) -> None:
+    agent_id = _enabled_agent(database)
+    queued = _queued_task(database, agent_id, _registry())
+    with database.session_scope() as session:
+        result = AgentRuntime(session, _registry(ValueErrorExecutionHandler())).run(queued.task_id)
+    assert result.status == "failed"
+    assert result.error_kind == "unclassified"
+    assert result.retry_at is None
