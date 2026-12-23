@@ -23,7 +23,9 @@ def upgrade() -> None:
         sa.Column("fencing_token", sa.Integer(), nullable=False),
         sa.Column("acquired_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
-        sa.CheckConstraint("fencing_token >= 1", name="ck_schedule_concurrency_fencing_token"),
+        sa.CheckConstraint(
+            "fencing_token >= 1", name="ck_schedule_concurrency_fencing_token"
+        ),
         sa.ForeignKeyConstraint(
             ["schedule_id"], ["schedules.schedule_id"],
             name="fk_schedule_concurrency_locks_schedule", ondelete="RESTRICT",
@@ -43,5 +45,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_index("ix_schedule_concurrency_locks_expires_at", table_name="schedule_concurrency_locks")
+    op.drop_index(
+        "ix_schedule_concurrency_locks_expires_at", table_name="schedule_concurrency_locks"
+    )
     op.drop_table("schedule_concurrency_locks")

@@ -168,7 +168,11 @@ def _uuid(value: UUID | str, field: str) -> UUID:
 
 
 def _lease_seconds(value: object) -> int:
-    if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= _MAX_LEASE_SECONDS:
+    if (
+        not isinstance(value, int)
+        or isinstance(value, bool)
+        or not 1 <= value <= _MAX_LEASE_SECONDS
+    ):
         raise ConcurrencyValidationError(
             f"lease_seconds must be an integer from 1 to {_MAX_LEASE_SECONDS}"
         )

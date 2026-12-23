@@ -134,7 +134,9 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             from agent.dispatch import DispatchLayer, TaskSubmission
 
             class _AcceptScheduled:
-                def validate_input(self, task_type: str, version: int, input_document: object) -> None:
+                def validate_input(
+                    self, task_type: str, version: int, input_document: object
+                ) -> None:
                     return None
 
             scheduled_task = DispatchLayer(session, _AcceptScheduled()).enqueue(

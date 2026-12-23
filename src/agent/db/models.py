@@ -206,7 +206,6 @@ class Task(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
 
 
-
 class ScheduleConcurrencyLock(Base):
     """Fenced lease protecting one Schedule from overlapping Task execution."""
 
