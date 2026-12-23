@@ -75,39 +75,51 @@ def test_schedule_definitions_persist_and_round_trip(database) -> None:
 
 def test_interval_next_fire_is_anchored_and_strictly_after() -> None:
     start = datetime(2026, 1, 1, 10, 0, tzinfo=UTC)
-    assert next_fire_time(
-        "interval",
-        {"every_seconds": 60, "start_at": start.isoformat()},
-        "UTC",
-        datetime(2026, 1, 1, 10, 2, 30, tzinfo=UTC),
-    ) == datetime(2026, 1, 1, 10, 3, tzinfo=UTC)
-    assert next_fire_time(
-        "interval",
-        {"every_seconds": 60, "start_at": start.isoformat()},
-        "UTC",
-        start,
-    ) == datetime(2026, 1, 1, 10, 1, tzinfo=UTC)
+    assert (
+        next_fire_time(
+            "interval",
+            {"every_seconds": 60, "start_at": start.isoformat()},
+            "UTC",
+            datetime(2026, 1, 1, 10, 2, 30, tzinfo=UTC),
+        )
+        == datetime(2026, 1, 1, 10, 3, tzinfo=UTC)
+    )
+    assert (
+        next_fire_time(
+            "interval",
+            {"every_seconds": 60, "start_at": start.isoformat()},
+            "UTC",
+            start,
+        )
+        == datetime(2026, 1, 1, 10, 1, tzinfo=UTC)
+    )
 
 
 def test_cron_supports_lists_ranges_steps_and_weekdays() -> None:
     after = datetime(2026, 1, 5, 9, 1, tzinfo=UTC)  # Monday
-    assert next_fire_time(
-        "cron",
-        {"expression": "*/15 9-17 * * 1-5"},
-        "UTC",
-        after
-    ) == datetime(2026, 1, 5, 9, 15, tzinfo=UTC)
+    assert (
+        next_fire_time(
+            "cron",
+            {"expression": "*/15 9-17 * * 1-5"},
+            "UTC",
+            after,
+        )
+        == datetime(2026, 1, 5, 9, 15, tzinfo=UTC)
+    )
 
 
 def test_cron_day_of_month_and_weekday_use_posix_or_semantics() -> None:
     after = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
     # The 1st of the month is selected even when it is not Monday.
-    assert next_fire_time(
-        "cron",
-        {"expression": "0 12 1 * 1"},
-        "UTC",
-        after
-    ) == datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
+    assert (
+        next_fire_time(
+            "cron",
+            {"expression": "0 12 1 * 1"},
+            "UTC",
+            after,
+        )
+        == datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
+    )
 
 
 def test_cron_skips_nonexistent_local_time_during_dst_gap() -> None:
@@ -126,12 +138,15 @@ def test_cron_uses_only_first_occurrence_during_dst_fold() -> None:
 
 def test_one_time_trigger_is_an_absolute_utc_instant() -> None:
     trigger = {"run_at": "2026-12-22T18:30:00+03:30"}
-    assert next_fire_time(
-        "one_time",
-        trigger,
-        "UTC",
-        datetime(2026, 12, 22, 14, 59, tzinfo=UTC),
-    ) == datetime(2026, 12, 22, 15, 0, tzinfo=UTC)
+    assert (
+        next_fire_time(
+            "one_time",
+            trigger,
+            "UTC",
+            datetime(2026, 12, 22, 14, 59, tzinfo=UTC),
+        )
+        == datetime(2026, 12, 22, 15, 0, tzinfo=UTC)
+    )
     assert next_fire_time(
         "one_time", trigger, "UTC", datetime(2026, 12, 22, 15, 0, tzinfo=UTC)
     ) is None
