@@ -174,7 +174,7 @@ def test_runtime_marks_invalid_output_as_failure(database) -> None:
         result = AgentRuntime(session, registry).run(queued.task_id)
 
     assert result.status == "failed"
-    assert result.error_type == "RuntimeValidationError"
+    assert result.error_type == "OutputValidationError"
 
 
 def test_runtime_rejects_non_queued_and_missing_tasks(database) -> None:
