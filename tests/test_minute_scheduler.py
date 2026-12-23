@@ -4,8 +4,12 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import func, select
 
+from agent.db.models import Task
 from agent.db.session import Database
+from agent.dispatch import DispatchLayer, TaskSubmission
+from agent.lifecycle import AgentLifecycleService
 from agent.minute_scheduler import DueOccurrence, MinuteScheduler
 from agent.registry import AgentRegistry
 from agent.schedules import ScheduleService
@@ -106,6 +110,62 @@ def test_recovery_is_bounded_and_retains_remaining_backlog(database) -> None:
     assert second.due_count == 60
     assert second.schedules_with_backlog == 1
     assert len(emitted) == 120
+
+
+def test_dispatch_commit_before_cursor_crash_is_idempotent(database) -> None:
+    start_at = datetime.now(UTC).replace(second=0, microsecond=0) + timedelta(
+        minutes=1, seconds=1
+    )
+    with database.session_scope() as session:
+        agent = AgentRegistry(session).register_agent("Recovery Dispatch Agent")
+        agent_id = str(agent.agent_id)
+    with database.session_scope() as session:
+        AgentLifecycleService(session).enable_agent(agent_id)
+    with database.session_scope() as session:
+        schedule = ScheduleService(session).create_schedule(
+            agent_id=agent_id,
+            name="Crash boundary",
+            task_type="example.echo",
+            task_type_version=1,
+            input_document={"message": "recovery"},
+            schedule_kind="interval",
+            trigger_document={"every_seconds": 30, "start_at": start_at.isoformat()},
+        )
+
+    submitted_ids: list[str] = []
+
+    class AcceptTaskTypes:
+        def validate_input(self, task_type: str, version: int, input_document: object) -> None:
+            assert (task_type, version) == ("example.echo", 1)
+
+    def dispatch_then_crash_once(item: DueOccurrence) -> None:
+        with database.session_scope() as session:
+            task = DispatchLayer(session, AcceptTaskTypes()).enqueue(
+                TaskSubmission(
+                    agent_id=agent_id,
+                    task_type=item.schedule.task_type,
+                    task_type_version=item.schedule.task_type_version,
+                    input_document=item.schedule.input_document,
+                    source_kind="schedule",
+                    schedule_id=str(item.schedule.schedule_id),
+                    scheduled_for=item.scheduled_for,
+                )
+            )
+            submitted_ids.append(str(task.task_id))
+        if len(submitted_ids) == 1:
+            raise RuntimeError("simulated crash after Dispatch commit")
+
+    cutoff = _cutoff(start_at, minutes=2)
+    first = MinuteScheduler(database, dispatch_then_crash_once).run_tick(cutoff)
+    assert first.due_count == 0
+    assert first.schedule_errors == 1
+
+    second = MinuteScheduler(database, dispatch_then_crash_once).run_tick(cutoff)
+    assert second.due_count == 2
+    assert submitted_ids[0] == submitted_ids[1]
+    assert len(set(submitted_ids)) == 2
+    with database.session_scope() as session:
+        assert session.scalar(select(func.count()).select_from(Task)) == 2
 
 
 def test_recovery_rejects_naive_cutoff(database) -> None:
