@@ -3,8 +3,8 @@
 This file is the single authoritative record of the actual state of the Agent project. Every
 future implementation milestone must update this file before it can be accepted for review.
 
-- Last updated: 2026-12-22
-- Updated during: p2-review architecture acceptance and roadmap closure preparation (2026-12-22).
+- Last updated: 2026-12-23
+- Updated during: Phase 4 p4-concurrency acceptance, PR #31 squash merge, and official Roadmap closure (2026-12-23).
   PR #12 (branch `docs/project-state-p2-adr-post-merge`) was merged into
   `main`; its merge commit is
   `826881206fead6dcfc444a057ad34607ebe163fa`. Post-merge verification on
@@ -340,8 +340,8 @@ All 15 phases from the approved roadmap, in roadmap order:
 | Phase 0 | تثبیت محصول و معماری | 12 | Completed and closed | Approved and closed by the independent architectural reviewer on 2026-12-20; roadmap shows 12/12 tasks checked |
 | Phase 1 | Foundation — زیرساخت اولیه | 16 | Completed and closed | `src/agent/`, `tests/`, CI workflow; PR #1 merged into `main` as `666cf597...` on 2026-12-21; roadmap shows 16/16 tasks checked |
 | Phase 2 | Core Architecture & Domain Model | 9 | Completed and closed | `p2-agent`, `p2-task`, and `p2-execution` merged (PR #4 squash merge `d948bd9...`); `p2-worker` approved, closed, and merged by PR #5 (merge commit `7adc576...`); `p2-events` approved, closed, and merged by PR #6 (squash merge `38e1e3f...`); `p2-plugin-contract` approved, closed, and merged by PR #7 (squash merge `b2fca1f...`); `p2-lifecycle` approved, closed, and merged by PR #8 (squash merge `a63a959...`); `p2-adr` approved, completed, and merged by PR #11 (squash merge `44f803a2ad1b975fe62bbcef5a8ec6d726732e1d`); roadmap checkbox checked on `main`; PR #14 `p2-review` accepted as PASS WITH NON-BLOCKING FINDINGS and squash-merged as `30efa3750a3f08a75552599b6defa3d7743dc56b`; 9/9 checked |
-| Phase 3 | Database & Agent Registry | 8 | Not started | Roadmap only: `p3-*` |
-| Phase 4 | Scheduler & Durable Task Queue | 8 | Not started | Roadmap only: `p4-*` |
+| Phase 3 | Database & Agent Registry | 8 | Completed and closed | All eight p3-* tasks accepted and merged; roadmap 8/8 |
+| Phase 4 | Scheduler & Durable Task Queue | 8 | In progress (6/8) | p4-scheduler, p4-dispatch, p4-intervals, p4-minute, p4-idempotency, and p4-concurrency accepted, merged, and checked; p4-recovery is next |
 | Phase 5 | Agent Runtime & Worker Engine | 8 | Not started | Roadmap only: `p5-*` |
 | Phase 6 | Security & Tool System | 8 | Not started | Roadmap only: `p6-*` |
 | Phase 7 | Management API | 7 | Not started | Roadmap only: `p7-*` |
@@ -353,11 +353,12 @@ All 15 phases from the approved roadmap, in roadmap order:
 | Phase 13 | Reliability, Backup & Portability | 7 | Not started | Roadmap only: `p13-*` |
 | Phase 14 | Release & Open-Source Ecosystem | 9 | Not started | Roadmap only: `p14-*` |
 
-Total: 15 phases, 131 roadmap tasks; 37 tasks are checked in the repository roadmap,
-94 remain (Phase 0: 12 of 12; Phase 1: 16 of 16; Phase 2: 9 of 9; Phases 3-14: 0).
-All 37 checked tasks are in the repository roadmap and on `main`.
-The latest checked task is `p2-review`, accepted and merged by PR #14
-(squash merge commit `30efa3750a3f08a75552599b6defa3d7743dc56b`).
+Total: 15 phases, 131 roadmap tasks; 51 tasks are checked in the repository roadmap,
+80 remain (Phase 0: 12 of 12; Phase 1: 16 of 16; Phase 2: 9 of 9; Phase 3: 8 of 8;
+Phase 4: 6 of 8; Phases 5-14: 0).
+All 51 checked tasks are in the repository roadmap and on `main`.
+The latest checked task is `p4-concurrency`, accepted and merged by PR #31
+(squash merge commit `599762b126bad2395543d1abf8f39e3068b1ce73`).
 Roadmap checkbox process: the assistant reviews
 the evidence; after explicit approval, Freebuff updates the approved checkbox in the single
 authoritative repository roadmap (`docs/roadmap/Agent_Roadmap.html`), then commits and pushes
@@ -2159,3 +2160,17 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Uses SQLite/PostgreSQL native upsert with an expiry predicate and `RETURNING` as the atomic acquisition arbiter. Adds migration `0006_schedule_concurrency`, ORM mapping, focused lifecycle/ownership/expiry tests, Alembic migration assertions, and a PostgreSQL two-connection barrier test asserting exactly one concurrent lease contender wins. ADR 0019 and `docs/architecture/schedule-concurrency.md` record the policy and boundaries.
 - This is a persistence primitive only. Worker claim/execute integration, automatic heartbeat, Task defer/retry state transitions, global Agent concurrency limits, Scheduler leader election, exactly-once effects, and recovery orchestration are excluded. A future Worker must acquire before scheduled execution, renew while active, pass fencing tokens to downstream systems that support them, and release on terminal completion.
 - No official Roadmap checkbox has been changed. Independent technical review, exact-SHA Freebuff validation, and GitHub CI/PostgreSQL evidence are pending. Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
+
+
+## 50. Phase 4 p4-concurrency — Accepted, Squash-Merged, Roadmap-Synchronized, and Closed (2026-12-23)
+
+- Mission: official Roadmap task p4-concurrency — «کنترل هم‌زمانی، قفل و سیاست جلوگیری از تداخل» only.
+- PR #31: https://github.com/bagheri135/Agent/pull/31; branch feature/p4-concurrency; validated exact head 61420b69c900a8c45213678ef00648aeed1d2d90.
+- Independent review accepted the implementation: one durable Schedule-scoped lease row, atomic SQLite/PostgreSQL upsert with expiry predicate and RETURNING, bounded renewal, expiry takeover with monotonically increasing fencing token, and owner/task/schedule/token-checked renewal and release. The implementation is deliberately a persistence primitive; Worker execution integration, heartbeat, retry/defer, global concurrency caps, leader election, exactly-once external effects, and recovery orchestration remain excluded.
+- The final correction commit 61420b69c900a8c45213678ef00648aeed1d2d90 updated only the PostgreSQL round-trip test's post-re-upgrade schema expectation to include schedule_concurrency_locks.
+- Exact-SHA Freebuff validation confirmed remote/target/HEAD equality, clean working tree before and after, dependency sync, Ruff format and lint, focused tests, full suite, and package build all successful. Full pytest passed; local PostgreSQL was skipped because AGENT_TEST_POSTGRES_URL was unset.
+- GitHub Actions CI for the exact validated SHA succeeded: run 51264596694, job quality (job ID 158354542917). PostgreSQL service initialization, pinned driver installation, Ruff lint, Ruff format, Run tests, and Build package all succeeded. This provides the PostgreSQL-enabled CI verification unavailable locally.
+- PR #31 was marked ready for review after acceptance and squash-merged into main as 599762b126bad2395543d1abf8f39e3068b1ce73. GitHub confirms PR closed and merged.
+- After merge, only the existing p4-concurrency checkbox was checked in the authoritative docs/roadmap/Agent_Roadmap.html; Roadmap synchronization commit: 40f8746bcda101181ba88abce2b26a9418e65725. The Roadmap remains 131 tasks; 51 checked and 80 remaining. Phase 4 is 6/8. No task, identifier, title, order, phase, or scope was added or changed.
+- Mission p4-concurrency is accepted, merged, roadmap-closed, and complete. The next authorized task in strict Roadmap order is Phase 4 p4-recovery — «بازیابی Jobهای ازدست‌رفته پس از Restart یا Crash». No later task is authorized until it is independently accepted and closed.
+- Freebuff remains validation-only. ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
