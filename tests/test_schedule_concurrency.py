@@ -164,8 +164,11 @@ def test_task_from_another_schedule_cannot_acquire_the_schedule_lease(database: 
         AgentLifecycleService(session).enable_agent(agent_id)
     with database.session_scope() as session:
         other_schedule = ScheduleService(session).create_schedule(
-            agent_id=agent_id, name="Other schedule", task_type="example.echo",
-            task_type_version=1, input_document={"message": "other"},
+            agent_id=agent_id,
+            name="Other schedule",
+            task_type="example.echo",
+            task_type_version=1,
+            input_document={"message": "other"},
             schedule_kind="interval",
             trigger_document={"every_seconds": 60, "start_at": "2026-12-22T12:00:00Z"},
         )

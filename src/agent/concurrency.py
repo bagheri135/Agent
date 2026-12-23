@@ -4,6 +4,7 @@ A Schedule may have at most one unexpired lease. This primitive is separate from
 Worker claiming and execution; a future Worker must acquire it before running a
 scheduled Task and release it after completion.
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable
