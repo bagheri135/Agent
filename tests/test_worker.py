@@ -53,7 +53,9 @@ class FakeBlockingRuntime:
         self.entered = Event()
         self.release = Event()
 
-    def run(self, task_id: UUID, *, worker_id: UUID | str | None = None) -> RuntimeResult:
+    def run(
+        self, task_id: UUID, *, worker_id: UUID | str | None = None
+    ) -> RuntimeResult:
         self.entered.set()
         assert self.release.wait(timeout=5)
         return RuntimeResult(task_id=task_id, status="succeeded", attempts_used=1)
