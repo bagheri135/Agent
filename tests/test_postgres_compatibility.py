@@ -18,7 +18,7 @@ from agent.registry import AgentNameConflictError, AgentRegistry
 from agent.schedules import ScheduleService
 
 ROOT = Path(__file__).resolve().parents[1]
-ALEMBIC_HEAD = "0006_schedule_concurrency"
+ALEMBIC_HEAD = "0007_schedule_recovery_cursors"
 
 
 def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
@@ -47,6 +47,7 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             "tasks",
             "schedules",
             "schedule_concurrency_locks",
+            "schedule_recovery_cursors",
         }
         fks = {item["name"]: item for item in inspector.get_foreign_keys("agents")}
         assert fks["fk_agents_config"]["options"] == {"deferrable": True, "initially": "DEFERRED"}
@@ -214,6 +215,7 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             "tasks",
             "schedules",
             "schedule_concurrency_locks",
+            "schedule_recovery_cursors",
         }
         with engine.connect() as connection:
             assert (

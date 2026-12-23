@@ -48,7 +48,7 @@ The Scheduler must not invoke Agent code or model providers directly. It only as
                 Worker processes
 ```
 
-The API process may be unavailable while the Scheduler continues evaluating schedules, provided persistence and the Dispatch boundary are available. Restarting the API must not restart, duplicate, or reset the Scheduler. Restarting the Scheduler must not lose persisted schedule definitions; catch-up and recovery semantics are specified by later Phase 4 tasks.
+The API process may be unavailable while the Scheduler continues evaluating schedules, provided persistence and the Dispatch boundary are available. Restarting the API must not restart, duplicate, or reset the Scheduler. Restarting the Scheduler must not lose persisted schedule definitions; missed-occurrence replay resumes from the durable per-Schedule cursor specified in [Schedule Occurrence Recovery](schedule-recovery.md).
 
 The Scheduler lifecycle is explicit:
 1. **Construct:** validate settings and dependencies; do not start background work as a constructor side effect.
@@ -71,7 +71,7 @@ The Scheduler process must expose deterministic run/shutdown methods so tests an
 ## Failure isolation and observability
 
 - Invalid or temporarily unreadable schedule data is reported with the Schedule identifier and safe error category; secrets and full configuration payloads must not be logged.
-- A failure to persist/accept a due intent is observable and retried according to later Dispatch/Recovery contracts. It must not be recorded as successful dispatch.
+- A failure to persist/accept a due intent is observable; the durable recovery cursor remains unchanged so the occurrence is retried on a later pass. It must not be recorded as successful dispatch.
 - The evaluator must use bounded batches and bounded per-cycle work once the Dispatch API is implemented.
 - Shutdown is cooperative and bounded. A forced process termination must not corrupt schedule definitions or claim that an unaccepted occurrence was delivered.
 
@@ -91,10 +91,10 @@ APScheduler 3.11.x is selected as the initial in-process trigger/evaluation engi
 | --- | --- |
 | `p4-dispatch` | Scheduler submits due-occurrence intents through a narrow Dispatch interface; Dispatch owns durable queue admission. |
 | `p4-intervals` | Defines interval, cron, one-shot parsing, timezone, DST, and misfire policy. |
-| `p4-minute` | Implements UTC minute-boundary polling, one-minute occurrence windows, 60-second target delay, per-Schedule error isolation, and latest-window-only skip policy. |
+| `p4-minute` | Implements UTC minute-boundary polling, completed-minute cutoffs, 60-second target delay, and bounded per-Schedule recovery passes. |
 | `p4-idempotency` | Defines stable occurrence keys and atomic duplicate suppression. |
 | `p4-concurrency` | Defines process leases, ownership, and safe multi-process behavior. |
-| `p4-recovery` | Defines catch-up, missed occurrence recovery, and restart semantics. |
+| `p4-recovery` | Defines the durable per-Schedule recovery cursor, catch-up policy, and restart semantics. |
 | `p4-tests` | Exercises timing, load, concurrency, and recovery end-to-end. |
 
 The minute evaluator emits due-occurrence intents through an injected callback. It does not execute Agent code or claim exactly-once delivery. No later task is implemented or pre-empted by this design.
