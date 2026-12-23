@@ -13,9 +13,10 @@ from agent.configuration import AgentConfigurationService
 from agent.db.session import Database
 from agent.lifecycle import AgentLifecycleService
 from agent.registry import AgentNameConflictError, AgentRegistry
+from agent.schedules import ScheduleService
 
 ROOT = Path(__file__).resolve().parents[1]
-ALEMBIC_HEAD = "0003_durable_task_queue"
+ALEMBIC_HEAD = "0004_schedule_definitions"
 
 
 def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
@@ -42,6 +43,7 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             "agent_configs",
             "queue_counters",
             "tasks",
+            "schedules",
         }
         fks = {item["name"]: item for item in inspector.get_foreign_keys("agents")}
         assert fks["fk_agents_config"]["options"] == {"deferrable": True, "initially": "DEFERRED"}
@@ -110,6 +112,23 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             assert persisted.created_at.tzinfo is not None
 
         with database.session_scope() as session:
+            schedule = ScheduleService(session).create_schedule(
+                agent_id=first.agent_id,
+                name="PostgreSQL cron",
+                task_type="example.echo",
+                task_type_version=1,
+                input_document={"message": "postgres schedule"},
+                schedule_kind="cron",
+                trigger_document={"expression": "*/10 * * * *"},
+                timezone="UTC",
+            )
+            assert schedule.status == "active"
+        with database.session_scope() as session:
+            stored_schedule = ScheduleService(session).get_schedule(schedule.schedule_id)
+            assert stored_schedule.trigger_document == {"expression": "*/10 * * * *"}
+            assert stored_schedule.agent_id == first.agent_id
+
+        with database.session_scope() as session:
             stopped = AgentLifecycleService(session).stop_agent(first.agent_id)
             assert stopped.status == "disabled" and stopped.cancellation_requested
         with database.session_scope() as session:
@@ -133,6 +152,7 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             "agent_configs",
             "queue_counters",
             "tasks",
+            "schedules",
         }
         with engine.connect() as connection:
             assert (

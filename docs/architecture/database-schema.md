@@ -1,6 +1,6 @@
 # Database Schema Design
 
-**Status:** The agents and agent_configs tables are implemented by p3-registry. The tasks table and queue_counters allocator are implemented by p4-dispatch for durable admission; Schedule, occurrence, Execution, and Worker persistence remain deferred.  
+**Status:** The agents and agent_configs tables are implemented by p3-registry; tasks and queue_counters by p4-dispatch; the Schedule definition table by p4-intervals. Occurrence, Execution, and Worker persistence remain deferred.  
 **Scope:** Logical relational schema and integrity requirements. The implemented Agent subset is described in agent-registry.md; this document remains the normative logical schema for deferred entities.
 
 This document translates the normative contracts in `domain-model.md`, `security-model.md`, and `data-retention-and-recovery.md` into a persistence model. The Agent subset described below is implemented by `p3-registry`; remaining tables and mechanisms are proposed or deferred.
@@ -91,7 +91,7 @@ One row per logical Task. The Task is distinct from its Execution attempts. The 
 
 ### `schedules`
 
-One row per Schedule timing definition.
+One row per Schedule timing definition. The base definition, Agent FK, and trigger document are implemented by p4-intervals; occurrence cursors, Task occurrence uniqueness, and runtime execution state remain deferred.
 
 | Column | Logical type | Rules |
 |---|---|---|

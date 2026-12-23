@@ -195,3 +195,40 @@ class Task(Base):
     output_document: Mapped[Any | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+
+
+class Schedule(Base):
+    """Persistent timing definition that can produce future Task submissions."""
+
+    __tablename__ = "schedules"
+    __table_args__ = (
+        CheckConstraint(
+            "schedule_kind IN ('interval', 'cron', 'one_time')",
+            name="ck_schedules_kind",
+        ),
+        CheckConstraint(
+            "status IN ('active', 'suspended', 'completed', 'archived')",
+            name="ck_schedules_status",
+        ),
+        CheckConstraint("length(name) <= 100", name="ck_schedules_name_length"),
+        CheckConstraint("task_type_version >= 1", name="ck_schedules_task_type_version"),
+        CheckConstraint("length(timezone) BETWEEN 1 AND 100", name="ck_schedules_timezone_length"),
+        ForeignKeyConstraint(
+            ["agent_id"], ["agents.agent_id"], name="fk_schedules_agent", ondelete="RESTRICT"
+        ),
+        Index("ix_schedules_agent_status", "agent_id", "status"),
+        Index("ix_schedules_status_kind", "status", "schedule_kind"),
+    )
+
+    schedule_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    agent_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    name: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+    task_type: Mapped[str] = mapped_column(String(200), nullable=False)
+    task_type_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    input_document: Mapped[Any] = mapped_column(JSON, nullable=False)
+    schedule_kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    trigger_document: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    timezone: Mapped[str] = mapped_column(String(100), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
