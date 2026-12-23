@@ -40,5 +40,7 @@ provide a separate execution-overlap primitive.
 - At-least-once callback delivery is possible around a crash boundary. Durable Dispatch
   idempotency provides at-most-one Task admission per occurrence key; this is not exactly-once
   execution or external side-effect delivery.
-- Suspended, completed, and archived Schedules are not replayed. Recovery does not add Worker
-  claiming, retry execution, heartbeat, or end-to-end/load testing.
+- Suspended Schedules are not processed while suspended; if reactivated, their unprocessed
+  backlog is replayed from the last successful cursor. Completed and archived Schedules are
+  excluded from active recovery. Recovery does not add Worker claiming, retry execution,
+  heartbeat, or end-to-end/load testing.

@@ -35,9 +35,10 @@ moving a cursor backwards. Each recovery pass processes each Schedule sequential
 ## Policy and exclusions
 
 There is no age-based cutoff: downtime occurrences are not silently discarded. A backlog
-larger than 60 per Schedule per tick drains over subsequent ticks. Only active Schedules are
-recovered. The concurrency lease remains an execution-overlap primitive and is not reused as
-a recovery cursor or Scheduler leader lease.
+larger than 60 per Schedule per tick drains over subsequent ticks. Suspended Schedules are not
+processed while suspended; if reactivated, their unprocessed backlog is replayed from the last
+successful cursor. The concurrency lease remains an execution-overlap primitive and is not
+reused as a recovery cursor or Scheduler leader lease.
 
 This task does not implement Worker execution, retry policy, heartbeat, global concurrency,
 or the separate Phase 4 end-to-end/load test task.
