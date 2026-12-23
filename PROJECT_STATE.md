@@ -2084,6 +2084,18 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - This is an implementation submission only. Acceptance requires independent review, exact-SHA Freebuff validation, and GitHub CI including PostgreSQL 16. Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
 
 
+## 44. Phase 4 `p4-intervals` — Accepted, Merged, and Roadmap-Closed (2026-12-22)
+
+- Mission: `p4-intervals` — «پشتیبانی از Interval، Cron و اجرای یک‌باره».
+- PR #28: https://github.com/bagheri135/Agent/pull/28; branch `feature/p4-intervals`.
+- Final exact validated head: `985448dfd028d32c4c6d8f5629b99636c077abe3`. Freebuff confirmed `ls-remote` matched the target, final HEAD equaled the target, and the working tree was clean before and after.
+- Exact-SHA validation passed: `uv sync --locked`, `uv run ruff format --check .` (66 files), `uv run ruff check .`, `uv run pytest` (99 passed, 1 skipped), and `uv build`. All 10 Schedule tests and all 7 migration tests passed. PostgreSQL-specific test was skipped locally because `AGENT_TEST_POSTGRES_URL` was unset; GitHub Actions CI on this exact SHA completed successfully (run 51205816716, conclusion success).
+- PR #28 was squash-merged into `main` as merge commit `453a611ff072574395d6f872b4538d2ae4e45961`.
+- Only the official `p4-intervals` checkbox was then checked in `docs/roadmap/Agent_Roadmap.html`; roadmap synchronization commit: `20405ba24690d28c426f84545f89084d96fce024`. The Roadmap remains 131 tasks; 48 checked, 83 remaining; Phase 4 is 3/8. No task, identifier, title, order, phase, or scope was added or changed.
+- Implementation includes persistent Schedule definitions, Interval/Cron/one-time trigger semantics, explicit IANA timezone and DST behavior, migration, Schedule service, architecture documentation, ADR 0016, and SQLite/PostgreSQL coverage. The scope boundary remains intact: no scheduler runtime, due-occurrence dispatch, Task-to-Schedule FK or occurrence uniqueness, idempotency, minute-level polling/misfire policy, concurrency/leases, recovery, Workers, or execution.
+- Next Roadmap task in strict order: `p4-minute` — «اجرای زمان‌بندی دقیقه‌ای و تعریف رفتار تأخیر». It is not started or checked. No subsequent task is authorized before its independent acceptance and closure.
+- Freebuff remains validation-only. ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
+
 ## 45. Phase 4 `p4-minute` — Minute Cadence and Delay Policy Implementation Submitted (2026-12-22)
 
 - Mission: official Roadmap task `p4-minute` — «اجرای زمان‌بندی دقیقه‌ای و تعریف رفتار تأخیر». Implementation branch: `feature/p4-minute`; baseline: `453a611ff072574395d6f872b4538d2ae4e45961` (accepted `p4-intervals` merge).
