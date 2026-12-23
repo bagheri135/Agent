@@ -118,8 +118,8 @@ class AgentRuntime:
 
     The caller owns commit/rollback (normally Database.session_scope). The Task's
     running and terminal updates therefore commit atomically. Durable per-attempt
-    history, worker ownership, timeout, cancellation, retry, and recovery are separate
-    roadmap deliverables and are intentionally not implemented here.
+    history, worker ownership, retry, and recovery are separate roadmap deliverables
+    and are intentionally not implemented here.
     """
 
     def __init__(
