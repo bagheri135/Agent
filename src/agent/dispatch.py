@@ -6,6 +6,7 @@ those transitions belong to later Worker and recovery roadmap work.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from collections.abc import Mapping
@@ -15,6 +16,8 @@ from typing import Any, Literal, Protocol
 from uuid import UUID, uuid4
 
 from sqlalchemy import insert, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from agent.db.models import Agent, AgentConfig, QueueCounter, Task
@@ -30,6 +33,10 @@ class DispatchValidationError(DispatchError, ValueError):
 
 class DispatchAgentUnavailableError(DispatchError):
     """Raised when the owning Agent is missing, disabled, or archived."""
+
+
+class IdempotencyConflictError(DispatchError):
+    """Raised when one idempotency key is reused for a different submission."""
 
 
 class TaskTypeValidator(Protocol):
@@ -55,6 +62,7 @@ class TaskSubmission:
     retry_base_delay_seconds: int = 30
     retry_max_delay_seconds: int = 600
     timeout_seconds: int | None = None
+    idempotency_key: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +86,7 @@ class TaskRecord:
     queue_seq: int | None
     created_at: datetime
     updated_at: datetime
+    idempotency_key: str | None
 
 
 class DispatchLayer:
@@ -123,6 +132,19 @@ class DispatchLayer:
                 )
             schedule_id = str(_uuid(submission.schedule_id, "schedule_id"))
             scheduled_for = _utc_datetime(submission.scheduled_for, "scheduled_for")
+
+        idempotency_key = submission.idempotency_key
+        if submission.source_kind == "schedule" and idempotency_key is None:
+            idempotency_key = schedule_occurrence_key(schedule_id, scheduled_for)
+        if idempotency_key is not None:
+            idempotency_key = _non_empty_string(
+                idempotency_key, "idempotency_key", maximum=200
+            )
+        payload_hash = _submission_hash(
+            agent_id=agent_id, task_type=task_type, version=version,
+            input_document=submission.input_document, source_kind=submission.source_kind,
+            schedule_id=schedule_id, scheduled_for=scheduled_for,
+        )
 
         row = self._session.execute(
             select(Agent, AgentConfig)
@@ -173,8 +195,7 @@ class DispatchLayer:
 
         now = datetime.now(UTC)
         task_id = uuid4()
-        self._session.execute(
-            insert(Task).values(
+        values = dict(
                 task_id=str(task_id),
                 agent_id=str(agent.agent_id),
                 source_kind=submission.source_kind,
@@ -191,10 +212,33 @@ class DispatchLayer:
                 next_attempt_at=None,
                 queue_seq=None,
                 output_document=None,
+                idempotency_key=idempotency_key,
+                idempotency_payload_hash=payload_hash if idempotency_key else None,
                 created_at=now,
                 updated_at=now,
             )
         )
+        if idempotency_key is not None:
+            dialect = self._session.get_bind().dialect.name
+            statement = sqlite_insert(Task) if dialect == "sqlite" else pg_insert(Task)
+            result = self._session.execute(
+                statement.values(**values).on_conflict_do_nothing(
+                    index_elements=["idempotency_key"]
+                )
+            )
+            if result.rowcount == 0:
+                existing = self._session.scalar(
+                    select(Task).where(Task.idempotency_key == idempotency_key)
+                )
+                if existing is None:
+                    raise DispatchError("idempotent Task conflict could not be resolved")
+                if existing.idempotency_payload_hash != payload_hash:
+                    raise IdempotencyConflictError(
+                        "idempotency_key was already used for a different Task submission"
+                    )
+                return _to_record(existing)
+        else:
+            self._session.execute(insert(Task).values(**values))
         queue_seq = self._allocate_queue_seq()
         result = self._session.execute(
             update(Task)
@@ -318,4 +362,38 @@ def _to_record(task: Task) -> TaskRecord:
         queue_seq=task.queue_seq,
         created_at=task.created_at,
         updated_at=task.updated_at,
+        idempotency_key=task.idempotency_key,
     )
+
+
+def schedule_occurrence_key(schedule_id: UUID | str, scheduled_for: datetime) -> str:
+    """Return a stable key for one Schedule occurrence, normalized to UTC."""
+    identifier = _uuid(schedule_id, "schedule_id")
+    instant = _utc_datetime(scheduled_for, "scheduled_for")
+    return f"schedule:{identifier}:{instant.isoformat(timespec='microseconds')}"
+
+
+def _submission_hash(
+    *,
+    agent_id: UUID,
+    task_type: str,
+    version: int,
+    input_document: Any,
+    source_kind: str,
+    schedule_id: str | None,
+    scheduled_for: datetime | None,
+) -> str:
+    """Fingerprint immutable submission identity and payload for key-reuse safety."""
+    document = {
+        "agent_id": str(agent_id),
+        "task_type": task_type,
+        "task_type_version": version,
+        "input_document": input_document,
+        "source_kind": source_kind,
+        "schedule_id": schedule_id,
+        "scheduled_for": scheduled_for.isoformat() if scheduled_for else None,
+    }
+    encoded = json.dumps(
+        document, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
