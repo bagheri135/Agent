@@ -69,7 +69,9 @@ class FirstCallBlocksRuntime:
         self.release = Event()
         self.calls = 0
 
-    def run(self, task_id: UUID, *, worker_id: UUID | str | None = None) -> RuntimeResult:
+    def run(
+        self, task_id: UUID, *, worker_id: UUID | str | None = None
+    ) -> RuntimeResult:
         if self.calls == 0:
             self.calls += 1
             self.first_entered.set()
