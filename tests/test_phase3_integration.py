@@ -78,6 +78,7 @@ def test_migrations_upgrade_downgrade_and_reupgrade_real_database_file(tmp_path:
             "schedules",
             "schedule_concurrency_locks",
             "schedule_recovery_cursors",
+            "executions",
         }
     finally:
         database.dispose()
