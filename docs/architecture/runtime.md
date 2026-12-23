@@ -29,11 +29,15 @@ must not be inferred from it.
 
 ## Runtime state transition
 
-The initial implementation supports this single-attempt path:
+The initial implementation supports this single-attempt path. Runtime results distinguish
+ordinary failure, timeout, and cancellation (`failed`, `timed_out`, and `cancelled`),
+while the current persisted Task model records all three unsuccessful outcomes as
+`failed`:
 
 ```text
 queued -> running -> succeeded
-                  -> failed (ordinary error, timeout, or cancellation)
+                  -> failed
+                  -> (RuntimeResult: timed_out | cancelled)
 ```
 
 Only a queued Task may be claimed. Claiming clears its queue sequence, increments
@@ -61,16 +65,16 @@ Its returned result exposes the exception class and a generic message, not excep
 ## Explicit non-goals
 
 This contract does not implement Worker ownership or leases, process isolation, concurrency
-capacity, timeout enforcement, cancellation, retry policy, persisted Execution records,
-error persistence, crash recovery, or shutdown draining. Those remain assigned to their
-separate Phase 5 roadmap tasks.
+capacity, retry policy, persisted Execution records, error persistence, crash recovery, or
+shutdown draining. Those remain assigned to their separate Phase 5 roadmap tasks.
 
 
 ## Timeout and cancellation
 
-`AgentRuntime.run()` accepts optional `timeout_seconds` (positive number or `None`) and an
-optional `threading.Event` as `cancellation_event`. It constructs an `ExecutionContext` with
-a monotonic deadline and cancellation signal. The context exposes `check_cancelled()`,
+`AgentRuntime` accepts optional `timeout_seconds` (positive number or `None`) and an
+optional `threading.Event` as `cancellation_event` in its constructor. It constructs an
+`ExecutionContext` with a monotonic deadline and cancellation signal for that Runtime
+instance. The context exposes `check_cancelled()`,
 `cancel()`, `cancellation_event`, and `timed_out`.
 
 A context-aware Handler should call `check_cancelled()` before/after work and within
