@@ -2303,3 +2303,11 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Validation round 1 on `d1582b3f34d45b4e2fe68da12670aae7cedd49ba`: 143? No — reported 148 passed, 1 PostgreSQL skip; build and diff check passed, but Ruff lint/format failed and CI quality failed. Corrected import ordering/formatting and added explicit WorkerManager capacity-release-after-timeout integration coverage. New exact-SHA validation is pending; Roadmap remains unchanged.
 
 - Follow-up correction commit `dd892d7`: corrected Ruff import ordering and stale Runtime docstring. Commit `e4bcfd4`: added WorkerManager integration coverage asserting capacity and task reservations are cleared after Runtime timeout. Commit `69e48ca`: added equivalent cancellation-path capacity-release coverage. The current validation target is the branch HEAD after these commits; lint/format/test/CI must be rerun on that exact SHA before acceptance.
+
+
+### Independent Review Correction Before Acceptance (2026-12-23)
+
+- Exact-SHA validation of `10cdd05869a5eb5457e4bfc8ec07584cd44b298c` passed all requested local gates and GitHub Actions CI (run `51450386831`, quality job success). Independent review confirmed the exact base and five-file scope.
+- Review found stale documentation: the AgentRuntime class docstring and Runtime architecture non-goals still described timeout/cancellation as unimplemented; the architecture text also incorrectly attributed timeout configuration to `run()` instead of the Runtime constructor and did not clearly distinguish Runtime result statuses from persisted Task state.
+- Corrected those inconsistencies on `feature/p5-timeout`. This is documentation/contract alignment only; no runtime behavior, Roadmap checkbox, schema, dependency, or task scope is changed.
+- The prior validation does not cover the correction commit. A fresh exact-SHA validation and CI result are required before merge. PR #36 remains Draft/open and the Roadmap checkbox remains unchecked.
