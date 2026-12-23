@@ -3,6 +3,7 @@ from threading import Barrier, Event, Lock, Thread
 from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy import select
 from alembic import command
 from alembic.config import Config
 
@@ -253,7 +254,7 @@ def test_assign_executes_queued_task(database) -> None:
 
         executions = list(
             session.scalars(
-                __import__("sqlalchemy").select(Execution).where(
+                select(Execution).where(
                     Execution.task_id == str(queued.task_id)
                 )
             )
