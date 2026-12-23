@@ -22,14 +22,18 @@ ALEMBIC_HEAD = "0007_schedule_recovery_cursors"
 
 
 def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
-    """Exercise the real migration and Registry path against a disposable PostgreSQL DB."""
+    """Exercise migrations and Registry against a disposable PostgreSQL DB."""
     database_url = os.getenv("AGENT_TEST_POSTGRES_URL")
     if not database_url:
-        pytest.skip("set AGENT_TEST_POSTGRES_URL to run the PostgreSQL compatibility test")
+        pytest.skip(
+            "set AGENT_TEST_POSTGRES_URL to run the PostgreSQL compatibility test"
+        )
     pytest.importorskip("psycopg")
     url = make_url(database_url)
     assert url.drivername == "postgresql+psycopg"
-    assert url.database == "agent_test", "refusing destructive test outside dedicated agent_test DB"
+    assert url.database == "agent_test", (
+        "refusing destructive test outside dedicated agent_test DB"
+    )
 
     engine = create_engine(database_url, pool_pre_ping=True)
     database = Database(database_url)
@@ -50,7 +54,10 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             "schedule_recovery_cursors",
         }
         fks = {item["name"]: item for item in inspector.get_foreign_keys("agents")}
-        assert fks["fk_agents_config"]["options"] == {"deferrable": True, "initially": "DEFERRED"}
+        assert fks["fk_agents_config"]["options"] == {
+            "deferrable": True,
+            "initially": "DEFERRED",
+        }
         with engine.connect() as connection:
             indexdef = connection.exec_driver_sql(
                 "SELECT indexdef FROM pg_indexes "
@@ -80,7 +87,10 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             assert changed.document["task_defaults"] == {"priority": 4}
 
         with database.session_scope() as session:
-            assert AgentLifecycleService(session).enable_agent(first.agent_id).status == "enabled"
+            assert (
+                AgentLifecycleService(session).enable_agent(first.agent_id).status
+                == "enabled"
+            )
         with database.session_scope() as session:
             from agent.dispatch import DispatchLayer, TaskSubmission
 
@@ -128,7 +138,9 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             )
             assert schedule.status == "active"
         with database.session_scope() as session:
-            stored_schedule = ScheduleService(session).get_schedule(schedule.schedule_id)
+            stored_schedule = ScheduleService(session).get_schedule(
+                schedule.schedule_id
+            )
             assert stored_schedule.trigger_document == {"expression": "*/10 * * * *"}
             assert stored_schedule.agent_id == first.agent_id
         with database.session_scope() as session:
@@ -190,10 +202,16 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             assert ScheduleConcurrencyService(session).release(winners[0])
 
         from agent.db.models import Task
-        from agent.dispatch import DispatchLayer, TaskSubmission, schedule_occurrence_key
+        from agent.dispatch import (
+            DispatchLayer,
+            TaskSubmission,
+            schedule_occurrence_key,
+        )
 
         duplicate_instant = datetime(2026, 12, 22, 12, 12, tzinfo=UTC)
-        duplicate_key = schedule_occurrence_key(str(schedule.schedule_id), duplicate_instant)
+        duplicate_key = schedule_occurrence_key(
+            str(schedule.schedule_id), duplicate_instant
+        )
         duplicate_barrier = Barrier(2)
 
         class _AcceptDuplicate:
@@ -218,12 +236,16 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
                 )
 
         with ThreadPoolExecutor(max_workers=2) as executor:
-            duplicate_tasks = list(executor.map(lambda _: _enqueue_same_occurrence(), range(2)))
+            duplicate_tasks = list(
+                executor.map(lambda _: _enqueue_same_occurrence(), range(2))
+            )
         assert duplicate_tasks[0].task_id == duplicate_tasks[1].task_id
         assert duplicate_tasks[0].idempotency_key == duplicate_key
         with database.session_scope() as session:
             duplicate_count = session.scalar(
-                select(func.count()).select_from(Task).where(Task.idempotency_key == duplicate_key)
+                select(func.count())
+                .select_from(Task)
+                .where(Task.idempotency_key == duplicate_key)
             )
             assert duplicate_count == 1
 
@@ -236,14 +258,21 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             assert archived.archived_at == archived.updated_at
         with database.session_scope() as session:
             registry = AgentRegistry(session)
-            assert [item.agent_id for item in registry.list_agents()] == [second.agent_id]
+            assert [item.agent_id for item in registry.list_agents()] == [
+                second.agent_id
+            ]
             assert len(registry.list_agents(include_archived=True)) == 2
             assert registry.get_agent(first.agent_id).configuration.revision == 2
 
         command.downgrade(config, "base")
         assert inspect(engine).get_table_names(schema="public") == ["alembic_version"]
         with engine.connect() as connection:
-            assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").all() == []
+            assert (
+                connection.exec_driver_sql(
+                    "SELECT version_num FROM alembic_version"
+                ).all()
+                == []
+            )
         command.upgrade(config, "head")
         assert set(inspect(engine).get_table_names(schema="public")) == {
             "alembic_version",
@@ -257,7 +286,9 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
         }
         with engine.connect() as connection:
             assert (
-                connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one()
+                connection.exec_driver_sql(
+                    "SELECT version_num FROM alembic_version"
+                ).scalar_one()
                 == ALEMBIC_HEAD
             )
     finally:
