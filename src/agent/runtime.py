@@ -4,17 +4,18 @@ from __future__ import annotations
 
 import json
 import math
+from time import monotonic_ns
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from threading import Event
 from typing import Any, Protocol
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from agent.db.models import QueueCounter, Task
+from agent.db.models import Execution, QueueCounter, Task
 from agent.execution_control import (
     ExecutionCancelledError,
     ExecutionContext,
@@ -121,6 +122,10 @@ class RuntimeResult:
     error_message: str | None = None
     error_kind: str | None = None
     retry_at: datetime | None = None
+    execution_id: UUID | None = None
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+    duration_ms: int | None = None
 
 
 class AgentRuntime:
@@ -204,6 +209,27 @@ class AgentRuntime:
         if task is None:
             raise TaskNotFoundError("Task disappeared after it was claimed")
 
+        execution_id = uuid4()
+        started_at = _utc_now(self._clock)
+        monotonic_started = monotonic_ns()
+        execution = Execution(
+            execution_id=str(execution_id),
+            task_id=str(identifier),
+            attempt_number=task.attempts_used,
+            state="running",
+            worker_id=None,
+            created_at=started_at,
+            started_at=started_at,
+            finished_at=None,
+            duration_ms=None,
+            result_document=None,
+            error_document=None,
+            cancellation_requested_at=None,
+            cancellation_requested_by=None,
+        )
+        self._session.add(execution)
+        self._session.flush()
+
         phase = "handler_resolution"
         try:
             handler = self._handlers.resolve(task.task_type, task.task_type_version)
@@ -221,6 +247,7 @@ class AgentRuntime:
             _validate_output(output)
         except Exception as error:
             finished_at = _utc_now(self._clock)
+            duration_ms = max(0, (monotonic_ns() - monotonic_started) // 1_000_000)
             error_kind = _classify_error(error, phase=phase)
             retry_policy = task.retry_policy
             max_attempts = retry_policy["max_attempts"]
@@ -252,6 +279,23 @@ class AgentRuntime:
                     message = "Task Handler execution failed"
             task.output_document = None
             task.updated_at = finished_at
+            execution.finished_at = finished_at
+            execution.duration_ms = duration_ms
+            if isinstance(error, ExecutionCancelledError) and not isinstance(
+                error, ExecutionTimeoutError
+            ):
+                execution.state = "cancelled"
+                execution.cancellation_requested_at = finished_at
+                execution.cancellation_requested_by = "runtime"
+                execution.error_document = None
+            else:
+                execution.state = "failed"
+                execution.error_document = {
+                    "error_kind": error_kind,
+                    "message": message,
+                    "occurred_at": finished_at.isoformat(),
+                    "source": _error_source(error_kind),
+                }
             return RuntimeResult(
                 task_id=identifier,
                 status=status,
@@ -260,16 +304,30 @@ class AgentRuntime:
                 error_message=message,
                 error_kind=error_kind,
                 retry_at=retry_at,
+                execution_id=execution_id,
+                started_at=started_at,
+                finished_at=finished_at,
+                duration_ms=duration_ms,
             )
 
+        finished_at = _utc_now(self._clock)
+        duration_ms = max(0, (monotonic_ns() - monotonic_started) // 1_000_000)
         task.status = "succeeded"
         task.output_document = output
-        task.updated_at = _utc_now(self._clock)
+        task.updated_at = finished_at
+        execution.state = "succeeded"
+        execution.result_document = output
+        execution.finished_at = finished_at
+        execution.duration_ms = duration_ms
         return RuntimeResult(
             task_id=identifier,
             status="succeeded",
             attempts_used=task.attempts_used,
             output_document=output,
+            execution_id=execution_id,
+            started_at=started_at,
+            finished_at=finished_at,
+            duration_ms=duration_ms,
         )
 
 
@@ -291,6 +349,14 @@ def _classify_error(error: Exception, *, phase: str) -> str:
     if isinstance(error, RetryableTaskError):
         return "temporary_unavailable"
     return "unclassified"
+
+
+def _error_source(error_kind: str) -> str:
+    if error_kind in {"validation_failed", "task_type_unknown", "output_invalid"}:
+        return "validation"
+    if error_kind in {"timeout", "cancelled", "lease_expired"}:
+        return "system_detected"
+    return "worker_reported"
 
 
 def _utc_now(clock: Callable[[], datetime]) -> datetime:
