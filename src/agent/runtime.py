@@ -67,7 +67,9 @@ class TaskHandlerRegistry:
     def register(self, task_type: str, version: int, handler: TaskHandler) -> None:
         """Register one Handler; replacement requires constructing a new Registry."""
         if not isinstance(task_type, str) or not task_type.strip() or len(task_type) > 200:
-            raise RuntimeValidationError("task_type must be a non-empty string of at most 200 chars")
+            raise RuntimeValidationError(
+                "task_type must be a non-empty string of at most 200 chars"
+            )
         if not isinstance(version, int) or isinstance(version, bool) or version < 1:
             raise RuntimeValidationError("version must be a positive integer")
         if not callable(getattr(handler, "validate_input", None)) or not callable(
@@ -76,7 +78,9 @@ class TaskHandlerRegistry:
             raise RuntimeValidationError("handler must implement validate_input and execute")
         key = HandlerKey(task_type, version)
         if key in self._handlers:
-            raise DuplicateTaskHandlerError("a Handler is already registered for this type/version")
+            raise DuplicateTaskHandlerError(
+                "a Handler is already registered for this type/version"
+            )
         self._handlers[key] = handler
 
     def resolve(self, task_type: str, version: int) -> TaskHandler:
