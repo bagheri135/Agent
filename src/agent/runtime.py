@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import json
 import math
-from time import monotonic_ns
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from threading import Event
+from time import monotonic_ns
 from typing import Any, Protocol
 from uuid import UUID, uuid4
 
@@ -132,8 +132,8 @@ class AgentRuntime:
     """Claim and execute one queued Task inside the caller's database transaction.
 
     The caller owns commit/rollback (normally Database.session_scope). The Task's
-    claim and retry/terminal updates therefore commit atomically. Durable per-attempt
-    history, worker ownership, and crash recovery remain separate roadmap deliverables.
+    claim, Execution history, and retry/terminal updates therefore commit atomically.
+    Worker leases and crash recovery remain separate roadmap deliverables.
     """
 
     def __init__(
@@ -175,7 +175,9 @@ class AgentRuntime:
         try:
             identifier = task_id if isinstance(task_id, UUID) else UUID(task_id)
             worker_identifier = (
-                None if worker_id is None else (worker_id if isinstance(worker_id, UUID) else UUID(worker_id))
+                None
+                if worker_id is None
+                else worker_id if isinstance(worker_id, UUID) else UUID(worker_id)
             )
         except (TypeError, ValueError, AttributeError) as error:
             raise RuntimeValidationError("task_id and worker_id must be UUIDs") from error
