@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
@@ -13,9 +13,11 @@ from agent.registry import AgentRegistry
 from agent.runtime import (
     AgentRuntime,
     DuplicateTaskHandlerError,
+    RetryableTaskError,
     RuntimeValidationError,
     TaskHandlerRegistry,
     TaskNotFoundError,
+    TaskNotReadyError,
     TaskStateError,
     TaskTypeNotRegisteredError,
 )
@@ -201,3 +203,111 @@ def test_runtime_rejects_naive_clock(database) -> None:
                 registry,
                 clock=lambda: datetime(2026, 12, 23),
             ).run(queued.task_id)
+
+
+
+class AlwaysRetryableHandler(EchoHandler):
+    def execute(self, input_document: object) -> object:
+        raise RetryableTaskError("temporary downstream outage")
+
+
+def test_runtime_schedules_retry_with_exponential_backoff_and_cap(database) -> None:
+    agent_id = _enabled_agent(database)
+    registry = _registry(AlwaysRetryableHandler())
+    now = [datetime(2026, 12, 23, tzinfo=UTC)]
+    with database.session_scope() as session:
+        queued = DispatchLayer(session, registry).enqueue(
+            TaskSubmission(
+                agent_id=agent_id,
+                task_type="example.echo",
+                task_type_version=1,
+                input_document={"message": "hello"},
+                max_attempts=4,
+                retry_base_delay_seconds=2,
+                retry_max_delay_seconds=5,
+            )
+        )
+
+    expected_delays = [2, 4, 5]
+    for attempt, delay in enumerate(expected_delays, start=1):
+        with database.session_scope() as session:
+            result = AgentRuntime(session, registry, clock=lambda: now[0]).run(queued.task_id)
+        assert result.status == "retry_scheduled"
+        assert result.error_kind == "temporary_unavailable"
+        assert result.attempts_used == attempt
+        assert result.retry_at == now[0] + timedelta(seconds=delay)
+        with database.session_scope() as session:
+            from agent.db.models import Task
+
+            task = session.get(Task, str(queued.task_id))
+            assert task is not None
+            assert task.status == "queued"
+            assert task.queue_seq is not None
+            assert task.next_attempt_at == result.retry_at
+            assert task.attempts_used == attempt
+            assert task.output_document is None
+        now[0] = result.retry_at
+
+    with database.session_scope() as session:
+        final = AgentRuntime(session, registry, clock=lambda: now[0]).run(queued.task_id)
+    assert final.status == "failed"
+    assert final.error_kind == "temporary_unavailable"
+    assert final.attempts_used == 4
+    with database.session_scope() as session:
+        from agent.db.models import Task
+
+        task = session.get(Task, str(queued.task_id))
+        assert task is not None
+        assert task.status == "failed"
+        assert task.queue_seq is None
+        assert task.next_attempt_at is None
+        assert task.attempts_used == 4
+
+
+def test_retry_is_not_executable_or_listed_before_due_time(database) -> None:
+    agent_id = _enabled_agent(database)
+    registry = _registry(AlwaysRetryableHandler())
+    now = [datetime(2026, 12, 23, tzinfo=UTC)]
+    with database.session_scope() as session:
+        queued = DispatchLayer(session, registry).enqueue(
+            TaskSubmission(
+                agent_id=agent_id,
+                task_type="example.echo",
+                task_type_version=1,
+                input_document={"message": "hello"},
+                retry_base_delay_seconds=30,
+            )
+        )
+    with database.session_scope() as session:
+        result = AgentRuntime(session, registry, clock=lambda: now[0]).run(queued.task_id)
+    assert result.status == "retry_scheduled"
+    assert result.retry_at == now[0] + timedelta(seconds=30)
+
+    with database.session_scope() as session:
+        dispatch = DispatchLayer(session, registry, clock=lambda: now[0])
+        assert dispatch.list_queued() == []
+        with pytest.raises(TaskNotReadyError):
+            AgentRuntime(session, registry, clock=lambda: now[0]).run(queued.task_id)
+
+    now[0] = result.retry_at
+    with database.session_scope() as session:
+        dispatch = DispatchLayer(session, registry, clock=lambda: now[0])
+        assert [item.task_id for item in dispatch.list_queued()] == [queued.task_id]
+
+
+def test_unknown_handler_failure_is_not_retried(database) -> None:
+    agent_id = _enabled_agent(database)
+    registry = _registry()
+    queued = _queued_task(database, agent_id, registry)
+    with database.session_scope() as session:
+        result = AgentRuntime(session, TaskHandlerRegistry()).run(queued.task_id)
+    assert result.status == "failed"
+    assert result.error_kind == "task_type_unknown"
+    with database.session_scope() as session:
+        from agent.db.models import Task
+
+        task = session.get(Task, str(queued.task_id))
+        assert task is not None
+        assert task.status == "failed"
+        assert task.attempts_used == 1
+        assert task.next_attempt_at is None
