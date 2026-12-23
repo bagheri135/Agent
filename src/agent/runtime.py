@@ -276,10 +276,6 @@ class AgentRuntime:
 _RETRYABLE_ERROR_KINDS = frozenset({"timeout", "temporary_unavailable", "lease_expired"})
 
 
-class OutputValidationError(RuntimeValidationError):
-    """Raised when a Handler result violates the output document contract."""
-
-
 def _classify_error(error: Exception, *, phase: str) -> str:
     """Map known failures to the closed retryability catalog; unknowns fail closed."""
     if isinstance(error, ExecutionTimeoutError):
@@ -290,7 +286,7 @@ def _classify_error(error: Exception, *, phase: str) -> str:
         return "task_type_unknown"
     if phase == "input_validation":
         return "validation_failed"
-    if phase == "output_validation" or isinstance(error, OutputValidationError):
+    if phase == "output_validation":
         return "output_invalid"
     if isinstance(error, RetryableTaskError):
         return "temporary_unavailable"
@@ -307,14 +303,14 @@ def _utc_now(clock: Callable[[], datetime]) -> datetime:
 def _validate_output(value: object) -> None:
     """Reject non-JSON, non-finite, oversized, or SQL-NULL outputs."""
     if value is None:
-        raise OutputValidationError("Task output must not be null")
+        raise RuntimeValidationError("Task output must not be null")
 
     def validate(item: object) -> None:
         if item is None or isinstance(item, (str, bool, int)):
             return
         if isinstance(item, float):
             if not math.isfinite(item):
-                raise OutputValidationError("JSON numbers must be finite")
+                raise RuntimeValidationError("JSON numbers must be finite")
             return
         if isinstance(item, list):
             for child in item:
@@ -322,11 +318,11 @@ def _validate_output(value: object) -> None:
             return
         if isinstance(item, dict):
             if any(not isinstance(key, str) for key in item):
-                raise OutputValidationError("JSON object keys must be strings")
+                raise RuntimeValidationError("JSON object keys must be strings")
             for child in item.values():
                 validate(child)
             return
-        raise OutputValidationError("Task output must contain only JSON-compatible values")
+        raise RuntimeValidationError("Task output must contain only JSON-compatible values")
 
     validate(value)
     try:
@@ -334,6 +330,6 @@ def _validate_output(value: object) -> None:
             value, ensure_ascii=False, separators=(",", ":"), allow_nan=False
         ).encode("utf-8")
     except (TypeError, ValueError, UnicodeEncodeError) as error:
-        raise OutputValidationError("Task output is not valid UTF-8 JSON") from error
+        raise RuntimeValidationError("Task output is not valid UTF-8 JSON") from error
     if len(encoded) > 256 * 1024:
-        raise OutputValidationError("Task output exceeds 262144 UTF-8 bytes")
+        raise RuntimeValidationError("Task output exceeds 262144 UTF-8 bytes")
