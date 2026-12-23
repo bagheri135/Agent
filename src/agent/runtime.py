@@ -1,0 +1,233 @@
+"""Synchronous, transaction-scoped execution of one queued Task."""
+
+from __future__ import annotations
+
+import json
+import math
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any, Protocol
+from uuid import UUID
+
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+
+from agent.db.models import Task
+
+
+class RuntimeErrorBase(Exception):
+    """Base class for Task Runtime errors."""
+
+
+class RuntimeValidationError(RuntimeErrorBase, ValueError):
+    """Raised when a runtime contract or Task identifier is invalid."""
+
+
+class TaskNotFoundError(RuntimeErrorBase):
+    """Raised when the requested Task does not exist."""
+
+
+class TaskStateError(RuntimeErrorBase):
+    """Raised when a Task is not eligible for execution."""
+
+
+class TaskTypeNotRegisteredError(RuntimeErrorBase):
+    """Raised when no Handler is registered for a Task type and version."""
+
+
+class DuplicateTaskHandlerError(RuntimeErrorBase):
+    """Raised when a Task type/version pair is registered more than once."""
+
+
+class TaskHandler(Protocol):
+    """Version-specific contract implemented by each executable Task type."""
+
+    def validate_input(self, input_document: object) -> None:
+        """Raise when the supplied input does not satisfy this Handler's contract."""
+
+    def execute(self, input_document: object) -> object:
+        """Execute the Task and return a JSON-compatible output document."""
+
+
+@dataclass(frozen=True, slots=True)
+class HandlerKey:
+    """Stable lookup key for one version of a Task type."""
+
+    task_type: str
+    version: int
+
+
+class TaskHandlerRegistry:
+    """In-memory, explicit registry of versioned Task Handler implementations."""
+
+    def __init__(self) -> None:
+        self._handlers: dict[HandlerKey, TaskHandler] = {}
+
+    def register(self, task_type: str, version: int, handler: TaskHandler) -> None:
+        """Register one Handler; replacement requires constructing a new Registry."""
+        if not isinstance(task_type, str) or not task_type.strip() or len(task_type) > 200:
+            raise RuntimeValidationError("task_type must be a non-empty string of at most 200 chars")
+        if not isinstance(version, int) or isinstance(version, bool) or version < 1:
+            raise RuntimeValidationError("version must be a positive integer")
+        if not callable(getattr(handler, "validate_input", None)) or not callable(
+            getattr(handler, "execute", None)
+        ):
+            raise RuntimeValidationError("handler must implement validate_input and execute")
+        key = HandlerKey(task_type, version)
+        if key in self._handlers:
+            raise DuplicateTaskHandlerError("a Handler is already registered for this type/version")
+        self._handlers[key] = handler
+
+    def resolve(self, task_type: str, version: int) -> TaskHandler:
+        """Return the exact registered Handler version or fail closed."""
+        try:
+            return self._handlers[HandlerKey(task_type, version)]
+        except KeyError as error:
+            raise TaskTypeNotRegisteredError(
+                "no Handler is registered for the Task type and version"
+            ) from error
+
+    def validate_input(self, task_type: str, version: int, input_document: object) -> None:
+        """Implement DispatchLayer's TaskTypeValidator contract."""
+        self.resolve(task_type, version).validate_input(input_document)
+
+
+@dataclass(frozen=True, slots=True)
+class RuntimeResult:
+    """Non-persistent outcome returned to the caller for this execution attempt."""
+
+    task_id: UUID
+    status: str
+    attempts_used: int
+    output_document: Any | None = None
+    error_type: str | None = None
+    error_message: str | None = None
+
+
+class AgentRuntime:
+    """Claim and execute one queued Task inside the caller's database transaction.
+
+    The caller owns commit/rollback (normally Database.session_scope). The Task's
+    running and terminal updates therefore commit atomically. Durable per-attempt
+    history, worker ownership, timeout, cancellation, retry, and recovery are separate
+    roadmap deliverables and are intentionally not implemented here.
+    """
+
+    def __init__(
+        self,
+        session: Session,
+        handlers: TaskHandlerRegistry,
+        *,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        self._session = session
+        self._handlers = handlers
+        self._clock = clock
+
+    def run(self, task_id: UUID | str) -> RuntimeResult:
+        """Execute one queued Task at most once through this transactional claim."""
+        try:
+            identifier = task_id if isinstance(task_id, UUID) else UUID(task_id)
+        except (TypeError, ValueError, AttributeError) as error:
+            raise RuntimeValidationError("task_id must be a UUID") from error
+
+        task = self._session.scalar(
+            select(Task).where(Task.task_id == str(identifier)).with_for_update()
+        )
+        if task is None:
+            raise TaskNotFoundError("Task was not found")
+        if task.status != "queued":
+            raise TaskStateError("only queued Tasks can be executed")
+
+        now = _utc_now(self._clock)
+        claimed = self._session.execute(
+            update(Task)
+            .where(Task.task_id == str(identifier), Task.status == "queued")
+            .values(
+                status="running",
+                queue_seq=None,
+                attempts_used=Task.attempts_used + 1,
+                updated_at=now,
+            )
+        )
+        if claimed.rowcount != 1:
+            raise TaskStateError("Task is no longer queued")
+
+        self._session.flush()
+        task = self._session.scalar(
+            select(Task)
+            .where(Task.task_id == str(identifier))
+            .execution_options(populate_existing=True)
+        )
+        if task is None:
+            raise TaskNotFoundError("Task disappeared after it was claimed")
+
+        try:
+            handler = self._handlers.resolve(task.task_type, task.task_type_version)
+            handler.validate_input(task.input_document)
+            output = handler.execute(task.input_document)
+            _validate_output(output)
+        except Exception as error:
+            task.status = "failed"
+            task.output_document = None
+            task.updated_at = _utc_now(self._clock)
+            return RuntimeResult(
+                task_id=identifier,
+                status="failed",
+                attempts_used=task.attempts_used,
+                error_type=type(error).__name__,
+                error_message="Task Handler execution failed",
+            )
+
+        task.status = "succeeded"
+        task.output_document = output
+        task.updated_at = _utc_now(self._clock)
+        return RuntimeResult(
+            task_id=identifier,
+            status="succeeded",
+            attempts_used=task.attempts_used,
+            output_document=output,
+        )
+
+
+def _utc_now(clock: Callable[[], datetime]) -> datetime:
+    value = clock()
+    if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
+        raise RuntimeValidationError("runtime clock must return a timezone-aware datetime")
+    return value.astimezone(UTC)
+
+
+def _validate_output(value: object) -> None:
+    """Reject non-JSON, non-finite, oversized, or SQL-NULL outputs."""
+    if value is None:
+        raise RuntimeValidationError("Task output must not be null")
+
+    def validate(item: object) -> None:
+        if item is None or isinstance(item, (str, bool, int)):
+            return
+        if isinstance(item, float):
+            if not math.isfinite(item):
+                raise RuntimeValidationError("JSON numbers must be finite")
+            return
+        if isinstance(item, list):
+            for child in item:
+                validate(child)
+            return
+        if isinstance(item, dict):
+            if any(not isinstance(key, str) for key in item):
+                raise RuntimeValidationError("JSON object keys must be strings")
+            for child in item.values():
+                validate(child)
+            return
+        raise RuntimeValidationError("Task output must contain only JSON-compatible values")
+
+    validate(value)
+    try:
+        encoded = json.dumps(
+            value, ensure_ascii=False, separators=(",", ":"), allow_nan=False
+        ).encode("utf-8")
+    except (TypeError, ValueError, UnicodeEncodeError) as error:
+        raise RuntimeValidationError("Task output is not valid UTF-8 JSON") from error
+    if len(encoded) > 256 * 1024:
+        raise RuntimeValidationError("Task output exceeds 262144 UTF-8 bytes")

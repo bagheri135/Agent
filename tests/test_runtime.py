@@ -1,0 +1,203 @@
+from datetime import datetime
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from alembic import command
+from alembic.config import Config
+
+from agent.db.session import Database
+from agent.dispatch import DispatchLayer, TaskSubmission
+from agent.lifecycle import AgentLifecycleService
+from agent.registry import AgentRegistry
+from agent.runtime import (
+    AgentRuntime,
+    DuplicateTaskHandlerError,
+    RuntimeValidationError,
+    TaskHandlerRegistry,
+    TaskNotFoundError,
+    TaskStateError,
+    TaskTypeNotRegisteredError,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class EchoHandler:
+    def validate_input(self, input_document: object) -> None:
+        if not isinstance(input_document, dict) or not isinstance(
+            input_document.get("message"), str
+        ):
+            raise ValueError("message is required")
+
+    def execute(self, input_document: object) -> object:
+        assert isinstance(input_document, dict)
+        return {"echo": input_document["message"]}
+
+
+class FailingHandler(EchoHandler):
+    def execute(self, input_document: object) -> object:
+        raise LookupError("private implementation detail")
+
+
+class InvalidOutputHandler(EchoHandler):
+    def execute(self, input_document: object) -> object:
+        return {"not_json": object()}
+
+
+@pytest.fixture
+def database(tmp_path: Path):
+    path = tmp_path / "runtime.db"
+    url = f"sqlite:///{path.as_posix()}"
+    config = Config(str(ROOT / "alembic.ini"))
+    config.attributes["database_url"] = url
+    command.upgrade(config, "head")
+    db = Database(url)
+    try:
+        yield db
+    finally:
+        db.dispose()
+
+
+def _enabled_agent(database: Database) -> str:
+    with database.session_scope() as session:
+        agent = AgentRegistry(session).register_agent("Runtime Test Agent")
+        identifier = str(agent.agent_id)
+    with database.session_scope() as session:
+        AgentLifecycleService(session).enable_agent(identifier)
+    return identifier
+
+
+def _queued_task(database: Database, agent_id: str, registry: TaskHandlerRegistry):
+    with database.session_scope() as session:
+        return DispatchLayer(session, registry).enqueue(
+            TaskSubmission(
+                agent_id=agent_id,
+                task_type="example.echo",
+                task_type_version=1,
+                input_document={"message": "hello"},
+            )
+        )
+
+
+def _registry(handler=None) -> TaskHandlerRegistry:
+    registry = TaskHandlerRegistry()
+    registry.register("example.echo", 1, handler or EchoHandler())
+    return registry
+
+
+def test_registry_resolves_exact_type_and_version() -> None:
+    registry = _registry()
+    assert isinstance(registry.resolve("example.echo", 1), EchoHandler)
+    with pytest.raises(TaskTypeNotRegisteredError):
+        registry.resolve("example.echo", 2)
+
+
+def test_registry_rejects_duplicate_and_invalid_registrations() -> None:
+    registry = _registry()
+    with pytest.raises(DuplicateTaskHandlerError):
+        registry.register("example.echo", 1, EchoHandler())
+    with pytest.raises(RuntimeValidationError):
+        registry.register("example.echo", True, EchoHandler())
+
+
+def test_registry_implements_dispatch_input_validation_contract() -> None:
+    registry = _registry()
+    registry.validate_input("example.echo", 1, {"message": "hello"})
+    with pytest.raises(ValueError):
+        registry.validate_input("example.echo", 1, {"message": 42})
+
+
+def test_runtime_executes_queued_task_and_persists_terminal_state(database) -> None:
+    agent_id = _enabled_agent(database)
+    registry = _registry()
+    queued = _queued_task(database, agent_id, registry)
+
+    with database.session_scope() as session:
+        result = AgentRuntime(session, registry).run(queued.task_id)
+
+    assert result.status == "succeeded"
+    assert result.output_document == {"echo": "hello"}
+    assert result.attempts_used == 1
+    with database.session_scope() as session:
+        from agent.db.models import Task
+
+        task = session.get(Task, str(queued.task_id))
+        assert task is not None
+        assert task.status == "succeeded"
+        assert task.queue_seq is None
+        assert task.attempts_used == 1
+        assert task.output_document == {"echo": "hello"}
+
+
+def test_runtime_records_handler_failure_without_leaking_exception_message(database) -> None:
+    agent_id = _enabled_agent(database)
+    registry = _registry(FailingHandler())
+    queued = _queued_task(database, agent_id, registry)
+
+    with database.session_scope() as session:
+        result = AgentRuntime(session, registry).run(queued.task_id)
+
+    assert result.status == "failed"
+    assert result.error_type == "LookupError"
+    assert result.error_message == "Task Handler execution failed"
+    with database.session_scope() as session:
+        from agent.db.models import Task
+
+        task = session.get(Task, str(queued.task_id))
+        assert task is not None
+        assert task.status == "failed"
+        assert task.output_document is None
+        assert task.attempts_used == 1
+
+
+def test_runtime_fails_closed_when_handler_is_missing(database) -> None:
+    agent_id = _enabled_agent(database)
+    dispatch_registry = _registry()
+    queued = _queued_task(database, agent_id, dispatch_registry)
+
+    with database.session_scope() as session:
+        result = AgentRuntime(session, TaskHandlerRegistry()).run(queued.task_id)
+
+    assert result.status == "failed"
+    assert result.error_type == "TaskTypeNotRegisteredError"
+
+
+def test_runtime_marks_invalid_output_as_failure(database) -> None:
+    agent_id = _enabled_agent(database)
+    registry = _registry(InvalidOutputHandler())
+    queued = _queued_task(database, agent_id, registry)
+
+    with database.session_scope() as session:
+        result = AgentRuntime(session, registry).run(queued.task_id)
+
+    assert result.status == "failed"
+    assert result.error_type == "RuntimeValidationError"
+
+
+def test_runtime_rejects_non_queued_and_missing_tasks(database) -> None:
+    agent_id = _enabled_agent(database)
+    registry = _registry()
+    queued = _queued_task(database, agent_id, registry)
+
+    with database.session_scope() as session:
+        AgentRuntime(session, registry).run(queued.task_id)
+    with database.session_scope() as session:
+        with pytest.raises(TaskStateError):
+            AgentRuntime(session, registry).run(queued.task_id)
+        with pytest.raises(TaskNotFoundError):
+            AgentRuntime(session, registry).run(uuid4())
+
+
+def test_runtime_rejects_naive_clock(database) -> None:
+    agent_id = _enabled_agent(database)
+    registry = _registry()
+    queued = _queued_task(database, agent_id, registry)
+
+    with database.session_scope() as session:
+        with pytest.raises(RuntimeValidationError):
+            AgentRuntime(
+                session,
+                registry,
+                clock=lambda: datetime(2026, 12, 23),
+            ).run(queued.task_id)
