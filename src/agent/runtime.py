@@ -127,9 +127,8 @@ class AgentRuntime:
     """Claim and execute one queued Task inside the caller's database transaction.
 
     The caller owns commit/rollback (normally Database.session_scope). The Task's
-    running and terminal updates therefore commit atomically. Durable per-attempt
-    history, worker ownership, retry, and recovery are separate roadmap deliverables
-    and are intentionally not implemented here.
+    claim and retry/terminal updates therefore commit atomically. Durable per-attempt
+    history, worker ownership, and crash recovery remain separate roadmap deliverables.
     """
 
     def __init__(
