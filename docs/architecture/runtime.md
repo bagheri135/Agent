@@ -55,11 +55,12 @@ bytes, matching the existing Dispatch input bound.
 ## Transaction ownership
 
 The caller owns the SQLAlchemy Session transaction, normally through
-`Database.session_scope()`. Claim, Handler invocation, and terminal Task update occur within
-that transaction. The caller commits or rolls back the unit of work. This keeps the initial
-state transition atomic, but it is not a substitute for durable per-attempt Execution history
-or external-side-effect idempotency. Handlers should not assume that a database commit proves
-an external side effect happened exactly once.
+`Database.session_scope()`. Claim, Handler invocation, queue-counter allocation when
+retrying, and retry/terminal Task update occur within that transaction. The caller commits
+or rolls back the unit of work. This keeps each attempt transition atomic, but it is not a
+substitute for durable per-attempt Execution history or external-side-effect idempotency.
+Handlers should not assume that a database commit proves an external side effect happened
+exactly once.
 
 The Runtime does not commit, roll back, open sessions, or log Handler exception messages.
 Its returned result exposes the exception class, stable error kind, and a generic message,
@@ -114,11 +115,12 @@ instance. The context exposes `check_cancelled()`,
 `cancel()`, `cancellation_event`, and `timed_out`.
 
 A context-aware Handler should call `check_cancelled()` before/after work and within
-long-running loops or blocking-operation boundaries. Runtime returns distinct result statuses
-`timed_out` and `cancelled`, with distinct error types/messages; both persist the Task as
-`failed` and leave output empty because the current database state model has no terminal
-timeout/cancel states. Worker capacity is released by its existing `finally` block when
-Runtime returns.
+long-running loops or blocking-operation boundaries. Timeout is classified as retryable:
+when attempts remain, Runtime returns `retry_scheduled` with error kind `timeout` and
+persists the Task as `queued` with its backoff deadline. When the attempt budget is exhausted,
+the result is `timed_out` and the Task is persisted as `failed`. Cancellation is never
+retried: Runtime returns `cancelled` and persists the Task as `failed` with no output.
+Worker capacity is released by its existing `finally` block when Runtime returns.
 
 **Important limitation:** this is cooperative cancellation, not a hard execution sandbox.
 Runtime cannot safely kill arbitrary Python code executing in-process. A legacy Handler that
