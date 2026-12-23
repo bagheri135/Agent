@@ -28,7 +28,9 @@ def upgrade() -> None:
         sa.Column("duration_ms", sa.Integer(), nullable=True),
         sa.Column("result_document", sa.JSON(none_as_null=True), nullable=True),
         sa.Column("error_document", sa.JSON(), nullable=True),
-        sa.Column("cancellation_requested_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column(
+            "cancellation_requested_at", sa.DateTime(timezone=True), nullable=True
+        ),
         sa.Column("cancellation_requested_by", sa.String(length=200), nullable=True),
         sa.CheckConstraint("attempt_number >= 1", name="ck_executions_attempt_number"),
         sa.CheckConstraint(
@@ -66,7 +68,9 @@ def upgrade() -> None:
             ondelete="RESTRICT",
         ),
         sa.PrimaryKeyConstraint("execution_id"),
-        sa.UniqueConstraint("task_id", "attempt_number", name="uq_executions_task_attempt"),
+        sa.UniqueConstraint(
+            "task_id", "attempt_number", name="uq_executions_task_attempt"
+        ),
     )
     op.create_index(
         "uq_executions_active_task",
