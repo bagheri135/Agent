@@ -217,7 +217,7 @@ class AgentRuntime:
             raise TaskNotFoundError("Task disappeared after it was claimed")
 
         execution_id = uuid4()
-        started_at = _utc_now(self._clock)
+        started_at = max(now, _utc_now(self._clock))
         monotonic_started = monotonic_ns()
         execution = Execution(
             execution_id=str(execution_id),
@@ -253,7 +253,7 @@ class AgentRuntime:
             phase = "output_validation"
             _validate_output(output)
         except Exception as error:
-            finished_at = _utc_now(self._clock)
+            finished_at = max(started_at, _utc_now(self._clock))
             duration_ms = max(0, (monotonic_ns() - monotonic_started) // 1_000_000)
             error_kind = _classify_error(error, phase=phase)
             retry_policy = task.retry_policy
@@ -317,7 +317,7 @@ class AgentRuntime:
                 duration_ms=duration_ms,
             )
 
-        finished_at = _utc_now(self._clock)
+        finished_at = max(started_at, _utc_now(self._clock))
         duration_ms = max(0, (monotonic_ns() - monotonic_started) // 1_000_000)
         task.status = "succeeded"
         task.output_document = output
