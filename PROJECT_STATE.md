@@ -2108,3 +2108,16 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - No Roadmap checkbox has been changed. This is an implementation submission awaiting independent review, exact-SHA Freebuff validation, and GitHub CI. The official Roadmap remains 48/131; Phase 4 remains 3/8.
 - Explicitly excluded: idempotency/deduplication, concurrency/leases, durable catch-up/recovery, Worker execution, task runtime, load/concurrency tests, and Roadmap closure.
 - Freebuff remains validation-only. ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
+
+## 46. Phase 4 `p4-minute` — Accepted, Merged, Roadmap-Synchronized, and Closed (2026-12-22)
+
+- Mission: official Roadmap task `p4-minute` — «اجرای زمان‌بندی دقیقه‌ای و تعریف رفتار تأخیر» only.
+- PR #29: https://github.com/bagheri135/Agent/pull/29; branch `feature/p4-minute`; validated implementation head: `e8d3424da2e6bb47d85f20839b9c43dd341a78fe`.
+- Freebuff's third exact-SHA validation passed with remote ref and HEAD matching the target, clean working tree before/after, and all five checks green: `uv sync --locked`, `ruff format --check .` (70 files), `ruff check .`, `pytest` (102 passed, 1 skipped), and `uv build`. Minute scheduler tests: 3 passed; Schedule tests: 17 passed; migration tests: 8 passed. PostgreSQL compatibility test skipped locally because `AGENT_TEST_POSTGRES_URL` was unset.
+- GitHub Actions had no workflow run for the validated SHA. Commit status had `pending` with zero status contexts; Sourcery skipped due monthly quota, SonarCloud and Freebuff Web remained queued. This is recorded as an external CI/check-suite limitation, not a successful Actions CI result.
+- PR branch had fallen behind the two latest main documentation commits and GitHub initially reported merge conflicts. ChatGPT reconciled the current main Roadmap and accepted p4-intervals state into the feature branch, created a two-parent reconciliation commit `1e6b6300cf3ea283a623024fdd4028d7ec03dcee`, then successfully squash-merged PR #29.
+- PR #29 squash merge commit: `58a09cd4fc5417290e39e44e7c7701e4933ac65a`.
+- After merge, only the existing `p4-minute` checkbox was checked in `docs/roadmap/Agent_Roadmap.html`. Roadmap synchronization commit: `9be59766162f02097c4f5a90d6aaf6dbc31955c3`. Official Roadmap count is now 49/131; Phase 4 is 4/8. No task, identifier, title, order, phase, or scope was added or changed.
+- Implementation delivers UTC minute-aligned polling, completed-minute `(start,end]` windows, up to 60 occurrence enumeration per Schedule per tick, per-Schedule error isolation, and latest-window-only skip behavior for late wakeups. Exactly-once delivery, durable catch-up, leases, Worker execution, and production service wiring remain out of scope for this task and assigned to later Roadmap items.
+- Mission `p4-minute` is accepted, merged, roadmap-closed, and complete based on exact-SHA Freebuff validation and independent review; the absence of GitHub Actions CI is explicitly retained as a check-suite limitation above.
+- Next authorized Roadmap task in strict order: Phase 4 `p4-idempotency` — «جلوگیری از اجرای تکراری Jobها با Idempotency». No later task is authorized until it is accepted and closed. Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
