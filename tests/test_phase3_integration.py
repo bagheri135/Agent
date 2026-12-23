@@ -16,7 +16,7 @@ from agent.lifecycle import AgentInvalidTransitionError, AgentLifecycleService
 from agent.registry import AgentRegistry, AgentValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
-ALEMBIC_HEAD = "0007_schedule_recovery_cursors"
+ALEMBIC_HEAD = "0008_execution_history"
 
 
 def _alembic_config(database_path: Path) -> Config:
@@ -45,6 +45,7 @@ def test_migrations_upgrade_downgrade_and_reupgrade_real_database_file(tmp_path:
             "schedules",
             "schedule_concurrency_locks",
             "schedule_recovery_cursors",
+            "executions",
         }
     finally:
         database.dispose()
