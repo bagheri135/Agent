@@ -128,9 +128,7 @@ def test_run_forever_uses_minute_boundary_and_recovers_after_late_wakeup(
 def test_pressure_is_bounded_per_schedule_and_preserves_all_backlog(database) -> None:
     db, _ = database
     start_at = _start_at()
-    _, schedule_ids = _create_interval_schedules(
-        db, count=3, every_seconds=1, start_at=start_at
-    )
+    _, schedule_ids = _create_interval_schedules(db, count=3, every_seconds=1, start_at=start_at)
     cutoff = start_at.replace(second=0, microsecond=0) + timedelta(minutes=5)
     emitted: list[DueOccurrence] = []
 
@@ -150,11 +148,7 @@ def test_pressure_is_bounded_per_schedule_and_preserves_all_backlog(database) ->
     assert second.schedules_with_backlog == 3
     assert len(emitted) == 360
     for schedule_id in schedule_ids:
-        occurrences = [
-            item.scheduled_for
-            for item in emitted
-            if str(item.schedule.schedule_id) == schedule_id
-        ]
+        occurrences = [item.scheduled_for for item in emitted if str(item.schedule.schedule_id) == schedule_id]
         assert len(occurrences) == 120
         assert occurrences == sorted(set(occurrences))
 
