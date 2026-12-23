@@ -207,7 +207,6 @@ def test_runtime_rejects_naive_clock(database) -> None:
             ).run(queued.task_id)
 
 
-
 class AlwaysRetryableHandler(EchoHandler):
     def execute(self, input_document: object) -> object:
         raise RetryableTaskError("temporary downstream outage")
@@ -317,7 +316,6 @@ def test_unknown_handler_failure_is_not_retried(database) -> None:
         assert task.next_attempt_at is None
 
 
-
 class TimedOutHandler(EchoHandler):
     def execute(self, input_document: object) -> object:
         raise ExecutionTimeoutError("deadline elapsed")
@@ -351,7 +349,6 @@ def test_timeout_is_retryable_and_cancellation_is_not(database) -> None:
         assert task is not None
         assert task.status == "failed"
         assert task.next_attempt_at is None
-
 
 
 class RetryableValidationHandler(EchoHandler):
