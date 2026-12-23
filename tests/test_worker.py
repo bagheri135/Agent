@@ -3,9 +3,9 @@ from threading import Barrier, Event, Lock, Thread
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import select
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import select
 
 from agent.db.models import Task
 from agent.db.session import Database
