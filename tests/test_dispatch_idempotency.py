@@ -64,8 +64,9 @@ def _submission(agent_id: str, **overrides) -> TaskSubmission:
 def test_repeated_key_returns_original_task_without_extra_queue_entry(database) -> None:
     agent_id = _enabled_agent(database)
     with database.session_scope() as session:
+        first = DispatchLayer(session, AcceptTaskTypes()).enqueue(_submission(agent_id))
+    with database.session_scope() as session:
         dispatch = DispatchLayer(session, AcceptTaskTypes())
-        first = dispatch.enqueue(_submission(agent_id))
         repeated = dispatch.enqueue(_submission(agent_id))
         queued = dispatch.list_queued()
     assert repeated.task_id == first.task_id
