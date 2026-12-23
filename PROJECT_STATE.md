@@ -2121,3 +2121,18 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Implementation delivers UTC minute-aligned polling, completed-minute `(start,end]` windows, up to 60 occurrence enumeration per Schedule per tick, per-Schedule error isolation, and latest-window-only skip behavior for late wakeups. Exactly-once delivery, durable catch-up, leases, Worker execution, and production service wiring remain out of scope for this task and assigned to later Roadmap items.
 - Mission `p4-minute` is accepted, merged, roadmap-closed, and complete based on exact-SHA Freebuff validation and independent review; the absence of GitHub Actions CI is explicitly retained as a check-suite limitation above.
 - Next authorized Roadmap task in strict order: Phase 4 `p4-idempotency` — «جلوگیری از اجرای تکراری Jobها با Idempotency». No later task is authorized until it is accepted and closed. Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
+
+
+## 47. Phase 4 `p4-idempotency` — Durable Occurrence Idempotency Implementation Submitted (2026-12-22)
+
+- Mission: official Roadmap task `p4-idempotency` — «جلوگیری از اجرای تکراری و طراحی Idempotency» only.
+- Baseline: `f9d3797bcc2adcb099ca1d4911fbd9aaff1cad26`, accepted `p4-minute` main closure. Branch: `feature/p4-idempotency`.
+- Added Task persistence fields `idempotency_key` and `idempotency_payload_hash`, with a unique partial index for non-null keys, plus Alembic migration `0005_task_idempotency` following `0004_schedule_definitions`.
+- Dispatch now derives a deterministic scheduled-occurrence key from Schedule UUID plus UTC-normalized occurrence timestamp. Manual submissions can provide their own key; missing manual keys retain legacy non-idempotent behavior.
+- SQLite/PostgreSQL dialect-native `INSERT ... ON CONFLICT DO NOTHING` is the atomic uniqueness arbiter. Repeated key + same immutable payload returns the original Task and does not allocate another queue sequence. Same key + different payload raises `IdempotencyConflictError`.
+- Submission fingerprint includes Agent, task type/version, input JSON, source kind, Schedule ID, and scheduled instant. The database unique index provides race-safe durable admission suppression across process restarts.
+- Added `tests/test_dispatch_idempotency.py` covering repeat suppression/queue-sequence stability, same-key payload conflict, automatic Schedule occurrence key generation, UTC occurrence identity, and distinct keys.
+- Added ADR 0018 and updated Dispatch and minute-scheduler architecture docs. This is implementation submission only; no Roadmap checkbox has been changed.
+- Scope exclusions: exactly-once execution or external side effects, Worker claiming, concurrency leases/leader election, catch-up/recovery, runtime wiring, and end-to-end/load tests remain assigned to their exact later Roadmap tasks.
+- Pending independent technical review, exact-SHA Freebuff validation, and GitHub CI/PostgreSQL evidence. Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
+- Next official task remains blocked until this mission is accepted and closed; no later task is authorized.
