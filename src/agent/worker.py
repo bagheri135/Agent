@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from threading import RLock
 from typing import Any, Literal
 from uuid import UUID, uuid4
 
@@ -111,60 +112,68 @@ class WorkerManager:
     def __init__(self, runtime: Any | None = None) -> None:
         self._runtime = runtime
         self._workers: dict[UUID, Worker] = {}
+        self._lock = RLock()
 
     def register_worker(self, *, capacity: int) -> Worker:
         """Create a Worker in the ``starting`` state and register it."""
         capacity = _validate_capacity(capacity)
         worker = Worker(worker_id=uuid4(), capacity=capacity, state="starting")
-        self._workers[worker.worker_id] = worker
+        with self._lock:
+            self._workers[worker.worker_id] = worker
         return worker
 
     def get_worker(self, worker_id: UUID | str) -> Worker:
         """Return one registered Worker by its immutable identifier."""
         identifier = _uuid_or_str(worker_id, "worker_id")
-        worker = self._workers.get(identifier)
-        if worker is None:
-            raise WorkerNotFoundError("Worker was not found")
-        return worker
+        with self._lock:
+            worker = self._workers.get(identifier)
+            if worker is None:
+                raise WorkerNotFoundError("Worker was not found")
+            return worker
 
     def list_workers(self) -> list[Worker]:
         """Return all registered Workers in registration order."""
-        return list(self._workers.values())
+        with self._lock:
+            return list(self._workers.values())
 
     def start_worker(self, worker_id: UUID | str) -> Worker:
         """Move a ``starting`` Worker to ``registering``."""
-        worker = self.get_worker(worker_id)
-        worker.transition("registering")
-        return worker
+        with self._lock:
+            worker = self.get_worker(worker_id)
+            worker.transition("registering")
+            return worker
 
     def complete_registration(self, worker_id: UUID | str) -> Worker:
         """Move a ``registering`` Worker to ``ready``."""
-        worker = self.get_worker(worker_id)
-        worker.transition("ready")
-        return worker
+        with self._lock:
+            worker = self.get_worker(worker_id)
+            worker.transition("ready")
+            return worker
 
     def stop_worker(self, worker_id: UUID | str) -> Worker:
         """Move a ``ready`` Worker to the terminal ``stopped`` state."""
-        worker = self.get_worker(worker_id)
-        worker.transition("stopped")
-        return worker
+        with self._lock:
+            worker = self.get_worker(worker_id)
+            worker.transition("stopped")
+            return worker
 
     def assign(self, task_id: UUID | str) -> WorkerAssignment:
         """Assign one Task to the first ready Worker with a free capacity slot."""
         identifier = _uuid_or_str(task_id, "task_id")
         if self._runtime is None:
             raise WorkerUnavailableError("Worker assignment requires an AgentRuntime")
-        candidates = [worker for worker in self._workers.values() if worker.can_accept]
-        if not candidates:
-            raise WorkerUnavailableError("no ready Worker with free capacity")
-        worker = candidates[0]
-        worker.occupied_task_ids.add(identifier)
-        worker.occupied += 1
+        with self._lock:
+            candidates = [worker for worker in self._workers.values() if worker.can_accept]
+            if not candidates:
+                raise WorkerUnavailableError("no ready Worker with free capacity")
+            worker = candidates[0]
+            worker.occupied_task_ids.add(identifier)
+            worker.occupied += 1
         try:
             result = self._runtime.run(identifier)
         finally:
-            worker.occupied_task_ids.discard(identifier)
-            if worker.occupied > 0:
+            with self._lock:
+                worker.occupied_task_ids.discard(identifier)
                 worker.occupied -= 1
         return WorkerAssignment(
             worker_id=worker.worker_id,
