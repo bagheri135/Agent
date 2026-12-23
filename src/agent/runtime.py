@@ -397,5 +397,5 @@ def _validate_output(value: object) -> None:
         ).encode("utf-8")
     except (TypeError, ValueError, UnicodeEncodeError) as error:
         raise RuntimeValidationError("Task output is not valid UTF-8 JSON") from error
-    if len(encoded) > 256 * 1024:
-        raise RuntimeValidationError("Task output exceeds 262144 UTF-8 bytes")
+    if len(encoded) > 1024 * 1024:
+        raise RuntimeValidationError("Task output exceeds 1048576 UTF-8 bytes")
