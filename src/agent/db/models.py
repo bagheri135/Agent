@@ -13,6 +13,8 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    event,
+    inspect,
     text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -268,6 +270,24 @@ class Execution(Base):
     error_document: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     cancellation_requested_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     cancellation_requested_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+_FINAL_EXECUTION_STATES = frozenset({"succeeded", "failed", "cancelled"})
+
+
+@event.listens_for(Execution, "before_update")
+def _prevent_final_execution_update(_mapper: object, _connection: object, target: Execution) -> None:
+    """Allow one running-to-final transition; reject all later outcome rewrites."""
+    history = inspect(target).attrs.state.history
+    previous_state = history.deleted[0] if history.deleted else target.state
+    if previous_state in _FINAL_EXECUTION_STATES:
+        raise ValueError("final Execution records are immutable")
+
+
+@event.listens_for(Execution, "before_delete")
+def _prevent_execution_delete(_mapper: object, _connection: object, _target: Execution) -> None:
+    """Execution history is retained; deletion requires a future explicit retention workflow."""
+    raise ValueError("Execution history cannot be deleted by the runtime")
 
 
 class ScheduleConcurrencyLock(Base):
