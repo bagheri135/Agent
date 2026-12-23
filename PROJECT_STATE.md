@@ -2082,3 +2082,17 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Tests cover persisted Schedule round-trip, interval anchoring, cron field semantics, DST gap/fold behavior, one-time strict-after semantics, invalid definitions, input JSON/size validation, migration upgrade/downgrade, and PostgreSQL Schedule persistence.
 - Explicit exclusions remain: Scheduler process/runtime, due-occurrence dispatch, Task-to-Schedule FK and occurrence uniqueness, idempotency, minute-level wake-up/misfire policy, concurrency/leases, recovery, Workers, and execution. No Roadmap checkbox has been changed.
 - This is an implementation submission only. Acceptance requires independent review, exact-SHA Freebuff validation, and GitHub CI including PostgreSQL 16. Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
+
+
+## 45. Phase 4 `p4-minute` — Minute Cadence and Delay Policy Implementation Submitted (2026-12-22)
+
+- Mission: official Roadmap task `p4-minute` — «اجرای زمان‌بندی دقیقه‌ای و تعریف رفتار تأخیر». Implementation branch: `feature/p4-minute`; baseline: `453a611ff072574395d6f872b4538d2ae4e45961` (accepted `p4-intervals` merge).
+- Added `src/agent/minute_scheduler.py`: a controllable minute-aligned evaluator with timezone-aware clock, UTC minute windows, active Schedule loading, due-occurrence callback, per-Schedule error isolation, and `run_forever(stop_event)` lifecycle. It is not coupled to FastAPI request handling.
+- Timing decision: 60-second target polling cadence; evaluates latest completed window `(window_start, window_end]`; target due-intent latency is one polling period (60 seconds), excluding OS/process scheduling delay. Every occurrence within the window is enumerated, bounded to 60 per Schedule per tick.
+- Lateness decision: latest-window-only, skip older windows after a long pause; no unbounded catch-up or stale-job burst. Durable restart recovery is deferred to `p4-recovery`.
+- Duplicate delivery is not claimed to be prevented; stable occurrence keys and atomic suppression remain owned by `p4-idempotency`. Callback must hand off to Dispatch and must not execute Agent code.
+- Added real migrated SQLite tests in `tests/test_minute_scheduler.py` for minute-window boundaries, multiple Interval occurrences per tick, latest-window-only behavior, and rejection of naive clock values.
+- Added `docs/architecture/schedule-minute.md`, updated `docs/architecture/scheduler.md`, and ADR 0017 `docs/decisions/0017-minute-scheduler-cadence.md` recording chosen values and boundaries before validation.
+- No Roadmap checkbox has been changed. This is an implementation submission awaiting independent review, exact-SHA Freebuff validation, and GitHub CI. The official Roadmap remains 48/131; Phase 4 remains 3/8.
+- Explicitly excluded: idempotency/deduplication, concurrency/leases, durable catch-up/recovery, Worker execution, task runtime, load/concurrency tests, and Roadmap closure.
+- Freebuff remains validation-only. ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
