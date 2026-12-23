@@ -174,7 +174,7 @@ class WorkerManager:
             raise WorkerUnavailableError("Worker assignment requires an AgentRuntime")
         worker = self._reserve_capacity(identifier)
         try:
-            result = self._runtime.run(identifier)
+            result = self._runtime.run(identifier, worker_id=worker.worker_id)
         finally:
             with self._lock:
                 worker.occupied_task_ids.discard(identifier)
