@@ -131,3 +131,21 @@ def test_worker_releases_capacity_after_runtime_timeout(database) -> None:
         assert assignment.runtime_result.status == "timed_out"
         assert worker.occupied == 0
         assert worker.occupied_task_ids == set()
+
+
+def test_worker_releases_capacity_after_runtime_cancellation(database) -> None:
+    registry = TaskHandlerRegistry()
+    registry.register("timeout.test", 1, CooperativeHandler())
+    task_id = _queued(database, registry)
+    cancellation = Event()
+    cancellation.set()
+    with database.session_scope() as session:
+        runtime = AgentRuntime(session, registry, cancellation_event=cancellation)
+        manager = WorkerManager(runtime=runtime)
+        worker = manager.register_worker(capacity=1)
+        manager.start_worker(worker.worker_id)
+        manager.complete_registration(worker.worker_id)
+        assignment = manager.assign(task_id)
+        assert assignment.runtime_result.status == "cancelled"
+        assert worker.occupied == 0
+        assert worker.occupied_task_ids == set()
