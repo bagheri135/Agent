@@ -32,9 +32,7 @@ def database(tmp_path: Path):
 
 
 def _create_schedule(database: Database, *, every_seconds: int = 30):
-    start_at = datetime.now(UTC).replace(second=0, microsecond=0) + timedelta(
-        minutes=1, seconds=1
-    )
+    start_at = datetime.now(UTC).replace(second=0, microsecond=0) + timedelta(minutes=1, seconds=1)
     with database.session_scope() as session:
         agent = AgentRegistry(session).register_agent("Minute Scheduler Agent")
         schedule = ScheduleService(session).create_schedule(
@@ -93,8 +91,12 @@ def test_failed_dispatch_does_not_advance_cursor_and_retries_same_occurrence(dat
 
     recovered: list[DueOccurrence] = []
     second = MinuteScheduler(database, recovered.append).run_tick(cutoff)
-    assert second.due_count == 1
-    assert recovered[0].scheduled_for == seen[1]
+    assert second.due_count == 3
+    assert [item.scheduled_for for item in recovered] == [
+        seen[1],
+        seen[1] + timedelta(seconds=30),
+        seen[1] + timedelta(seconds=60),
+    ]
 
 
 def test_recovery_is_bounded_and_retains_remaining_backlog(database) -> None:
@@ -113,16 +115,14 @@ def test_recovery_is_bounded_and_retains_remaining_backlog(database) -> None:
 
 
 def test_dispatch_commit_before_cursor_crash_is_idempotent(database) -> None:
-    start_at = datetime.now(UTC).replace(second=0, microsecond=0) + timedelta(
-        minutes=1, seconds=1
-    )
+    start_at = datetime.now(UTC).replace(second=0, microsecond=0) + timedelta(minutes=1, seconds=1)
     with database.session_scope() as session:
         agent = AgentRegistry(session).register_agent("Recovery Dispatch Agent")
         agent_id = str(agent.agent_id)
     with database.session_scope() as session:
         AgentLifecycleService(session).enable_agent(agent_id)
     with database.session_scope() as session:
-        schedule = ScheduleService(session).create_schedule(
+        ScheduleService(session).create_schedule(
             agent_id=agent_id,
             name="Crash boundary",
             task_type="example.echo",
@@ -161,11 +161,12 @@ def test_dispatch_commit_before_cursor_crash_is_idempotent(database) -> None:
     assert first.schedule_errors == 1
 
     second = MinuteScheduler(database, dispatch_then_crash_once).run_tick(cutoff)
-    assert second.due_count == 2
+    assert second.due_count == 4
+    assert len(submitted_ids) == 5
     assert submitted_ids[0] == submitted_ids[1]
-    assert len(set(submitted_ids)) == 2
+    assert len(set(submitted_ids)) == 4
     with database.session_scope() as session:
-        assert session.scalar(select(func.count()).select_from(Task)) == 2
+        assert session.scalar(select(func.count()).select_from(Task)) == 4
 
 
 def test_recovery_rejects_naive_cutoff(database) -> None:

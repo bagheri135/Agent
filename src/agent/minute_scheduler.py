@@ -50,9 +50,7 @@ class MinuteScheduler:
         current = _utc(now if now is not None else self._clock())
         window_end = current.replace(second=0, microsecond=0)
         window_start = window_end - _MINUTE
-        summary = ScheduleRecoveryService(self._database, self._on_due).recover_until(
-            window_end
-        )
+        summary = ScheduleRecoveryService(self._database, self._on_due).recover_until(window_end)
         return TickResult(
             window_start,
             window_end,

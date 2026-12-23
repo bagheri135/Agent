@@ -2135,7 +2135,7 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Added `tests/test_dispatch_idempotency.py` covering repeat suppression/queue-sequence stability, same-key payload conflict, automatic Schedule occurrence key generation, UTC occurrence identity, and distinct keys.
 - Added ADR 0018 and updated Dispatch and minute-scheduler architecture docs. This is implementation submission only; no Roadmap checkbox has been changed.
 - Scope exclusions: exactly-once execution or external side effects, Worker claiming, concurrency leases/leader election, catch-up/recovery, runtime wiring, and end-to-end/load tests remain assigned to their exact later Roadmap tasks.
-- Pending independent technical review, exact-SHA Freebuff validation, and GitHub CI/PostgreSQL evidence. Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
+- Initial exact-SHA validation on `65eda831ae822f80848856d451526e03b934f36f` failed: SQLite returned naive cursor timestamps for generic DateTime columns, causing all recovery passes to fail; Ruff formatting/lint and the older Phase 3 migration schema assertion also failed. Corrective work is in progress on this same mission; no Roadmap checkbox has been changed. Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
 - Next official task remains blocked until this mission is accepted and closed; no later task is authorized.
 
 ## 48. Phase 4 `p4-idempotency` — Accepted, Merged, Roadmap-Synchronized, and Closed (2026-12-22)

@@ -9,10 +9,11 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Column, DateTime, MetaData, String, Table, select
+from sqlalchemy import Column, MetaData, String, Table, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
+from agent.db.models import UTCDateTime
 from agent.db.session import Database
 from agent.schedules import ScheduleRecord, ScheduleService, next_fire_time
 
@@ -24,8 +25,8 @@ _recovery_cursors = Table(
     "schedule_recovery_cursors",
     _metadata,
     Column("schedule_id", String(36), primary_key=True),
-    Column("last_dispatched_at", DateTime(timezone=True), nullable=False),
-    Column("updated_at", DateTime(timezone=True), nullable=False),
+    Column("last_dispatched_at", UTCDateTime(), nullable=False),
+    Column("updated_at", UTCDateTime(), nullable=False),
 )
 
 
