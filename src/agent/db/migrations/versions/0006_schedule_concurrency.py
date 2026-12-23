@@ -23,9 +23,7 @@ def upgrade() -> None:
         sa.Column("fencing_token", sa.Integer(), nullable=False),
         sa.Column("acquired_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
-        sa.CheckConstraint(
-            "fencing_token >= 1", name="ck_schedule_concurrency_fencing_token"
-        ),
+        sa.CheckConstraint("fencing_token >= 1", name="ck_schedule_concurrency_fencing_token"),
         sa.ForeignKeyConstraint(
             ["schedule_id"],
             ["schedules.schedule_id"],
