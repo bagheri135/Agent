@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -105,7 +105,7 @@ def test_schedule_occurrence_gets_stable_automatic_key(database) -> None:
 def test_occurrence_key_normalizes_equivalent_timezone_instants() -> None:
     schedule_id = "a8a6a5d7-77a4-4c19-8f10-4e5a5a4e0123"
     utc_instant = datetime(2026, 12, 22, 21, 30, tzinfo=UTC)
-    equivalent = utc_instant.astimezone(UTC) + timedelta(0)
+    equivalent = datetime(2026, 12, 22, 17, 30, tzinfo=timezone(timedelta(hours=-4)))
     assert schedule_occurrence_key(schedule_id, utc_instant) == schedule_occurrence_key(
         schedule_id, equivalent
     )
