@@ -9,7 +9,7 @@ from agent.core.config import get_settings
 ROOT = Path(__file__).resolve().parents[1]
 ALEMBIC_INI = ROOT / "alembic.ini"
 BASELINE_REVISION = "0001_initial_schema_baseline"
-REGISTRY_REVISION = "0004_schedule_definitions"
+REGISTRY_REVISION = "0005_task_idempotency"
 
 
 def make_config(database_path: Path) -> Config:
@@ -28,6 +28,7 @@ def test_alembic_config_points_to_versioned_migration_directory() -> None:
     assert (versions / "0002_agent_registry.py").is_file()
     assert (versions / "0003_durable_task_queue.py").is_file()
     assert (versions / "0004_schedule_definitions.py").is_file()
+    assert (versions / "0005_task_idempotency.py").is_file()
 
 
 def test_upgrade_head_creates_registry_schema_and_records_revision(tmp_path: Path) -> None:
@@ -90,6 +91,10 @@ def test_upgrade_and_downgrade_are_repeatable_for_fresh_databases(tmp_path: Path
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
             REGISTRY_REVISION,
         )
+        task_columns = {row[1] for row in connection.execute("PRAGMA table_info(tasks)")}
+        assert {"idempotency_key", "idempotency_payload_hash"} <= task_columns
+        indexes = {row[1] for row in connection.execute("PRAGMA index_list(tasks)")}
+        assert "uq_tasks_idempotency_key" in indexes
 
 
 def test_baseline_revision_remains_a_valid_immutable_root_revision() -> None:

@@ -175,6 +175,13 @@ class Task(Base):
         Index("ix_tasks_dispatch_order", "status", "priority", "queue_seq"),
         Index("ix_tasks_agent_status", "agent_id", "status"),
         Index("ix_tasks_created_at", "created_at"),
+        Index(
+            "uq_tasks_idempotency_key",
+            "idempotency_key",
+            unique=True,
+            sqlite_where=text("idempotency_key IS NOT NULL"),
+            postgresql_where=text("idempotency_key IS NOT NULL"),
+        ),
     )
 
     task_id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -193,6 +200,8 @@ class Task(Base):
     next_attempt_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     queue_seq: Mapped[int | None] = mapped_column(Integer, nullable=True)
     output_document: Mapped[Any | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    idempotency_payload_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
 

@@ -16,7 +16,7 @@ from agent.registry import AgentNameConflictError, AgentRegistry
 from agent.schedules import ScheduleService
 
 ROOT = Path(__file__).resolve().parents[1]
-ALEMBIC_HEAD = "0004_schedule_definitions"
+ALEMBIC_HEAD = "0005_task_idempotency"
 
 
 def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
