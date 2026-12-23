@@ -40,9 +40,7 @@ def test_upgrade_head_creates_registry_schema_and_records_revision(tmp_path: Pat
         version = connection.execute("SELECT version_num FROM alembic_version").fetchone()
         tables = {
             row[0]
-            for row in connection.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
-            )
+            for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
         }
 
     assert version == (REGISTRY_REVISION,)
@@ -95,7 +93,8 @@ def test_upgrade_and_downgrade_are_repeatable_for_fresh_databases(tmp_path: Path
         task_columns = {row[1] for row in connection.execute("PRAGMA table_info(tasks)")}
         assert {"idempotency_key", "idempotency_payload_hash"} <= task_columns
         assert "schedule_concurrency_locks" in {
-            row[0] for row in connection.execute(
+            row[0]
+            for row in connection.execute(
                 "SELECT name FROM sqlite_master WHERE type = 'table'"
             ).fetchall()
         }
