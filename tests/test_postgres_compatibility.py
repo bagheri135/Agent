@@ -132,6 +132,7 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             assert stored_schedule.agent_id == first.agent_id
         with database.session_scope() as session:
             from datetime import UTC, datetime
+
             from agent.concurrency import ScheduleConcurrencyService
             from agent.dispatch import DispatchLayer, TaskSubmission
 

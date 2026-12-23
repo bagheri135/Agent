@@ -1,4 +1,3 @@
-
 """Add fenced Schedule concurrency leases.
 
 Revision ID: 0006_schedule_concurrency

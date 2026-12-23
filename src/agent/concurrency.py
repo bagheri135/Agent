@@ -1,4 +1,3 @@
-
 """Database-backed, fenced Schedule concurrency leases.
 
 A Schedule may have at most one unexpired lease. This primitive is separate from
