@@ -174,7 +174,7 @@ class Task(Base):
         ),
         Index("ix_tasks_dispatch_order", "status", "priority", "queue_seq"),
         Index("ix_tasks_agent_status", "agent_id", "status"),
-        Index("ix_tasks_created_at", "created_at"),
+        Index("ix_tasks_created_at", "created_at"),\n        Index(\n            "uq_tasks_idempotency_key",\n            "idempotency_key",\n            unique=True,\n            sqlite_where=text("idempotency_key IS NOT NULL"),\n            postgresql_where=text("idempotency_key IS NOT NULL"),\n        ),
     )
 
     task_id: Mapped[str] = mapped_column(String(36), primary_key=True)
