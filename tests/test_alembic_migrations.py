@@ -40,9 +40,7 @@ def test_upgrade_head_creates_registry_schema_and_records_revision(tmp_path: Pat
         version = connection.execute("SELECT version_num FROM alembic_version").fetchone()
         tables = {
             row[0]
-            for row in connection.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
-            ).fetchall()
+            for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
         }
 
     assert version == (REGISTRY_REVISION,)
@@ -66,9 +64,7 @@ def test_downgrade_base_removes_domain_schema_and_revision_rows(tmp_path: Path) 
     with sqlite3.connect(database_path) as connection:
         tables = {
             row[0]
-            for row in connection.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
-            ).fetchall()
+            for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
         }
         version_rows = connection.execute("SELECT version_num FROM alembic_version").fetchall()
 

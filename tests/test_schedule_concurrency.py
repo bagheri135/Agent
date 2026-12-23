@@ -56,16 +56,22 @@ def _schedule_and_tasks(database: Database) -> tuple[str, str, str]:
         dispatch = DispatchLayer(session, AcceptTaskTypes())
         first = dispatch.enqueue(
             TaskSubmission(
-                agent_id=agent_id, task_type="example.echo", task_type_version=1,
-                input_document={"message": "one"}, source_kind="schedule",
+                agent_id=agent_id,
+                task_type="example.echo",
+                task_type_version=1,
+                input_document={"message": "one"},
+                source_kind="schedule",
                 schedule_id=schedule_id,
                 scheduled_for=datetime(2026, 12, 22, 12, 1, tzinfo=UTC),
             )
         )
         second = dispatch.enqueue(
             TaskSubmission(
-                agent_id=agent_id, task_type="example.echo", task_type_version=1,
-                input_document={"message": "two"}, source_kind="schedule",
+                agent_id=agent_id,
+                task_type="example.echo",
+                task_type_version=1,
+                input_document={"message": "two"},
+                source_kind="schedule",
                 schedule_id=schedule_id,
                 scheduled_for=datetime(2026, 12, 22, 12, 2, tzinfo=UTC),
             )
