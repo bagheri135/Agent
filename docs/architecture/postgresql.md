@@ -1,7 +1,7 @@
 # PostgreSQL Compatibility and Test Path
 
 **Status:** Accepted on main. PostgreSQL 16 compatibility is exercised by the dedicated integration test and CI service. SQLite remains the default local-first database.  
-**Scope:** Roadmap task `p3-postgres`; this validates the current Registry, migrations, configuration, and lifecycle path. It does not change the default database or configure production infrastructure.
+**Scope:** Roadmap task `p3-postgres` plus ongoing schema compatibility; this validates the current Registry, Task, Schedule, Execution migrations, configuration, and lifecycle path. It does not change the default database or configure production infrastructure.
 
 ## Test baseline
 
@@ -44,7 +44,7 @@ If interrupted after migration begins, discard and recreate the disposable datab
 
 ## Verified compatibility surface
 
-The PostgreSQL integration test covers the real Alembic chain, resulting schema, deferred circular Agent/configuration foreign keys, partial active-name unique index, Registry persistence and normalized uniqueness, timezone-aware timestamps, configuration revision updates, Enable/Stop/Archive lifecycle persistence, archived listing behavior, downgrade to base, and re-upgrade to head.
+The PostgreSQL integration test covers the real Alembic chain through revision 0008, resulting schema including the `executions` table, deferred circular Agent/configuration foreign keys, partial unique indexes, Registry persistence and normalized uniqueness, timezone-aware timestamps, configuration revision updates, Enable/Stop/Archive lifecycle persistence, archived listing behavior, downgrade to base, and re-upgrade to head.
 
 ## Dialect notes
 
