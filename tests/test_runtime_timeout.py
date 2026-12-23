@@ -81,7 +81,7 @@ def test_execution_context_external_cancellation() -> None:
         context.check_cancelled()
 
 
-def test_runtime_cooperative_timeout_persists_failure_and_distinct_result(database) -> None:
+def test_runtime_cooperative_timeout_schedules_retry_and_preserves_distinct_result(database) -> None:
     registry = TaskHandlerRegistry()
     registry.register("timeout.test", 1, CooperativeHandler())
     task_id = _queued(database, registry)
