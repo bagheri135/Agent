@@ -9,13 +9,13 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
 from uuid import UUID, uuid4
 
-from sqlalchemy import insert, select, update
+from sqlalchemy import insert, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
@@ -96,9 +96,16 @@ class DispatchLayer:
     execute inside Database.session_scope() (or an equivalent transaction).
     """
 
-    def __init__(self, session: Session, task_type_validator: TaskTypeValidator) -> None:
+    def __init__(
+        self,
+        session: Session,
+        task_type_validator: TaskTypeValidator,
+        *,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
         self._session = session
         self._task_type_validator = task_type_validator
+        self._clock = clock
 
     def enqueue(self, submission: TaskSubmission) -> TaskRecord:
         """Validate, persist, and atomically move one Task into the queued state."""
@@ -270,9 +277,16 @@ class DispatchLayer:
     def list_queued(self, *, limit: int = 100) -> list[TaskRecord]:
         """List queued Tasks in priority-descending, FIFO-within-priority order."""
         limit = _integer(limit, "limit", 1, 500)
+        now = self._clock()
+        if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
+            raise DispatchValidationError("dispatch clock must return a timezone-aware datetime")
+        now = now.astimezone(UTC)
         statement = (
             select(Task)
-            .where(Task.status == "queued")
+            .where(
+                Task.status == "queued",
+                or_(Task.next_attempt_at.is_(None), Task.next_attempt_at <= now),
+            )
             .order_by(Task.priority.desc(), Task.queue_seq.asc())
             .limit(limit)
         )
