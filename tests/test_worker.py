@@ -291,12 +291,14 @@ def test_concurrent_admission_never_exceeds_capacity() -> None:
     for thread in threads:
         thread.start()
     assert runtime.entered.wait(timeout=5)
+    assert len(rejected) == 7
+    assert worker.occupied == 1
+    assert len(worker.occupied_task_ids) == 1
+    runtime.release.set()
     for thread in threads:
         thread.join(timeout=5)
     assert all(not thread.is_alive() for thread in threads)
     assert len(accepted) == 1
     assert len(rejected) == 7
-    assert worker.occupied == 1
-    assert len(worker.occupied_task_ids) == 1
-    runtime.release.set()
-    assert worker.occupied == 1
+    assert worker.occupied == 0
+    assert worker.occupied_task_ids == set()
