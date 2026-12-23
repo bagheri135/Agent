@@ -245,6 +245,8 @@ def test_runtime_schedules_retry_with_exponential_backoff_and_cap(database) -> N
             assert task is not None
             assert task.status == "queued"
             assert task.queue_seq is not None
+            assert queued.queue_seq is not None
+            assert task.queue_seq > queued.queue_seq
             assert task.next_attempt_at == result.retry_at
             assert task.attempts_used == attempt
             assert task.output_document is None
