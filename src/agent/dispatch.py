@@ -137,9 +137,7 @@ class DispatchLayer:
         if submission.source_kind == "schedule" and idempotency_key is None:
             idempotency_key = schedule_occurrence_key(schedule_id, scheduled_for)
         if idempotency_key is not None:
-            idempotency_key = _non_empty_string(
-                idempotency_key, "idempotency_key", maximum=200
-            )
+            idempotency_key = _non_empty_string(idempotency_key, "idempotency_key", maximum=200)
         payload_hash = _submission_hash(
             agent_id=agent_id,
             task_type=task_type,
