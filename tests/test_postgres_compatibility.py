@@ -1,7 +1,9 @@
 """PostgreSQL compatibility acceptance test for the Phase 3 persistence layer."""
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 
 import pytest
 from alembic import command
@@ -16,7 +18,7 @@ from agent.registry import AgentNameConflictError, AgentRegistry
 from agent.schedules import ScheduleService
 
 ROOT = Path(__file__).resolve().parents[1]
-ALEMBIC_HEAD = "0005_task_idempotency"
+ALEMBIC_HEAD = "0006_schedule_concurrency"
 
 
 def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
@@ -44,6 +46,7 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             "queue_counters",
             "tasks",
             "schedules",
+            "schedule_concurrency_locks",
         }
         fks = {item["name"]: item for item in inspector.get_foreign_keys("agents")}
         assert fks["fk_agents_config"]["options"] == {"deferrable": True, "initially": "DEFERRED"}
@@ -127,6 +130,63 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             stored_schedule = ScheduleService(session).get_schedule(schedule.schedule_id)
             assert stored_schedule.trigger_document == {"expression": "*/10 * * * *"}
             assert stored_schedule.agent_id == first.agent_id
+        with database.session_scope() as session:
+            from datetime import UTC, datetime
+
+            from agent.concurrency import ScheduleConcurrencyService
+            from agent.dispatch import DispatchLayer, TaskSubmission
+
+            class _AcceptScheduled:
+                def validate_input(
+                    self, task_type: str, version: int, input_document: object
+                ) -> None:
+                    return None
+
+            dispatch = DispatchLayer(session, _AcceptScheduled())
+            first_scheduled_task = dispatch.enqueue(
+                TaskSubmission(
+                    agent_id=first.agent_id,
+                    task_type="example.echo",
+                    task_type_version=1,
+                    input_document={"message": "lease-one"},
+                    source_kind="schedule",
+                    schedule_id=schedule.schedule_id,
+                    scheduled_for=datetime(2026, 12, 22, 12, 10, tzinfo=UTC),
+                )
+            )
+            second_scheduled_task = dispatch.enqueue(
+                TaskSubmission(
+                    agent_id=first.agent_id,
+                    task_type="example.echo",
+                    task_type_version=1,
+                    input_document={"message": "lease-two"},
+                    source_kind="schedule",
+                    schedule_id=schedule.schedule_id,
+                    scheduled_for=datetime(2026, 12, 22, 12, 11, tzinfo=UTC),
+                )
+            )
+
+        barrier = Barrier(2)
+
+        def _try_acquire(task_id):
+            barrier.wait()
+            with database.session_scope() as concurrent_session:
+                return ScheduleConcurrencyService(concurrent_session).acquire(
+                    schedule.schedule_id, task_id
+                )
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            leases = list(
+                executor.map(
+                    _try_acquire,
+                    [first_scheduled_task.task_id, second_scheduled_task.task_id],
+                )
+            )
+        winners = [lease for lease in leases if lease is not None]
+        assert len(winners) == 1
+
+        with database.session_scope() as session:
+            assert ScheduleConcurrencyService(session).release(winners[0])
 
         with database.session_scope() as session:
             stopped = AgentLifecycleService(session).stop_agent(first.agent_id)
@@ -153,6 +213,7 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             "queue_counters",
             "tasks",
             "schedules",
+            "schedule_concurrency_locks",
         }
         with engine.connect() as connection:
             assert (

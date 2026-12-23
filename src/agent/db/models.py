@@ -206,6 +206,35 @@ class Task(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
 
 
+class ScheduleConcurrencyLock(Base):
+    """Fenced lease protecting one Schedule from overlapping Task execution."""
+
+    __tablename__ = "schedule_concurrency_locks"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["schedule_id"],
+            ["schedules.schedule_id"],
+            name="fk_schedule_concurrency_locks_schedule",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["task_id"],
+            ["tasks.task_id"],
+            name="fk_schedule_concurrency_locks_task",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint("fencing_token >= 1", name="ck_schedule_concurrency_fencing_token"),
+        Index("ix_schedule_concurrency_locks_expires_at", "expires_at"),
+    )
+
+    schedule_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    task_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    lease_token: Mapped[str] = mapped_column(String(36), nullable=False)
+    fencing_token: Mapped[int] = mapped_column(Integer, nullable=False)
+    acquired_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+
+
 class Schedule(Base):
     """Persistent timing definition that can produce future Task submissions."""
 
