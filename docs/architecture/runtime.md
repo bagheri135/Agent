@@ -62,7 +62,8 @@ or external-side-effect idempotency. Handlers should not assume that a database 
 an external side effect happened exactly once.
 
 The Runtime does not commit, roll back, open sessions, or log Handler exception messages.
-Its returned result exposes the exception class and a generic message, not exception text.
+Its returned result exposes the exception class, stable error kind, and a generic message,
+not exception text.
 
 ## Retry policy and error classification
 
@@ -85,8 +86,10 @@ The closed error catalog is:
 | `output_invalid` | No | Handler output violates the JSON contract |
 | `unclassified` | No | Any unknown or unlisted exception; fail closed |
 
-Handlers signal a transient condition only by raising `RetryableTaskError`. Arbitrary
-exceptions are not assumed transient. Permission, approval, policy, safety, and configuration
+Handlers signal a transient condition only by raising `RetryableTaskError` during execution.
+Exceptions raised during input validation are classified as non-retryable validation failures;
+exceptions raised during output validation are `output_invalid`. Arbitrary exceptions
+during execution are not assumed transient. Permission, approval, policy, safety, and configuration
 denials are non-retryable when those error sources are introduced by their owning phases.
 Timeout remains distinct from cancellation: timeout may retry; cancellation never does.
 
