@@ -2250,3 +2250,12 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Quality gates run locally: `uv sync --locked`; `uv run ruff check .`; `uv run ruff format --check .`; focused Worker/Runtime/Dispatch tests (37 passed); full suite (142 passed, 1 skipped; the skip is the PostgreSQL compatibility test because `AGENT_TEST_POSTGRES_URL` is unset); `uv build` (sdist + wheel); and `git diff --check origin/main...HEAD` (clean).
 - Scope exclusions: heartbeat/liveness, lease expiry, timeout/cancellation, retry, durable Execution history/result persistence, crash recovery, graceful shutdown/drain, new database schema/migrations, dependencies, Roadmap checkbox changes, and task inventory changes.
 - No official Roadmap checkbox has been changed. Independent technical review, exact-SHA Freebuff validation, and GitHub CI evidence are pending. Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
+
+### Independent Review Finding and Corrective Follow-up (2026-12-23)
+
+- ChatGPT reviewed PR #35 diff before assigning an independent validation target and found a race condition: concurrent calls to `WorkerManager.assign()` could both observe a free capacity slot before either reserved it, potentially exceeding the Worker capacity limit.
+- Corrected on `feature/p5-workers`: WorkerManager now synchronizes Worker registration/lookup/listing, lifecycle transitions, capacity candidate selection and reservation, and slot release with a reentrant lock. Runtime execution occurs outside the lock.
+- Added a deterministic barrier-based concurrency test with eight simultaneous admission attempts against capacity 1; exactly one call may enter the blocking Runtime, seven must be rejected, and capacity/task accounting must return to zero after release.
+- Updated `docs/architecture/worker.md` to specify lock-protected atomic selection/reservation and synchronized release.
+- Corrective commits: `ab9e038482c06098d79a24c655437d8544cbf3ea`, `bc923ebae6d22ae16d7d3cc44cec357d0a792aed`, `42ef9f1a2797db89cb5c3053a3ebc3bac5674fe8`, `b69ab5076ad6393d1fd17f47675f0528d760cfab`.
+- Updated exact validation target: `b69ab5076ad6393d1fd17f47675f0528d760cfab`. Independent Freebuff validation is now pending on this exact SHA. PR remains Draft/open; Roadmap remains unchanged and `p5-workers` unchecked.
