@@ -1,7 +1,9 @@
 """PostgreSQL compatibility acceptance test for the Phase 3 persistence layer."""
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 
 import pytest
 from alembic import command
@@ -139,22 +141,51 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
                 ) -> None:
                     return None
 
-            scheduled_task = DispatchLayer(session, _AcceptScheduled()).enqueue(
+            dispatch = DispatchLayer(session, _AcceptScheduled())
+            first_scheduled_task = dispatch.enqueue(
                 TaskSubmission(
                     agent_id=first.agent_id,
                     task_type="example.echo",
                     task_type_version=1,
-                    input_document={"message": "lease"},
+                    input_document={"message": "lease-one"},
                     source_kind="schedule",
                     schedule_id=schedule.schedule_id,
                     scheduled_for=datetime(2026, 12, 22, 12, 10, tzinfo=UTC),
                 )
             )
-            lease_service = ScheduleConcurrencyService(session)
-            lease = lease_service.acquire(schedule.schedule_id, scheduled_task.task_id)
-            assert lease is not None and lease.fencing_token == 1
-            assert lease_service.acquire(schedule.schedule_id, scheduled_task.task_id) is None
-            assert lease_service.release(lease)
+            second_scheduled_task = dispatch.enqueue(
+                TaskSubmission(
+                    agent_id=first.agent_id,
+                    task_type="example.echo",
+                    task_type_version=1,
+                    input_document={"message": "lease-two"},
+                    source_kind="schedule",
+                    schedule_id=schedule.schedule_id,
+                    scheduled_for=datetime(2026, 12, 22, 12, 11, tzinfo=UTC),
+                )
+            )
+
+        barrier = Barrier(2)
+
+        def _try_acquire(task_id):
+            barrier.wait()
+            with database.session_scope() as concurrent_session:
+                return ScheduleConcurrencyService(concurrent_session).acquire(
+                    schedule.schedule_id, task_id
+                )
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            leases = list(
+                executor.map(
+                    _try_acquire,
+                    [first_scheduled_task.task_id, second_scheduled_task.task_id],
+                )
+            )
+        winners = [lease for lease in leases if lease is not None]
+        assert len(winners) == 1
+
+        with database.session_scope() as session:
+            assert ScheduleConcurrencyService(session).release(winners[0])
 
         with database.session_scope() as session:
             stopped = AgentLifecycleService(session).stop_agent(first.agent_id)
