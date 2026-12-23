@@ -85,6 +85,7 @@ def test_failed_dispatch_does_not_advance_cursor_and_retries_same_occurrence(dat
     first = MinuteScheduler(database, failing_callback).run_tick(cutoff)
     assert first.due_count == 1
     assert first.schedule_errors == 1
+    assert first.schedules_with_backlog == 1
 
     recovered: list[DueOccurrence] = []
     second = MinuteScheduler(database, recovered.append).run_tick(cutoff)

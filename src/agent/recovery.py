@@ -110,7 +110,7 @@ class ScheduleRecoveryService:
                     schedule.schedule_id,
                     occurrence.isoformat(),
                 )
-                return emitted, False, True
+                return emitted, True, True
             cursor = occurrence
             emitted += 1
             occurrence = next_fire_time(
