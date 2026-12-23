@@ -8,7 +8,7 @@ from threading import Barrier
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, func, inspect, select
 from sqlalchemy.engine import make_url
 
 from agent.configuration import AgentConfigurationService
@@ -22,7 +22,7 @@ ALEMBIC_HEAD = "0007_schedule_recovery_cursors"
 
 
 def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
-    """Exercise the real migration and Registry path against a disposable PostgreSQL DB."""
+    """Exercise migrations and Registry against a disposable PostgreSQL DB."""
     database_url = os.getenv("AGENT_TEST_POSTGRES_URL")
     if not database_url:
         pytest.skip("set AGENT_TEST_POSTGRES_URL to run the PostgreSQL compatibility test")
@@ -50,7 +50,10 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             "schedule_recovery_cursors",
         }
         fks = {item["name"]: item for item in inspector.get_foreign_keys("agents")}
-        assert fks["fk_agents_config"]["options"] == {"deferrable": True, "initially": "DEFERRED"}
+        assert fks["fk_agents_config"]["options"] == {
+            "deferrable": True,
+            "initially": "DEFERRED",
+        }
         with engine.connect() as connection:
             indexdef = connection.exec_driver_sql(
                 "SELECT indexdef FROM pg_indexes "
@@ -188,6 +191,46 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
 
         with database.session_scope() as session:
             assert ScheduleConcurrencyService(session).release(winners[0])
+
+        from agent.db.models import Task
+        from agent.dispatch import (
+            DispatchLayer,
+            TaskSubmission,
+            schedule_occurrence_key,
+        )
+
+        duplicate_instant = datetime(2026, 12, 22, 12, 12, tzinfo=UTC)
+        duplicate_key = schedule_occurrence_key(str(schedule.schedule_id), duplicate_instant)
+        duplicate_barrier = Barrier(2)
+
+        class _AcceptDuplicate:
+            def validate_input(self, task_type: str, version: int, input_document: object) -> None:
+                assert (task_type, version) == ("example.echo", 1)
+
+        def _enqueue_same_occurrence():
+            duplicate_barrier.wait()
+            with database.session_scope() as concurrent_session:
+                return DispatchLayer(concurrent_session, _AcceptDuplicate()).enqueue(
+                    TaskSubmission(
+                        agent_id=first.agent_id,
+                        task_type="example.echo",
+                        task_type_version=1,
+                        input_document={"message": "concurrent duplicate"},
+                        source_kind="schedule",
+                        schedule_id=schedule.schedule_id,
+                        scheduled_for=duplicate_instant,
+                    )
+                )
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            duplicate_tasks = list(executor.map(lambda _: _enqueue_same_occurrence(), range(2)))
+        assert duplicate_tasks[0].task_id == duplicate_tasks[1].task_id
+        assert duplicate_tasks[0].idempotency_key == duplicate_key
+        with database.session_scope() as session:
+            duplicate_count = session.scalar(
+                select(func.count()).select_from(Task).where(Task.idempotency_key == duplicate_key)
+            )
+            assert duplicate_count == 1
 
         with database.session_scope() as session:
             stopped = AgentLifecycleService(session).stop_agent(first.agent_id)

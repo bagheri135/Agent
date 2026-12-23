@@ -2197,3 +2197,23 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - After merge, only the existing `p4-recovery` checkbox was checked in the authoritative `docs/roadmap/Agent_Roadmap.html`. Roadmap synchronization commit: `fc6bdb7f9eaf3a25698629c63548b73a3ab04c23`. The Roadmap task inventory, identifiers, titles, order, phases, and scope were not changed. Progress is now 52/131 tasks (approximately 40%); Phase 4 is 7/8. `p4-tests` remains the sole open task in Phase 4.
 - Mission `p4-recovery` is accepted, merged, roadmap-closed, and complete. The next authorized task in strict Roadmap order is Phase 4 `p4-tests` — «تست زمان‌بندی، فشار، هم‌زمانی و بازیابی». No later task is authorized until it is independently accepted and closed.
 - Freebuff remains validation-only. ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
+
+
+## 53. Phase 4 p4-tests — Scheduler, Pressure, Concurrency, and Recovery Acceptance Tests In Progress (2026-12-23)
+
+- Mission: implement only the existing official Roadmap task `p4-tests` — «تست زمان‌بندی، فشار، هم‌زمانی و بازیابی». Baseline: `6201f4f57d2d1bf2e1674210db5f4f0cfa905fb5`; branch: `feature/p4-tests`. The authoritative Roadmap checkbox remains unchecked.
+- Scope is acceptance testing of the existing Phase 4 scheduler/Dispatch/recovery/concurrency contracts. Production behavior, APIs, schema, dependencies, roadmap task inventory, and later-phase Worker/Runtime functionality are out of scope. If a test exposes a product defect, stop and report the evidence before changing production code or expanding scope.
+- Test coverage added:
+  - `tests/test_phase4_scheduler_acceptance.py`: deterministic minute-boundary/late-wakeup behavior; multi-Schedule pressure with the 60-occurrence per-Schedule per-tick bound and retained backlog; end-to-end durable Dispatch + recovery across closing and reopening the SQLite database, with stable unique occurrence keys and queue sequence continuity.
+  - `tests/test_postgres_compatibility.py`: simultaneous PostgreSQL Dispatch of the same Schedule occurrence must return the same Task ID and persist exactly one row for its idempotency key. Existing PostgreSQL migration, lifecycle, and Schedule lease contention coverage remains in place.
+  - Existing `tests/test_minute_scheduler.py`, `tests/test_schedule_concurrency.py`, `tests/test_dispatch_idempotency.py`, and PostgreSQL compatibility coverage remain part of the acceptance suite.
+- Acceptance criteria:
+  1. Deterministic scheduler timing tests prove boundary delay and late-wakeup catch-up without wall-clock sleeps.
+  2. Pressure tests prove each Schedule is bounded to at most 60 recovered occurrences per tick, independent Schedules make progress, backlog is retained, and replay order is chronological with no duplicate occurrence timestamps.
+  3. Concurrent PostgreSQL Dispatch for one identical Schedule occurrence returns one canonical Task and persists exactly one row; existing concurrent lease acquisition admits exactly one live owner and rejects stale fencing tokens.
+  4. Restart/recovery integration closes and reopens the database, resumes from the durable cursor, drains the remaining backlog, preserves monotonic queue sequence, and creates exactly one Task per occurrence key.
+  5. Full CI runs Ruff lint/format, the complete pytest suite with PostgreSQL 16 enabled, and package build successfully on the exact reviewed PR head.
+  6. No production source, migration, dependency, public API, Roadmap checkbox, task identifier/title/order, or later-phase scope changes are permitted for this test-only mission.
+- Initial implementation commits: `33046b27879674f50165d15cd9dab68b824dea03` (SQLite timing/pressure/restart acceptance tests) and `92c69498cbda03e6094874772d6bcde6fdbbe80c` (PostgreSQL concurrent occurrence deduplication test). These are implementation commits, not acceptance/merge approval. Exact-head validation is pending.
+- Freebuff remains validation-only: pull the exact branch head, verify clean tree and remote/target/HEAD equality, run the prescribed checks, and report raw evidence. Do not edit files, commit, push, alter Roadmap checkboxes, or merge.
+- ChatGPT owns independent review, any in-scope test corrections, Git operations, and eventual Roadmap/state synchronization. No later Roadmap task is authorized until p4-tests is independently accepted and closed.
