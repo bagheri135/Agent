@@ -8,7 +8,7 @@ from threading import Barrier
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, func, inspect, select
 from sqlalchemy.engine import make_url
 
 from agent.configuration import AgentConfigurationService
@@ -188,6 +188,44 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
 
         with database.session_scope() as session:
             assert ScheduleConcurrencyService(session).release(winners[0])
+
+        from agent.db.models import Task
+        from agent.dispatch import DispatchLayer, TaskSubmission, schedule_occurrence_key
+
+        duplicate_instant = datetime(2026, 12, 22, 12, 12, tzinfo=UTC)
+        duplicate_key = schedule_occurrence_key(str(schedule.schedule_id), duplicate_instant)
+        duplicate_barrier = Barrier(2)
+
+        class _AcceptDuplicate:
+            def validate_input(
+                self, task_type: str, version: int, input_document: object
+            ) -> None:
+                assert (task_type, version) == ("example.echo", 1)
+
+        def _enqueue_same_occurrence():
+            duplicate_barrier.wait()
+            with database.session_scope() as concurrent_session:
+                return DispatchLayer(concurrent_session, _AcceptDuplicate()).enqueue(
+                    TaskSubmission(
+                        agent_id=first.agent_id,
+                        task_type="example.echo",
+                        task_type_version=1,
+                        input_document={"message": "concurrent duplicate"},
+                        source_kind="schedule",
+                        schedule_id=schedule.schedule_id,
+                        scheduled_for=duplicate_instant,
+                    )
+                )
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            duplicate_tasks = list(executor.map(lambda _: _enqueue_same_occurrence(), range(2)))
+        assert duplicate_tasks[0].task_id == duplicate_tasks[1].task_id
+        assert duplicate_tasks[0].idempotency_key == duplicate_key
+        with database.session_scope() as session:
+            duplicate_count = session.scalar(
+                select(func.count()).select_from(Task).where(Task.idempotency_key == duplicate_key)
+            )
+            assert duplicate_count == 1
 
         with database.session_scope() as session:
             stopped = AgentLifecycleService(session).stop_agent(first.agent_id)
