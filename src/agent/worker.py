@@ -157,18 +157,22 @@ class WorkerManager:
             worker.transition("stopped")
             return worker
 
+    def _reserve_capacity(self, task_id: UUID) -> Worker:
+        """Atomically select a ready Worker and reserve one capacity slot."""
+        with self._lock:
+            for worker in self._workers.values():
+                if worker.can_accept:
+                    worker.occupied_task_ids.add(task_id)
+                    worker.occupied += 1
+                    return worker
+        raise WorkerUnavailableError("no ready Worker with free capacity")
+
     def assign(self, task_id: UUID | str) -> WorkerAssignment:
         """Assign one Task to the first ready Worker with a free capacity slot."""
         identifier = _uuid_or_str(task_id, "task_id")
         if self._runtime is None:
             raise WorkerUnavailableError("Worker assignment requires an AgentRuntime")
-        with self._lock:
-            candidates = [worker for worker in self._workers.values() if worker.can_accept]
-            if not candidates:
-                raise WorkerUnavailableError("no ready Worker with free capacity")
-            worker = candidates[0]
-            worker.occupied_task_ids.add(identifier)
-            worker.occupied += 1
+        worker = self._reserve_capacity(identifier)
         try:
             result = self._runtime.run(identifier)
         finally:
