@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Column, DateTime, ForeignKey, MetaData, String, Table, select
+from sqlalchemy import Column, DateTime, MetaData, String, Table, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
@@ -23,12 +23,7 @@ _metadata = MetaData()
 _recovery_cursors = Table(
     "schedule_recovery_cursors",
     _metadata,
-    Column(
-        "schedule_id",
-        String(36),
-        ForeignKey("schedules.schedule_id", ondelete="RESTRICT"),
-        primary_key=True,
-    ),
+    Column("schedule_id", String(36), primary_key=True),
     Column("last_dispatched_at", DateTime(timezone=True), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
 )
