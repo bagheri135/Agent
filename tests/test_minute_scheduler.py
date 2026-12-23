@@ -58,11 +58,15 @@ def test_minute_tick_emits_every_occurrence_in_last_completed_minute(database) -
         datetime(2026, 1, 1, 12, 0, 30, tzinfo=UTC),
         datetime(2026, 1, 1, 12, 1, tzinfo=UTC),
     ]
-    assert all(item.schedule.schedule_id == schedule.schedule_id for item in emitted)
+    assert all(
+        item.schedule.schedule_id == schedule.schedule_id for item in emitted
+    )
 
 
 def test_minute_tick_does_not_catch_up_older_missed_windows(database) -> None:
-    _create_schedule(database, start_at="2026-01-01T12:00:00Z", every_seconds=60)
+    _create_schedule(
+        database, start_at="2026-01-01T12:00:00Z", every_seconds=60
+    )
     emitted: list[DueOccurrence] = []
     scheduler = MinuteScheduler(database, emitted.append)
 
