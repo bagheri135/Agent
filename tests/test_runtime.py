@@ -448,9 +448,9 @@ def test_execution_final_outcomes_are_immutable_and_retained(database) -> None:
     with database.session_scope() as session:
         execution = session.get(Execution, str(result.execution_id))
         assert execution is not None
-        execution.result_document = {"rewritten": True}
         with pytest.raises(ValueError, match="final Execution records are immutable"):
             with session.begin_nested():
+                execution.result_document = {"rewritten": True}
                 session.flush()
 
     with database.session_scope() as session:
