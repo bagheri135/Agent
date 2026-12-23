@@ -2267,3 +2267,13 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Corrected the test synchronization: rejected attempts are now protected by a Lock and signal an Event only after all seven expected rejections have been recorded; the main test waits for that Event before asserting. Added the missing Ruff-required blank line between tests.
 - Correction commit: `5763e11c594bc21cc366a362e8f6167fa871abef`.
 - New exact validation target: `5763e11c594bc21cc366a362e8f6167fa871abef`. Freebuff must pull and rerun the same validation gates against this SHA. No roadmap checkbox has changed; PR #35 remains open and unmerged.
+
+
+### Second Concurrency-Test Failure and Corrective Revision (2026-12-23)
+
+- Third-round exact-SHA validation on `4b1cb14eb5dc9fe3137aea1a27384b0457f3b963` again failed only in `test_concurrent_admission_never_exceeds_capacity`. Ruff lint/format, dependency sync, package build, and diff check passed; full suite was 142 passed, 1 failed, 1 skipped (PostgreSQL unavailable locally).
+- Review of the actual test shows the assertion raced with the worker threads: after the first Runtime call signalled `entered`, the main test immediately asserted that seven other threads had already recorded rejection. The Event did not establish that those admission attempts had completed. The Runtime timeout traceback was secondary: the test failed before releasing the deliberately blocked Runtime.
+- The WorkerManager already used an RLock around candidate selection and reservation. To make the invariant explicit and auditable, selection plus increment/add is now encapsulated in `_reserve_capacity(task_id)`, which performs the entire operation under the manager lock; Runtime execution remains outside the lock and slot release remains synchronized.
+- Replaced the racy test assertion with a completion Event signalled only after all seven expected rejections are recorded, protected the rejection list with a Lock, and placed Runtime release/thread joins in a `finally` block so failures cannot strand blocked threads.
+- Corrective commits: `8a79768c23aef80aa1b6f44f11b7cb30f7e96857` (atomic reservation helper) and `72c1c0f045375fc75d03b7660440f86c3080f8fc` (deterministic test synchronization).
+- New exact validation target will be the subsequent commit that records this update in `PROJECT_STATE.md`. PR #35 remains Draft/open; the official Roadmap checkbox remains unchecked. No later task is authorized.
