@@ -101,7 +101,9 @@ def test_upgrade_and_downgrade_are_repeatable_for_fresh_databases(tmp_path: Path
                 "SELECT name FROM sqlite_master WHERE type = 'table'"
             ).fetchall()
         }
-        indexes = {row[1] for row in connection.execute("PRAGMA index_list(tasks)")}
+        indexes = {
+            row[1] for row in connection.execute("PRAGMA index_list(tasks)")
+        }
         assert "uq_tasks_idempotency_key" in indexes
 
 
