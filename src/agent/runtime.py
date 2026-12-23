@@ -168,12 +168,17 @@ class AgentRuntime:
             raise RuntimeErrorBase("durable queue sequence counter is missing")
         return int(value)
 
-    def run(self, task_id: UUID | str) -> RuntimeResult:
+    def run(
+        self, task_id: UUID | str, *, worker_id: UUID | str | None = None
+    ) -> RuntimeResult:
         """Execute one queued Task at most once through this transactional claim."""
         try:
             identifier = task_id if isinstance(task_id, UUID) else UUID(task_id)
+            worker_identifier = (
+                None if worker_id is None else (worker_id if isinstance(worker_id, UUID) else UUID(worker_id))
+            )
         except (TypeError, ValueError, AttributeError) as error:
-            raise RuntimeValidationError("task_id must be a UUID") from error
+            raise RuntimeValidationError("task_id and worker_id must be UUIDs") from error
 
         task = self._session.scalar(
             select(Task).where(Task.task_id == str(identifier)).with_for_update()
@@ -217,7 +222,7 @@ class AgentRuntime:
             task_id=str(identifier),
             attempt_number=task.attempts_used,
             state="running",
-            worker_id=None,
+            worker_id=None if worker_identifier is None else str(worker_identifier),
             created_at=started_at,
             started_at=started_at,
             finished_at=None,
