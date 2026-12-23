@@ -180,7 +180,9 @@ class AgentRuntime:
                 else worker_id if isinstance(worker_id, UUID) else UUID(worker_id)
             )
         except (TypeError, ValueError, AttributeError) as error:
-            raise RuntimeValidationError("task_id and worker_id must be UUIDs") from error
+            raise RuntimeValidationError(
+                "task_id and worker_id must be UUIDs"
+            ) from error
 
         task = self._session.scalar(
             select(Task).where(Task.task_id == str(identifier)).with_for_update()
