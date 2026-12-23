@@ -2259,3 +2259,11 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Updated `docs/architecture/worker.md` to specify lock-protected atomic selection/reservation and synchronized release.
 - Corrective commits: `ab9e038482c06098d79a24c655437d8544cbf3ea`, `bc923ebae6d22ae16d7d3cc44cec357d0a792aed`, `42ef9f1a2797db89cb5c3053a3ebc3bac5674fe8`, `b69ab5076ad6393d1fd17f47675f0528d760cfab`.
 - Updated exact validation target: `b69ab5076ad6393d1fd17f47675f0528d760cfab`. Independent Freebuff validation is now pending on this exact SHA. PR remains Draft/open; Roadmap remains unchanged and `p5-workers` unchecked.
+
+
+### Validation Failure and Deterministic Test Correction (2026-12-23)
+
+- Freebuff's exact-SHA validation of `5cd8226d692d3c6df698ebd8b659fb44aae821b3` failed: Ruff format reported `tests/test_worker.py` needing reformatting, and the concurrency test failed because it asserted seven rejections before all competing threads had completed their admission attempts. Full suite: 142 passed, 1 failed, 1 skipped; package build and diff check passed.
+- Corrected the test synchronization: rejected attempts are now protected by a Lock and signal an Event only after all seven expected rejections have been recorded; the main test waits for that Event before asserting. Added the missing Ruff-required blank line between tests.
+- Correction commit: `5763e11c594bc21cc366a362e8f6167fa871abef`.
+- New exact validation target: `5763e11c594bc21cc366a362e8f6167fa871abef`. Freebuff must pull and rerun the same validation gates against this SHA. No roadmap checkbox has changed; PR #35 remains open and unmerged.
