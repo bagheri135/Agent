@@ -223,12 +223,15 @@ class DispatchLayer:
             dialect = self._session.get_bind().dialect.name
             statement = sqlite_insert(Task) if dialect == "sqlite" else pg_insert(Task)
             result = self._session.execute(
-                statement.values(**values).on_conflict_do_nothing(
+                statement.values(**values)
+                .on_conflict_do_nothing(
                     index_elements=[Task.idempotency_key],
                     index_where=Task.idempotency_key.is_not(None),
                 )
+                .returning(Task.task_id)
             )
-            if result.rowcount == 0:
+            inserted_task_id = result.scalar_one_or_none()
+            if inserted_task_id is None:
                 existing = self._session.scalar(
                     select(Task).where(Task.idempotency_key == idempotency_key)
                 )
