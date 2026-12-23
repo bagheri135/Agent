@@ -1,5 +1,5 @@
 from pathlib import Path
-from threading import Event, Thread
+from threading import Barrier, Event, Lock, Thread
 from uuid import UUID, uuid4
 
 import pytest
@@ -268,16 +268,16 @@ def test_assign_releases_capacity_after_failed_execution(database) -> None:
 
 
 def test_concurrent_admission_never_exceeds_capacity() -> None:
-    from threading import Barrier
-
     runtime = FakeBlockingRuntime()
     manager = WorkerManager(runtime=runtime)
     worker = manager.register_worker(capacity=1)
     manager.start_worker(worker.worker_id)
     manager.complete_registration(worker.worker_id)
     barrier = Barrier(8)
+    rejected_lock = Lock()
     accepted: list[UUID] = []
     rejected: list[UUID] = []
+    all_attempts_finished = Event()
 
     def attempt(task_id: UUID) -> None:
         barrier.wait(timeout=5)
@@ -285,19 +285,28 @@ def test_concurrent_admission_never_exceeds_capacity() -> None:
             manager.assign(task_id)
             accepted.append(task_id)
         except WorkerUnavailableError:
-            rejected.append(task_id)
+            with rejected_lock:
+                rejected.append(task_id)
+                if len(rejected) == 7:
+                    all_attempts_finished.set()
 
     task_ids = [uuid4() for _ in range(8)]
     threads = [Thread(target=attempt, args=(task_id,)) for task_id in task_ids]
     for thread in threads:
         thread.start()
-    assert runtime.entered.wait(timeout=5)
-    assert len(rejected) == 7
-    assert worker.occupied == 1
-    assert len(worker.occupied_task_ids) == 1
-    runtime.release.set()
-    for thread in threads:
-        thread.join(timeout=5)
+
+    try:
+        assert runtime.entered.wait(timeout=5)
+        assert all_attempts_finished.wait(timeout=5)
+        assert len(accepted) == 0
+        assert len(rejected) == 7
+        assert worker.occupied == 1
+        assert len(worker.occupied_task_ids) == 1
+    finally:
+        runtime.release.set()
+        for thread in threads:
+            thread.join(timeout=5)
+
     assert all(not thread.is_alive() for thread in threads)
     assert len(accepted) == 1
     assert len(rejected) == 7
