@@ -87,13 +87,16 @@ def test_runtime_cooperative_timeout_persists_failure_and_distinct_result(databa
     task_id = _queued(database, registry)
     with database.session_scope() as session:
         result = AgentRuntime(session, registry, timeout_seconds=0.03).run(task_id)
-    assert result.status == "timed_out"
+    assert result.status == "retry_scheduled"
     assert result.error_type == "ExecutionTimeoutError"
+    assert result.error_kind == "timeout"
+    assert result.retry_at is not None
     with database.session_scope() as session:
         from agent.db.models import Task
 
         task = session.get(Task, str(task_id))
-        assert task is not None and task.status == "failed"
+        assert task is not None and task.status == "queued"
+        assert task.next_attempt_at == result.retry_at
         assert task.output_document is None
 
 
@@ -128,7 +131,7 @@ def test_worker_releases_capacity_after_runtime_timeout(database) -> None:
         manager.start_worker(worker.worker_id)
         manager.complete_registration(worker.worker_id)
         assignment = manager.assign(task_id)
-        assert assignment.runtime_result.status == "timed_out"
+        assert assignment.runtime_result.status == "retry_scheduled"
         assert worker.occupied == 0
         assert worker.occupied_task_ids == set()
 
