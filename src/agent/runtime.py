@@ -6,7 +6,7 @@ import json
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from threading import Event
 from typing import Any, Protocol
 from uuid import UUID
@@ -14,7 +14,7 @@ from uuid import UUID
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from agent.db.models import Task
+from agent.db.models import QueueCounter, Task
 from agent.execution_control import (
     ExecutionCancelledError,
     ExecutionContext,
@@ -32,6 +32,14 @@ class RuntimeValidationError(RuntimeErrorBase, ValueError):
 
 class TaskNotFoundError(RuntimeErrorBase):
     """Raised when the requested Task does not exist."""
+
+
+class TaskNotReadyError(RuntimeErrorBase):
+    """Raised when a queued Task is not yet eligible for its next attempt."""
+
+
+class RetryableTaskError(RuntimeErrorBase):
+    """Explicit signal that a Handler failed for a transient, retryable reason."""
 
 
 class TaskStateError(RuntimeErrorBase):
@@ -111,15 +119,16 @@ class RuntimeResult:
     output_document: Any | None = None
     error_type: str | None = None
     error_message: str | None = None
+    error_kind: str | None = None
+    retry_at: datetime | None = None
 
 
 class AgentRuntime:
     """Claim and execute one queued Task inside the caller's database transaction.
 
     The caller owns commit/rollback (normally Database.session_scope). The Task's
-    running and terminal updates therefore commit atomically. Durable per-attempt
-    history, worker ownership, retry, and recovery are separate roadmap deliverables
-    and are intentionally not implemented here.
+    claim and retry/terminal updates therefore commit atomically. Durable per-attempt
+    history, worker ownership, and crash recovery remain separate roadmap deliverables.
     """
 
     def __init__(
@@ -141,6 +150,19 @@ class AgentRuntime:
         except ValueError as error:
             raise RuntimeValidationError(str(error)) from error
 
+    def _allocate_queue_seq(self) -> int:
+        """Allocate a new global FIFO sequence for a scheduled retry."""
+        result = self._session.execute(
+            update(QueueCounter)
+            .where(QueueCounter.counter_id == 1)
+            .values(value=QueueCounter.value + 1)
+            .returning(QueueCounter.value)
+        )
+        value = result.scalar_one_or_none()
+        if value is None:
+            raise RuntimeErrorBase("durable queue sequence counter is missing")
+        return int(value)
+
     def run(self, task_id: UUID | str) -> RuntimeResult:
         """Execute one queued Task at most once through this transactional claim."""
         try:
@@ -157,12 +179,15 @@ class AgentRuntime:
             raise TaskStateError("only queued Tasks can be executed")
 
         now = _utc_now(self._clock)
+        if task.next_attempt_at is not None and task.next_attempt_at > now:
+            raise TaskNotReadyError("Task retry delay has not elapsed")
         claimed = self._session.execute(
             update(Task)
             .where(Task.task_id == str(identifier), Task.status == "queued")
             .values(
                 status="running",
                 queue_seq=None,
+                next_attempt_at=None,
                 attempts_used=Task.attempts_used + 1,
                 updated_at=now,
             )
@@ -179,36 +204,62 @@ class AgentRuntime:
         if task is None:
             raise TaskNotFoundError("Task disappeared after it was claimed")
 
+        phase = "handler_resolution"
         try:
             handler = self._handlers.resolve(task.task_type, task.task_type_version)
             self._execution_context.check_cancelled()
+            phase = "input_validation"
             handler.validate_input(task.input_document)
+            phase = "execution"
             execute_with_context = getattr(handler, "execute_with_context", None)
             if callable(execute_with_context):
                 output = execute_with_context(task.input_document, self._execution_context)
             else:
                 output = handler.execute(task.input_document)
             self._execution_context.check_cancelled()
+            phase = "output_validation"
             _validate_output(output)
         except Exception as error:
-            task.status = "failed"
-            task.output_document = None
-            task.updated_at = _utc_now(self._clock)
-            if isinstance(error, ExecutionTimeoutError):
-                status = "timed_out"
-                message = "Task Handler execution exceeded its deadline"
-            elif isinstance(error, ExecutionCancelledError):
-                status = "cancelled"
-                message = "Task Handler execution was cancelled"
+            finished_at = _utc_now(self._clock)
+            error_kind = _classify_error(error, phase=phase)
+            retry_policy = task.retry_policy
+            max_attempts = retry_policy["max_attempts"]
+            retry_at: datetime | None = None
+            if error_kind in _RETRYABLE_ERROR_KINDS and task.attempts_used < max_attempts:
+                retry_number = task.attempts_used
+                base_delay = retry_policy["retry_base_delay_seconds"]
+                max_delay = retry_policy["retry_max_delay_seconds"]
+                delay_seconds = min(base_delay * (2 ** (retry_number - 1)), max_delay)
+                retry_at = finished_at + timedelta(seconds=delay_seconds)
+                queue_seq = self._allocate_queue_seq()
+                task.status = "queued"
+                task.queue_seq = queue_seq
+                task.next_attempt_at = retry_at
+                status = "retry_scheduled"
+                message = "Task failed with a retryable error; another attempt was scheduled"
             else:
-                status = "failed"
-                message = "Task Handler execution failed"
+                task.status = "failed"
+                task.queue_seq = None
+                task.next_attempt_at = None
+                if isinstance(error, ExecutionTimeoutError):
+                    status = "timed_out"
+                    message = "Task Handler execution exceeded its deadline"
+                elif isinstance(error, ExecutionCancelledError):
+                    status = "cancelled"
+                    message = "Task Handler execution was cancelled"
+                else:
+                    status = "failed"
+                    message = "Task Handler execution failed"
+            task.output_document = None
+            task.updated_at = finished_at
             return RuntimeResult(
                 task_id=identifier,
                 status=status,
                 attempts_used=task.attempts_used,
                 error_type=type(error).__name__,
                 error_message=message,
+                error_kind=error_kind,
+                retry_at=retry_at,
             )
 
         task.status = "succeeded"
@@ -220,6 +271,26 @@ class AgentRuntime:
             attempts_used=task.attempts_used,
             output_document=output,
         )
+
+
+_RETRYABLE_ERROR_KINDS = frozenset({"timeout", "temporary_unavailable", "lease_expired"})
+
+
+def _classify_error(error: Exception, *, phase: str) -> str:
+    """Map known failures to the closed retryability catalog; unknowns fail closed."""
+    if isinstance(error, ExecutionTimeoutError):
+        return "timeout"
+    if isinstance(error, ExecutionCancelledError):
+        return "cancelled"
+    if isinstance(error, TaskTypeNotRegisteredError):
+        return "task_type_unknown"
+    if phase == "input_validation":
+        return "validation_failed"
+    if phase == "output_validation":
+        return "output_invalid"
+    if isinstance(error, RetryableTaskError):
+        return "temporary_unavailable"
+    return "unclassified"
 
 
 def _utc_now(clock: Callable[[], datetime]) -> datetime:

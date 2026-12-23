@@ -22,4 +22,9 @@ Dispatch validates a submission, verifies its owning Agent is enabled, snapshots
 5. For a newly inserted Task, atomically allocate the queue sequence and transition pending to queued in the same transaction.
 6. Commit through caller-owned `Database.session_scope()`; errors roll back the Task and counter increment together.
 
-Queue ordering remains priority descending then queue sequence ascending. Idempotency does not add Task execution, Worker claiming, retry runtime, leases, recovery, or external exactly-once guarantees.
+Queue ordering remains priority descending then queue sequence ascending. `list_queued()`
+excludes Tasks whose `next_attempt_at` is in the future; a retry becomes visible when its
+UTC backoff expires. Runtime independently checks due time before claiming, so direct Worker
+assignment cannot bypass backoff. A retry retains the same Task identity and immutable input
+and receives a fresh queue sequence. Idempotency does not add Worker leases, recovery, or
+external exactly-once guarantees.
