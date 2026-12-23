@@ -1,0 +1,74 @@
+# Worker Management Contract
+
+## Scope
+
+This contract defines the local in-process Worker layer (roadmap task `p5-workers`).
+Worker lifecycle, capacity, and assignment are implemented in `src/agent/worker.py`.
+The AgentRuntime remains responsible for executing one already-queued Task through a
+registered, version-specific Task Handler. Dispatch remains responsible for Task
+admission and queue ordering. The Worker layer coordinates execution and capacity
+without duplicating Runtime responsibilities.
+
+## Worker identity and registration
+
+Every Worker has a `worker_id`. The identifier is a system-generated RFC 9562 UUID
+(UUIDv4 default), stored in canonical lowercase form. It is immutable, globally
+unique, and never reused. It is a reference key, not a credential.
+
+A Worker is created with `WorkerManager.register_worker(capacity=...)`. Capacity must
+be an integer from 1 to 1000. The Worker starts in the `starting` state.
+
+## Lifecycle states and permitted transitions
+
+States: `starting`, `registering`, `ready`, `stopped`.
+
+| From | To | Trigger |
+| --- | --- | --- |
+| `starting` | `registering` | `WorkerManager.start_worker(worker_id)` |
+| `registering` | `ready` | `WorkerManager.complete_registration(worker_id)` |
+| `ready` | `stopped` | `WorkerManager.stop_worker(worker_id)` |
+
+Every other transition is forbidden and explicitly rejected with
+`InvalidWorkerTransitionError`. `stopped` is terminal.
+
+A Worker is `ready` only after registration completes. A Worker that has not reached
+`ready` does not accept work.
+
+## Capacity semantics
+
+- Each Worker declares a maximum number of concurrent Executions (capacity, 1..1000).
+- A capacity slot is consumed when a Task is assigned to the Worker and the Runtime
+  call for that Task is in flight.
+- A slot is released when the Runtime call returns, whether the Task succeeded or
+  failed.
+- A Worker never runs more attempts than its capacity: assignment requires a ready
+  Worker with a free slot.
+- Capacity is per Worker, not per Agent.
+
+## Assignment and slot lifecycle
+
+`WorkerManager.assign(task_id)`:
+
+1. It finds the first registered Worker that is `ready` and has a free slot.
+2. It reserves one slot for `task_id`.
+3. It calls the injected AgentRuntime with `run(task_id)`.
+4. It releases the slot in a `finally` block, whether the call returned or raised.
+
+A rejected assignment (no ready Worker with a free slot, no Runtime injected) raises
+`WorkerUnavailableError` and reserves no slot.
+
+## Concurrency guarantees and limitations
+
+- Assignment is synchronous: one Task is in flight per reserved slot.
+- Slot accounting is correct under concurrent assignment attempts because a slot is
+  reserved before the Runtime call and released only after it returns.
+- A Worker with capacity N can have at most N Tasks in flight.
+- If no Worker has a free slot, assignment fails deterministically with
+  `WorkerUnavailableError`; queued Tasks are not claimed.
+
+## Non-goals and future task boundaries
+
+This contract does not implement heartbeat/liveness, lease expiry, timeout or
+cancellation policy, retry policy, durable Execution history or result persistence,
+Worker crash recovery, or graceful shutdown/drain. Those remain assigned to their
+separate Phase 5 roadmap tasks.
