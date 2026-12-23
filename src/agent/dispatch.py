@@ -219,6 +219,7 @@ class DispatchLayer:
             created_at=now,
             updated_at=now,
         )
+        persisted_task_id = str(task_id)
         if idempotency_key is not None:
             dialect = self._session.get_bind().dialect.name
             statement = sqlite_insert(Task) if dialect == "sqlite" else pg_insert(Task)
@@ -242,17 +243,18 @@ class DispatchLayer:
                         "idempotency_key was already used for a different Task submission"
                     )
                 return _to_record(existing)
+            persisted_task_id = inserted_task_id
         else:
             self._session.execute(insert(Task).values(**values))
         queue_seq = self._allocate_queue_seq()
         result = self._session.execute(
             update(Task)
-            .where(Task.task_id == str(task_id), Task.status == "pending")
+            .where(Task.task_id == persisted_task_id, Task.status == "pending")
             .values(status="queued", queue_seq=queue_seq, updated_at=now)
         )
         if result.rowcount != 1:
             raise DispatchError("Task could not be admitted to the durable queue")
-        record = self._session.get(Task, str(task_id))
+        record = self._session.get(Task, persisted_task_id)
         if record is None:
             raise DispatchError("Task disappeared during queue admission")
         return _to_record(record)
