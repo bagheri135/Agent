@@ -2289,3 +2289,13 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - After merge, only the existing `p5-workers` checkbox was checked in authoritative `docs/roadmap/Agent_Roadmap.html`. Roadmap synchronization commit: `4d92535c177a7f11c9f3def8278d499932515dc1`. The Roadmap remains 131 tasks; 55 checked and 76 remaining (approximately 42%). Phase 5 is now 2/8. No task, identifier, title, order, phase, or scope was changed.
 - Mission `p5-workers` is accepted, merged, Roadmap-synchronized, and closed. The next authorized task in strict Roadmap order is `p5-timeout` — «Timeout، Cancellation و محدودیت مدت اجرا». No later task is authorized until p5-timeout is independently accepted and closed.
 - Freebuff remains validation-only. ChatGPT owns independent review, implementation, Git operations, and Roadmap/state synchronization.
+
+
+## 58. Phase 5 p5-timeout — Cooperative Timeout and Cancellation Submitted (2026-12-23)
+
+- Mission: official Roadmap task `p5-timeout` — «Timeout، Cancellation و محدودیت مدت اجرا» only. Baseline `main`: `447038e3c29d553eae43788f9dc399309a6805c1`; branch: `feature/p5-timeout`. Roadmap checkbox remains unchecked.
+- Added `ExecutionContext` with monotonic deadline, cancellation Event, `check_cancelled()`, `cancel()`, and distinct `ExecutionTimeoutError` / `ExecutionCancelledError`.
+- Runtime accepts optional positive `timeout_seconds` and external `cancellation_event`. Context-aware Handlers can implement `execute_with_context(input_document, context)` and poll cooperatively; legacy `execute()` remains compatible. Runtime returns distinct `timed_out` / `cancelled` result status and persists current Task model state as `failed` with no output.
+- Added focused tests for deadline detection, external cancellation, Runtime timeout result/state, cancellation result, and invalid timeout. Updated runtime architecture contract and limitations.
+- Critical documented limitation: Python in-process arbitrary code cannot be safely forcibly terminated. A Handler that does not poll the ExecutionContext may continue past deadline; Runtime can only observe timeout/cancellation after it returns. Hard cancellation requires future process isolation and is not claimed by this task.
+- No Roadmap checkbox, schema, migration, dependency, or later task changed. Implementation and exact-SHA validation are pending independent review. Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
