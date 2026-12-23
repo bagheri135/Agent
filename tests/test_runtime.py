@@ -8,6 +8,7 @@ from alembic.config import Config
 
 from agent.db.session import Database
 from agent.dispatch import DispatchLayer, TaskSubmission
+from agent.execution_control import ExecutionTimeoutError
 from agent.lifecycle import AgentLifecycleService
 from agent.registry import AgentRegistry
 from agent.runtime import (
@@ -175,6 +176,7 @@ def test_runtime_marks_invalid_output_as_failure(database) -> None:
 
     assert result.status == "failed"
     assert result.error_type == "OutputValidationError"
+    assert result.error_kind == "output_invalid"
 
 
 def test_runtime_rejects_non_queued_and_missing_tasks(database) -> None:
@@ -310,4 +312,40 @@ def test_unknown_handler_failure_is_not_retried(database) -> None:
         assert task is not None
         assert task.status == "failed"
         assert task.attempts_used == 1
+        assert task.next_attempt_at is None
+
+
+
+class TimedOutHandler(EchoHandler):
+    def execute(self, input_document: object) -> object:
+        raise ExecutionTimeoutError("deadline elapsed")
+
+
+def test_timeout_is_retryable_and_cancellation_is_not(database) -> None:
+    agent_id = _enabled_agent(database)
+    timeout_task = _queued_task(database, agent_id, _registry(TimedOutHandler()))
+    with database.session_scope() as session:
+        timed_out = AgentRuntime(session, _registry(TimedOutHandler())).run(timeout_task.task_id)
+    assert timed_out.status == "retry_scheduled"
+    assert timed_out.error_kind == "timeout"
+    assert timed_out.retry_at is not None
+
+    cancelled_task = _queued_task(database, agent_id, _registry())
+    from agent.execution_control import ExecutionCancelledError
+
+    class CancelledHandler(EchoHandler):
+        def execute(self, input_document: object) -> object:
+            raise ExecutionCancelledError("cancelled")
+
+    with database.session_scope() as session:
+        cancelled = AgentRuntime(session, _registry(CancelledHandler())).run(cancelled_task.task_id)
+    assert cancelled.status == "cancelled"
+    assert cancelled.error_kind == "cancelled"
+    assert cancelled.retry_at is None
+    with database.session_scope() as session:
+        from agent.db.models import Task
+
+        task = session.get(Task, str(cancelled_task.task_id))
+        assert task is not None
+        assert task.status == "failed"
         assert task.next_attempt_at is None
