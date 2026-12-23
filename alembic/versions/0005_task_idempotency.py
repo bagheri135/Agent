@@ -5,8 +5,8 @@ Revises: 0004_schedule_definitions
 Create Date: 2026-12-22
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = "0005_task_idempotency"
 down_revision = "0004_schedule_definitions"
