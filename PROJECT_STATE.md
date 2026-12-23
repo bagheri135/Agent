@@ -2289,3 +2289,25 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - After merge, only the existing `p5-workers` checkbox was checked in authoritative `docs/roadmap/Agent_Roadmap.html`. Roadmap synchronization commit: `4d92535c177a7f11c9f3def8278d499932515dc1`. The Roadmap remains 131 tasks; 55 checked and 76 remaining (approximately 42%). Phase 5 is now 2/8. No task, identifier, title, order, phase, or scope was changed.
 - Mission `p5-workers` is accepted, merged, Roadmap-synchronized, and closed. The next authorized task in strict Roadmap order is `p5-timeout` — «Timeout، Cancellation و محدودیت مدت اجرا». No later task is authorized until p5-timeout is independently accepted and closed.
 - Freebuff remains validation-only. ChatGPT owns independent review, implementation, Git operations, and Roadmap/state synchronization.
+
+
+## 58. Phase 5 p5-timeout — Cooperative Timeout and Cancellation Submitted (2026-12-23)
+
+- Mission: official Roadmap task `p5-timeout` — «Timeout، Cancellation و محدودیت مدت اجرا» only. Baseline `main`: `447038e3c29d553eae43788f9dc399309a6805c1`; branch: `feature/p5-timeout`. Roadmap checkbox remains unchecked.
+- Added `ExecutionContext` with monotonic deadline, cancellation Event, `check_cancelled()`, `cancel()`, and distinct `ExecutionTimeoutError` / `ExecutionCancelledError`.
+- Runtime accepts optional positive `timeout_seconds` and external `cancellation_event`. Context-aware Handlers can implement `execute_with_context(input_document, context)` and poll cooperatively; legacy `execute()` remains compatible. Runtime returns distinct `timed_out` / `cancelled` result status and persists current Task model state as `failed` with no output.
+- Added focused tests for deadline detection, external cancellation, Runtime timeout result/state, cancellation result, and invalid timeout. Updated runtime architecture contract and limitations.
+- Critical documented limitation: Python in-process arbitrary code cannot be safely forcibly terminated. A Handler that does not poll the ExecutionContext may continue past deadline; Runtime can only observe timeout/cancellation after it returns. Hard cancellation requires future process isolation and is not claimed by this task.
+- No Roadmap checkbox, schema, migration, dependency, or later task changed. Implementation and exact-SHA validation are pending independent review. Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
+
+- Validation round 1 on `d1582b3f34d45b4e2fe68da12670aae7cedd49ba`: 143? No — reported 148 passed, 1 PostgreSQL skip; build and diff check passed, but Ruff lint/format failed and CI quality failed. Corrected import ordering/formatting and added explicit WorkerManager capacity-release-after-timeout integration coverage. New exact-SHA validation is pending; Roadmap remains unchanged.
+
+- Follow-up correction commit `dd892d7`: corrected Ruff import ordering and stale Runtime docstring. Commit `e4bcfd4`: added WorkerManager integration coverage asserting capacity and task reservations are cleared after Runtime timeout. Commit `69e48ca`: added equivalent cancellation-path capacity-release coverage. The current validation target is the branch HEAD after these commits; lint/format/test/CI must be rerun on that exact SHA before acceptance.
+
+
+### Independent Review Correction Before Acceptance (2026-12-23)
+
+- Exact-SHA validation of `10cdd05869a5eb5457e4bfc8ec07584cd44b298c` passed all requested local gates and GitHub Actions CI (run `51450386831`, quality job success). Independent review confirmed the exact base and five-file scope.
+- Review found stale documentation: the AgentRuntime class docstring and Runtime architecture non-goals still described timeout/cancellation as unimplemented; the architecture text also incorrectly attributed timeout configuration to `run()` instead of the Runtime constructor and did not clearly distinguish Runtime result statuses from persisted Task state.
+- Corrected those inconsistencies on `feature/p5-timeout`. This is documentation/contract alignment only; no runtime behavior, Roadmap checkbox, schema, dependency, or task scope is changed.
+- The prior validation does not cover the correction commit. A fresh exact-SHA validation and CI result are required before merge. PR #36 remains Draft/open and the Roadmap checkbox remains unchecked.

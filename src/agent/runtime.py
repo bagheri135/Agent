@@ -7,6 +7,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from threading import Event
 from typing import Any, Protocol
 from uuid import UUID
 
@@ -14,6 +15,11 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from agent.db.models import Task
+from agent.execution_control import (
+    ExecutionCancelledError,
+    ExecutionContext,
+    ExecutionTimeoutError,
+)
 
 
 class RuntimeErrorBase(Exception):
@@ -112,8 +118,8 @@ class AgentRuntime:
 
     The caller owns commit/rollback (normally Database.session_scope). The Task's
     running and terminal updates therefore commit atomically. Durable per-attempt
-    history, worker ownership, timeout, cancellation, retry, and recovery are separate
-    roadmap deliverables and are intentionally not implemented here.
+    history, worker ownership, retry, and recovery are separate roadmap deliverables
+    and are intentionally not implemented here.
     """
 
     def __init__(
@@ -122,10 +128,18 @@ class AgentRuntime:
         handlers: TaskHandlerRegistry,
         *,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        timeout_seconds: float | None = None,
+        cancellation_event: Event | None = None,
     ) -> None:
         self._session = session
         self._handlers = handlers
         self._clock = clock
+        try:
+            self._execution_context = ExecutionContext(
+                timeout_seconds=timeout_seconds, cancellation_event=cancellation_event
+            )
+        except ValueError as error:
+            raise RuntimeValidationError(str(error)) from error
 
     def run(self, task_id: UUID | str) -> RuntimeResult:
         """Execute one queued Task at most once through this transactional claim."""
@@ -167,19 +181,34 @@ class AgentRuntime:
 
         try:
             handler = self._handlers.resolve(task.task_type, task.task_type_version)
+            self._execution_context.check_cancelled()
             handler.validate_input(task.input_document)
-            output = handler.execute(task.input_document)
+            execute_with_context = getattr(handler, "execute_with_context", None)
+            if callable(execute_with_context):
+                output = execute_with_context(task.input_document, self._execution_context)
+            else:
+                output = handler.execute(task.input_document)
+            self._execution_context.check_cancelled()
             _validate_output(output)
         except Exception as error:
             task.status = "failed"
             task.output_document = None
             task.updated_at = _utc_now(self._clock)
+            if isinstance(error, ExecutionTimeoutError):
+                status = "timed_out"
+                message = "Task Handler execution exceeded its deadline"
+            elif isinstance(error, ExecutionCancelledError):
+                status = "cancelled"
+                message = "Task Handler execution was cancelled"
+            else:
+                status = "failed"
+                message = "Task Handler execution failed"
             return RuntimeResult(
                 task_id=identifier,
-                status="failed",
+                status=status,
                 attempts_used=task.attempts_used,
                 error_type=type(error).__name__,
-                error_message="Task Handler execution failed",
+                error_message=message,
             )
 
         task.status = "succeeded"
