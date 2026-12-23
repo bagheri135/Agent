@@ -72,7 +72,10 @@ def _create_interval_schedules(
 
 
 def _start_at() -> datetime:
-    return datetime.now(UTC).replace(second=0, microsecond=0) + timedelta(minutes=1, seconds=1)
+    return (
+        datetime.now(UTC).replace(second=0, microsecond=0)
+        + timedelta(minutes=1, seconds=1)
+    )
 
 
 def _dispatch_callback(database: Database, agent_id: str):
@@ -93,7 +96,9 @@ def _dispatch_callback(database: Database, agent_id: str):
     return dispatch
 
 
-def test_run_forever_uses_minute_boundary_and_recovers_after_late_wakeup(monkeypatch) -> None:
+def test_run_forever_uses_minute_boundary_and_recovers_after_late_wakeup(
+    monkeypatch,
+) -> None:
     initial = datetime(2026, 12, 23, 12, 0, 30, tzinfo=UTC)
     late_wakeup = datetime(2026, 12, 23, 12, 3, 12, tzinfo=UTC)
     current = [initial]
@@ -102,13 +107,18 @@ def test_run_forever_uses_minute_boundary_and_recovers_after_late_wakeup(monkeyp
     stop = Event()
     scheduler = MinuteScheduler.__new__(MinuteScheduler)
     scheduler._clock = lambda: current[0]
-    scheduler._wait = lambda seconds: (delays.append(seconds), current.__setitem__(0, late_wakeup))
+    scheduler._wait = lambda seconds: (
+        delays.append(seconds),
+        current.__setitem__(0, late_wakeup),
+    )
 
     def run_tick(now: datetime) -> None:
         ticks.append(now)
         stop.set()
 
-    monkeypatch.setattr(MinuteScheduler, "run_tick", lambda self, now=None: run_tick(now))
+    monkeypatch.setattr(
+        MinuteScheduler, "run_tick", lambda self, now=None: run_tick(now)
+    )
     scheduler.run_forever(stop)
 
     assert delays == [30.0]
@@ -130,7 +140,7 @@ def test_pressure_is_bounded_per_schedule_and_preserves_all_backlog(database) ->
     assert first.schedules_with_backlog == 3
     assert {str(item.schedule.schedule_id) for item in emitted} == set(schedule_ids)
     assert all(
-        sum(item.schedule.schedule_id == schedule_id for item in emitted) == 60
+        sum(str(item.schedule.schedule_id) == schedule_id for item in emitted) == 60
         for schedule_id in schedule_ids
     )
 
@@ -149,7 +159,9 @@ def test_pressure_is_bounded_per_schedule_and_preserves_all_backlog(database) ->
         assert occurrences == sorted(set(occurrences))
 
 
-def test_dispatch_recovery_survives_database_reopen_without_duplicate_tasks(database) -> None:
+def test_dispatch_recovery_survives_database_reopen_without_duplicate_tasks(
+    database,
+) -> None:
     db, path = database
     start_at = _start_at()
     agent_id, schedule_ids = _create_interval_schedules(
@@ -166,13 +178,17 @@ def test_dispatch_recovery_survives_database_reopen_without_duplicate_tasks(data
 
     reopened = Database(f"sqlite:///{path.as_posix()}")
     try:
-        second = MinuteScheduler(reopened, _dispatch_callback(reopened, agent_id)).run_tick(cutoff)
+        second = MinuteScheduler(
+            reopened, _dispatch_callback(reopened, agent_id)
+        ).run_tick(cutoff)
         assert second.due_count == 30
         assert second.schedule_errors == 0
         assert second.schedules_with_backlog == 0
         with reopened.session_scope() as session:
             tasks = session.scalars(
-                select(Task).where(Task.schedule_id == schedule_ids[0]).order_by(Task.queue_seq)
+                select(Task)
+                .where(Task.schedule_id == schedule_ids[0])
+                .order_by(Task.queue_seq)
             ).all()
             assert len(tasks) == 90
             assert len({task.idempotency_key for task in tasks}) == 90
