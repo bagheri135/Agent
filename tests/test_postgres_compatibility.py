@@ -213,6 +213,7 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             "queue_counters",
             "tasks",
             "schedules",
+            "schedule_concurrency_locks",
         }
         with engine.connect() as connection:
             assert (
