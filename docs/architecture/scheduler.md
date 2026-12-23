@@ -1,7 +1,7 @@
 # Scheduler Architecture
 
-**Status:** Design submitted for Phase 4 roadmap task `p4-scheduler`; no scheduler runtime or dependency is implemented by this document.  
-**Scope:** Define a long-lived scheduling component that operates independently of FastAPI request handling. Durable dispatch, schedule expression support, minute-level behavior, idempotency, concurrency control, crash recovery, and implementation tests remain separate Phase 4 roadmap tasks.
+**Status:** Scheduler architecture established by Phase 4 task `p4-scheduler`; the minute-aligned evaluator and controllable loop are implemented by `p4-minute` in `src/agent/minute_scheduler.py`.  
+**Scope:** Define a long-lived scheduling component that operates independently of FastAPI request handling. Durable dispatch, schedule expression support, minute-level behavior is implemented by `p4-minute`; idempotency, concurrency control, crash recovery, and end-to-end/load tests remain separate Phase 4 roadmap tasks.
 
 ## Architectural decision
 
@@ -91,13 +91,13 @@ APScheduler 3.11.x is selected as the initial in-process trigger/evaluation engi
 | --- | --- |
 | `p4-dispatch` | Scheduler submits due-occurrence intents through a narrow Dispatch interface; Dispatch owns durable queue admission. |
 | `p4-intervals` | Defines interval, cron, one-shot parsing, timezone, DST, and misfire policy. |
-| `p4-minute` | Defines minute-level precision, wake-up cadence, and acceptable delay. |
+| `p4-minute` | Implements UTC minute-boundary polling, one-minute occurrence windows, 60-second target delay, per-Schedule error isolation, and latest-window-only skip policy. |
 | `p4-idempotency` | Defines stable occurrence keys and atomic duplicate suppression. |
 | `p4-concurrency` | Defines process leases, ownership, and safe multi-process behavior. |
 | `p4-recovery` | Defines catch-up, missed occurrence recovery, and restart semantics. |
 | `p4-tests` | Exercises timing, load, concurrency, and recovery end-to-end. |
 
-No later task is implemented or pre-empted by this design.
+The minute evaluator emits due-occurrence intents through an injected callback. It does not execute Agent code or claim exactly-once delivery. No later task is implemented or pre-empted by this design.
 
 ## Security and operational constraints
 
