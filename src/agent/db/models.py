@@ -206,6 +206,70 @@ class Task(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
 
 
+
+class Execution(Base):
+    """Append-only outcome and timing record for one Task attempt."""
+
+    __tablename__ = "executions"
+    __table_args__ = (
+        CheckConstraint("attempt_number >= 1", name="ck_executions_attempt_number"),
+        CheckConstraint(
+            "state IN ('running', 'succeeded', 'failed', 'cancelled')",
+            name="ck_executions_state",
+        ),
+        CheckConstraint(
+            "duration_ms IS NULL OR duration_ms >= 0",
+            name="ck_executions_duration_ms",
+        ),
+        CheckConstraint(
+            "(state = 'running' AND finished_at IS NULL AND duration_ms IS NULL "
+            "AND result_document IS NULL AND error_document IS NULL "
+            "AND cancellation_requested_at IS NULL AND cancellation_requested_by IS NULL) "
+            "OR (state = 'succeeded' AND finished_at IS NOT NULL AND duration_ms IS NOT NULL "
+            "AND result_document IS NOT NULL AND error_document IS NULL "
+            "AND cancellation_requested_at IS NULL AND cancellation_requested_by IS NULL) "
+            "OR (state = 'failed' AND finished_at IS NOT NULL AND duration_ms IS NOT NULL "
+            "AND result_document IS NULL AND error_document IS NOT NULL "
+            "AND cancellation_requested_at IS NULL AND cancellation_requested_by IS NULL) "
+            "OR (state = 'cancelled' AND finished_at IS NOT NULL AND duration_ms IS NOT NULL "
+            "AND result_document IS NULL AND error_document IS NULL "
+            "AND cancellation_requested_at IS NOT NULL "
+            "AND cancellation_requested_by IS NOT NULL)",
+            name="ck_executions_outcome_shape",
+        ),
+        CheckConstraint(
+            "finished_at IS NULL OR started_at <= finished_at",
+            name="ck_executions_time_order",
+        ),
+        ForeignKeyConstraint(
+            ["task_id"], ["tasks.task_id"], name="fk_executions_task", ondelete="RESTRICT"
+        ),
+        UniqueConstraint("task_id", "attempt_number", name="uq_executions_task_attempt"),
+        Index(
+            "uq_executions_active_task",
+            "task_id",
+            unique=True,
+            sqlite_where=text("state = 'running'"),
+            postgresql_where=text("state = 'running'"),
+        ),
+        Index("ix_executions_task_created_at", "task_id", "created_at"),
+    )
+
+    execution_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    task_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    attempt_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    state: Mapped[str] = mapped_column(String(16), nullable=False)
+    worker_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    result_document: Mapped[Any | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    error_document: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    cancellation_requested_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    cancellation_requested_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
 class ScheduleConcurrencyLock(Base):
     """Fenced lease protecting one Schedule from overlapping Task execution."""
 
