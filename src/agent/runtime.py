@@ -78,9 +78,7 @@ class TaskHandlerRegistry:
             raise RuntimeValidationError("handler must implement validate_input and execute")
         key = HandlerKey(task_type, version)
         if key in self._handlers:
-            raise DuplicateTaskHandlerError(
-                "a Handler is already registered for this type/version"
-            )
+            raise DuplicateTaskHandlerError("a Handler is already registered for this type/version")
         self._handlers[key] = handler
 
     def resolve(self, task_type: str, version: int) -> TaskHandler:
