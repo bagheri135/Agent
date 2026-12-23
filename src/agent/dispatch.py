@@ -217,7 +217,6 @@ class DispatchLayer:
                 created_at=now,
                 updated_at=now,
             )
-        )
         if idempotency_key is not None:
             dialect = self._session.get_bind().dialect.name
             statement = sqlite_insert(Task) if dialect == "sqlite" else pg_insert(Task)
