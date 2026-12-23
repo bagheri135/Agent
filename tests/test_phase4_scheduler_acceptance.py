@@ -148,7 +148,10 @@ def test_pressure_is_bounded_per_schedule_and_preserves_all_backlog(database) ->
     assert second.schedules_with_backlog == 3
     assert len(emitted) == 360
     for schedule_id in schedule_ids:
-        occurrences = [item.scheduled_for for item in emitted if str(item.schedule.schedule_id) == schedule_id]
+        matching = (
+            item for item in emitted if str(item.schedule.schedule_id) == schedule_id
+        )
+        occurrences = [item.scheduled_for for item in matching]
         assert len(occurrences) == 120
         assert occurrences == sorted(set(occurrences))
 
