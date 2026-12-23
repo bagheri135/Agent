@@ -25,15 +25,11 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
     """Exercise migrations and Registry against a disposable PostgreSQL DB."""
     database_url = os.getenv("AGENT_TEST_POSTGRES_URL")
     if not database_url:
-        pytest.skip(
-            "set AGENT_TEST_POSTGRES_URL to run the PostgreSQL compatibility test"
-        )
+        pytest.skip("set AGENT_TEST_POSTGRES_URL to run the PostgreSQL compatibility test")
     pytest.importorskip("psycopg")
     url = make_url(database_url)
     assert url.drivername == "postgresql+psycopg"
-    assert url.database == "agent_test", (
-        "refusing destructive test outside dedicated agent_test DB"
-    )
+    assert url.database == "agent_test", "refusing destructive test outside dedicated agent_test DB"
 
     engine = create_engine(database_url, pool_pre_ping=True)
     database = Database(database_url)
@@ -87,10 +83,7 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             assert changed.document["task_defaults"] == {"priority": 4}
 
         with database.session_scope() as session:
-            assert (
-                AgentLifecycleService(session).enable_agent(first.agent_id).status
-                == "enabled"
-            )
+            assert AgentLifecycleService(session).enable_agent(first.agent_id).status == "enabled"
         with database.session_scope() as session:
             from agent.dispatch import DispatchLayer, TaskSubmission
 
