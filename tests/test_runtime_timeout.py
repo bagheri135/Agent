@@ -1,6 +1,6 @@
+from pathlib import Path
 from threading import Event
 from time import sleep
-from pathlib import Path
 
 import pytest
 from alembic import command
@@ -8,10 +8,15 @@ from alembic.config import Config
 
 from agent.db.session import Database
 from agent.dispatch import DispatchLayer, TaskSubmission
+from agent.execution_control import (
+    ExecutionCancelledError,
+    ExecutionContext,
+    ExecutionTimeoutError,
+)
 from agent.lifecycle import AgentLifecycleService
 from agent.registry import AgentRegistry
 from agent.runtime import AgentRuntime, RuntimeValidationError, TaskHandlerRegistry
-from agent.execution_control import ExecutionCancelledError, ExecutionContext, ExecutionTimeoutError
+from agent.worker import WorkerManager
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -99,9 +104,7 @@ def test_runtime_cooperative_cancellation_persists_failure(database) -> None:
     cancellation = Event()
     cancellation.set()
     with database.session_scope() as session:
-        result = AgentRuntime(
-            session, registry, cancellation_event=cancellation
-        ).run(task_id)
+        result = AgentRuntime(session, registry, cancellation_event=cancellation).run(task_id)
     assert result.status == "cancelled"
     assert result.error_type == "ExecutionCancelledError"
 
@@ -112,3 +115,19 @@ def test_runtime_rejects_nonpositive_timeout(database) -> None:
     with database.session_scope() as session:
         with pytest.raises(RuntimeValidationError):
             AgentRuntime(session, registry, timeout_seconds=0)
+
+
+def test_worker_releases_capacity_after_runtime_timeout(database) -> None:
+    registry = TaskHandlerRegistry()
+    registry.register("timeout.test", 1, CooperativeHandler())
+    task_id = _queued(database, registry)
+    with database.session_scope() as session:
+        runtime = AgentRuntime(session, registry, timeout_seconds=0.03)
+        manager = WorkerManager(runtime=runtime)
+        worker = manager.register_worker(capacity=1)
+        manager.start_worker(worker.worker_id)
+        manager.complete_registration(worker.worker_id)
+        assignment = manager.assign(task_id)
+        assert assignment.runtime_result.status == "timed_out"
+        assert worker.occupied == 0
+        assert worker.occupied_task_ids == set()
