@@ -204,20 +204,24 @@ class AgentRuntime:
         if task is None:
             raise TaskNotFoundError("Task disappeared after it was claimed")
 
+        phase = "handler_resolution"
         try:
             handler = self._handlers.resolve(task.task_type, task.task_type_version)
             self._execution_context.check_cancelled()
+            phase = "input_validation"
             handler.validate_input(task.input_document)
+            phase = "execution"
             execute_with_context = getattr(handler, "execute_with_context", None)
             if callable(execute_with_context):
                 output = execute_with_context(task.input_document, self._execution_context)
             else:
                 output = handler.execute(task.input_document)
             self._execution_context.check_cancelled()
+            phase = "output_validation"
             _validate_output(output)
         except Exception as error:
             finished_at = _utc_now(self._clock)
-            error_kind = _classify_error(error)
+            error_kind = _classify_error(error, phase=phase)
             retry_policy = task.retry_policy
             max_attempts = retry_policy["max_attempts"]
             retry_at: datetime | None = None
@@ -276,20 +280,20 @@ class OutputValidationError(RuntimeValidationError):
     """Raised when a Handler result violates the output document contract."""
 
 
-def _classify_error(error: Exception) -> str:
-    """Map known failures to the closed retryability catalog."""
+def _classify_error(error: Exception, *, phase: str) -> str:
+    """Map known failures to the closed retryability catalog; unknowns fail closed."""
     if isinstance(error, ExecutionTimeoutError):
         return "timeout"
-    if isinstance(error, RetryableTaskError):
-        return "temporary_unavailable"
     if isinstance(error, ExecutionCancelledError):
         return "cancelled"
     if isinstance(error, TaskTypeNotRegisteredError):
         return "task_type_unknown"
-    if isinstance(error, OutputValidationError):
-        return "output_invalid"
-    if isinstance(error, (RuntimeValidationError, ValueError, TypeError)):
+    if phase == "input_validation":
         return "validation_failed"
+    if phase == "output_validation" or isinstance(error, OutputValidationError):
+        return "output_invalid"
+    if isinstance(error, RetryableTaskError):
+        return "temporary_unavailable"
     return "unclassified"
 
 
