@@ -2345,3 +2345,12 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - After merge, only the existing `p5-retry` checkbox was checked in authoritative `docs/roadmap/Agent_Roadmap.html`. Roadmap synchronization commit: `76e763fe20273e11001a216ea1e318a7744fa968`. The Roadmap remains 131 tasks; 57 checked and 74 remaining (approximately 44%). Phase 5 is now 4/8; 4 of 15 phases are closed. No task, identifier, title, order, phase, or scope was changed.
 - Mission `p5-retry` is accepted, merged, Roadmap-synchronized, and closed. The next authorized task in strict Roadmap order is `p5-results` — «ذخیره ورودی، خروجی، نتیجه و زمان اجرای هر Task». No later Phase 5 task is authorized until `p5-results` is independently accepted and closed.
 - Freebuff remains validation-only. ChatGPT owns independent review, implementation, Git operations, and Roadmap/state synchronization.
+
+
+## 61. Phase 5 p5-results — Execution History and Result Persistence In Progress (2026-12-23)
+
+- Authorized mission: the next official Roadmap task only, `p5-results` — «ذخیره ورودی، خروجی، نتیجه و زمان اجرای هر Task». Branch: `feature/p5-results`; starting `main` baseline: `641ea53bb1b0d1237d3cf69e8c712d3986024040`. The official Roadmap checkbox remains unchecked.
+- Normative sources: ADR 0008 (persistent, append-only Execution attempt history), the Task and Execution contracts in `docs/architecture/domain-model.md`, Phase 5 acceptance criteria, and `docs/architecture/data-retention-and-recovery.md`.
+- Implementation target: persist one immutable-per-attempt Execution record for every claimed attempt, including attempt number, safe result/error summary, UTC timestamps, and measured active execution duration; keep Task input immutable on the Task record and store each successful attempt result on both its Execution and the final Task output. Retry attempts must create distinct Execution rows; final Execution outcomes must not be rewritten.
+- Scope is limited to the official `p5-results` deliverable, its necessary database migration/model/runtime integration, tests, and architecture/state documentation. No Roadmap checkbox change, later Phase 5 work, API, logging backend, artifact storage, retention deletion workflow, or Worker crash recovery is authorized by this mission.
+- No implementation is accepted yet. ChatGPT owns implementation, independent review, Git operations, and Roadmap/state synchronization; Freebuff remains validation-only.
