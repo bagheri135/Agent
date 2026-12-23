@@ -51,7 +51,8 @@ A Worker is `ready` only after registration completes. A Worker that has not rea
 
 1. It finds the first registered Worker that is `ready` and has a free slot.
 2. It reserves one slot for `task_id`.
-3. It calls the injected AgentRuntime with `run(task_id)`.
+3. It calls the injected AgentRuntime with `run(task_id, worker_id=worker.worker_id)`; Runtime
+   stores this Worker reference on the corresponding Execution attempt.
 4. It releases the slot in a `finally` block, whether the call returned or raised.
 
 A rejected assignment (no ready Worker with a free slot, no Runtime injected) raises
@@ -69,7 +70,6 @@ A rejected assignment (no ready Worker with a free slot, no Runtime injected) ra
 
 ## Non-goals and future task boundaries
 
-This contract does not implement heartbeat/liveness, lease expiry, timeout or
-cancellation policy, retry policy, durable Execution history or result persistence,
-Worker crash recovery, or graceful shutdown/drain. Those remain assigned to their
-separate Phase 5 roadmap tasks.
+This contract does not implement heartbeat/liveness, durable leases, lease expiry, timeout or
+cancellation policy, retry policy, Worker crash recovery, or graceful shutdown/drain. Durable
+Execution history and result persistence are implemented by the p5-results Runtime path.
