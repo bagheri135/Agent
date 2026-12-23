@@ -143,9 +143,7 @@ def test_pressure_is_bounded_per_schedule_and_preserves_all_backlog(database) ->
     assert second.schedules_with_backlog == 3
     assert len(emitted) == 360
     for schedule_id in schedule_ids:
-        matching = (
-            item for item in emitted if str(item.schedule.schedule_id) == schedule_id
-        )
+        matching = (item for item in emitted if str(item.schedule.schedule_id) == schedule_id)
         occurrences = [item.scheduled_for for item in matching]
         assert len(occurrences) == 120
         assert occurrences == sorted(set(occurrences))
@@ -170,17 +168,13 @@ def test_dispatch_recovery_survives_database_reopen_without_duplicate_tasks(
 
     reopened = Database(f"sqlite:///{path.as_posix()}")
     try:
-        second = MinuteScheduler(
-            reopened, _dispatch_callback(reopened, agent_id)
-        ).run_tick(cutoff)
+        second = MinuteScheduler(reopened, _dispatch_callback(reopened, agent_id)).run_tick(cutoff)
         assert second.due_count == 30
         assert second.schedule_errors == 0
         assert second.schedules_with_backlog == 0
         with reopened.session_scope() as session:
             tasks = session.scalars(
-                select(Task)
-                .where(Task.schedule_id == schedule_ids[0])
-                .order_by(Task.queue_seq)
+                select(Task).where(Task.schedule_id == schedule_ids[0]).order_by(Task.queue_seq)
             ).all()
             assert len(tasks) == 90
             assert len({task.idempotency_key for task in tasks}) == 90

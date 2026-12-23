@@ -131,9 +131,7 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             )
             assert schedule.status == "active"
         with database.session_scope() as session:
-            stored_schedule = ScheduleService(session).get_schedule(
-                schedule.schedule_id
-            )
+            stored_schedule = ScheduleService(session).get_schedule(schedule.schedule_id)
             assert stored_schedule.trigger_document == {"expression": "*/10 * * * *"}
             assert stored_schedule.agent_id == first.agent_id
         with database.session_scope() as session:
@@ -202,15 +200,11 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
         )
 
         duplicate_instant = datetime(2026, 12, 22, 12, 12, tzinfo=UTC)
-        duplicate_key = schedule_occurrence_key(
-            str(schedule.schedule_id), duplicate_instant
-        )
+        duplicate_key = schedule_occurrence_key(str(schedule.schedule_id), duplicate_instant)
         duplicate_barrier = Barrier(2)
 
         class _AcceptDuplicate:
-            def validate_input(
-                self, task_type: str, version: int, input_document: object
-            ) -> None:
+            def validate_input(self, task_type: str, version: int, input_document: object) -> None:
                 assert (task_type, version) == ("example.echo", 1)
 
         def _enqueue_same_occurrence():
@@ -229,16 +223,12 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
                 )
 
         with ThreadPoolExecutor(max_workers=2) as executor:
-            duplicate_tasks = list(
-                executor.map(lambda _: _enqueue_same_occurrence(), range(2))
-            )
+            duplicate_tasks = list(executor.map(lambda _: _enqueue_same_occurrence(), range(2)))
         assert duplicate_tasks[0].task_id == duplicate_tasks[1].task_id
         assert duplicate_tasks[0].idempotency_key == duplicate_key
         with database.session_scope() as session:
             duplicate_count = session.scalar(
-                select(func.count())
-                .select_from(Task)
-                .where(Task.idempotency_key == duplicate_key)
+                select(func.count()).select_from(Task).where(Task.idempotency_key == duplicate_key)
             )
             assert duplicate_count == 1
 
@@ -251,21 +241,14 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
             assert archived.archived_at == archived.updated_at
         with database.session_scope() as session:
             registry = AgentRegistry(session)
-            assert [item.agent_id for item in registry.list_agents()] == [
-                second.agent_id
-            ]
+            assert [item.agent_id for item in registry.list_agents()] == [second.agent_id]
             assert len(registry.list_agents(include_archived=True)) == 2
             assert registry.get_agent(first.agent_id).configuration.revision == 2
 
         command.downgrade(config, "base")
         assert inspect(engine).get_table_names(schema="public") == ["alembic_version"]
         with engine.connect() as connection:
-            assert (
-                connection.exec_driver_sql(
-                    "SELECT version_num FROM alembic_version"
-                ).all()
-                == []
-            )
+            assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").all() == []
         command.upgrade(config, "head")
         assert set(inspect(engine).get_table_names(schema="public")) == {
             "alembic_version",
@@ -279,9 +262,7 @@ def test_postgresql_migrations_registry_and_lifecycle_round_trip() -> None:
         }
         with engine.connect() as connection:
             assert (
-                connection.exec_driver_sql(
-                    "SELECT version_num FROM alembic_version"
-                ).scalar_one()
+                connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one()
                 == ALEMBIC_HEAD
             )
     finally:
