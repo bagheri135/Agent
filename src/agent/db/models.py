@@ -208,7 +208,6 @@ class Task(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
 
 
-
 class Execution(Base):
     """Append-only outcome and timing record for one Task attempt."""
 
@@ -244,9 +243,14 @@ class Execution(Base):
             name="ck_executions_time_order",
         ),
         ForeignKeyConstraint(
-            ["task_id"], ["tasks.task_id"], name="fk_executions_task", ondelete="RESTRICT"
+            ["task_id"],
+            ["tasks.task_id"],
+            name="fk_executions_task",
+            ondelete="RESTRICT",
         ),
-        UniqueConstraint("task_id", "attempt_number", name="uq_executions_task_attempt"),
+        UniqueConstraint(
+            "task_id", "attempt_number", name="uq_executions_task_attempt"
+        ),
         Index(
             "uq_executions_active_task",
             "task_id",
@@ -266,17 +270,25 @@ class Execution(Base):
     started_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    result_document: Mapped[Any | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    result_document: Mapped[Any | None] = mapped_column(
+        JSON(none_as_null=True), nullable=True
+    )
     error_document: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
-    cancellation_requested_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
-    cancellation_requested_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    cancellation_requested_at: Mapped[datetime | None] = mapped_column(
+        UTCDateTime(), nullable=True
+    )
+    cancellation_requested_by: Mapped[str | None] = mapped_column(
+        String(200), nullable=True
+    )
 
 
 _FINAL_EXECUTION_STATES = frozenset({"succeeded", "failed", "cancelled"})
 
 
 @event.listens_for(Execution, "before_update")
-def _prevent_final_execution_update(_mapper: object, _connection: object, target: Execution) -> None:
+def _prevent_final_execution_update(
+    _mapper: object, _connection: object, target: Execution
+) -> None:
     """Allow one running-to-final transition; reject all later outcome rewrites."""
     history = inspect(target).attrs.state.history
     previous_state = history.deleted[0] if history.deleted else target.state
@@ -285,8 +297,10 @@ def _prevent_final_execution_update(_mapper: object, _connection: object, target
 
 
 @event.listens_for(Execution, "before_delete")
-def _prevent_execution_delete(_mapper: object, _connection: object, _target: Execution) -> None:
-    """Execution history is retained; deletion requires a future explicit retention workflow."""
+def _prevent_execution_delete(
+    _mapper: object, _connection: object, _target: Execution
+) -> None:
+    """Reject deletion; a future explicit retention workflow owns this operation."""
     raise ValueError("Execution history cannot be deleted by the runtime")
 
 
