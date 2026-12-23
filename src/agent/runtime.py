@@ -6,7 +6,7 @@ import json
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from threading import Event
 from typing import Any, Protocol
 from uuid import UUID
@@ -14,7 +14,7 @@ from uuid import UUID
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from agent.db.models import Task
+from agent.db.models import QueueCounter, Task
 from agent.execution_control import (
     ExecutionCancelledError,
     ExecutionContext,
@@ -32,6 +32,14 @@ class RuntimeValidationError(RuntimeErrorBase, ValueError):
 
 class TaskNotFoundError(RuntimeErrorBase):
     """Raised when the requested Task does not exist."""
+
+
+class TaskNotReadyError(RuntimeErrorBase):
+    """Raised when a queued Task is not yet eligible for its next attempt."""
+
+
+class RetryableTaskError(RuntimeErrorBase):
+    """Explicit signal that a Handler failed for a transient, retryable reason."""
 
 
 class TaskStateError(RuntimeErrorBase):
@@ -111,6 +119,8 @@ class RuntimeResult:
     output_document: Any | None = None
     error_type: str | None = None
     error_message: str | None = None
+    error_kind: str | None = None
+    retry_at: datetime | None = None
 
 
 class AgentRuntime:
@@ -141,6 +151,19 @@ class AgentRuntime:
         except ValueError as error:
             raise RuntimeValidationError(str(error)) from error
 
+    def _allocate_queue_seq(self) -> int:
+        """Allocate a new global FIFO sequence for a scheduled retry."""
+        result = self._session.execute(
+            update(QueueCounter)
+            .where(QueueCounter.counter_id == 1)
+            .values(value=QueueCounter.value + 1)
+            .returning(QueueCounter.value)
+        )
+        value = result.scalar_one_or_none()
+        if value is None:
+            raise RuntimeErrorBase("durable queue sequence counter is missing")
+        return int(value)
+
     def run(self, task_id: UUID | str) -> RuntimeResult:
         """Execute one queued Task at most once through this transactional claim."""
         try:
@@ -157,12 +180,15 @@ class AgentRuntime:
             raise TaskStateError("only queued Tasks can be executed")
 
         now = _utc_now(self._clock)
+        if task.next_attempt_at is not None and task.next_attempt_at > now:
+            raise TaskNotReadyError("Task retry delay has not elapsed")
         claimed = self._session.execute(
             update(Task)
             .where(Task.task_id == str(identifier), Task.status == "queued")
             .values(
                 status="running",
                 queue_seq=None,
+                next_attempt_at=None,
                 attempts_used=Task.attempts_used + 1,
                 updated_at=now,
             )
@@ -191,24 +217,46 @@ class AgentRuntime:
             self._execution_context.check_cancelled()
             _validate_output(output)
         except Exception as error:
-            task.status = "failed"
-            task.output_document = None
-            task.updated_at = _utc_now(self._clock)
-            if isinstance(error, ExecutionTimeoutError):
-                status = "timed_out"
-                message = "Task Handler execution exceeded its deadline"
-            elif isinstance(error, ExecutionCancelledError):
-                status = "cancelled"
-                message = "Task Handler execution was cancelled"
+            finished_at = _utc_now(self._clock)
+            error_kind = _classify_error(error)
+            retry_policy = task.retry_policy
+            max_attempts = retry_policy["max_attempts"]
+            retry_at: datetime | None = None
+            if error_kind in _RETRYABLE_ERROR_KINDS and task.attempts_used < max_attempts:
+                retry_number = task.attempts_used
+                base_delay = retry_policy["retry_base_delay_seconds"]
+                max_delay = retry_policy["retry_max_delay_seconds"]
+                delay_seconds = min(base_delay * (2 ** (retry_number - 1)), max_delay)
+                retry_at = finished_at + timedelta(seconds=delay_seconds)
+                queue_seq = self._allocate_queue_seq()
+                task.status = "queued"
+                task.queue_seq = queue_seq
+                task.next_attempt_at = retry_at
+                status = "retry_scheduled"
+                message = "Task failed with a retryable error; another attempt was scheduled"
             else:
-                status = "failed"
-                message = "Task Handler execution failed"
+                task.status = "failed"
+                task.queue_seq = None
+                task.next_attempt_at = None
+                if isinstance(error, ExecutionTimeoutError):
+                    status = "timed_out"
+                    message = "Task Handler execution exceeded its deadline"
+                elif isinstance(error, ExecutionCancelledError):
+                    status = "cancelled"
+                    message = "Task Handler execution was cancelled"
+                else:
+                    status = "failed"
+                    message = "Task Handler execution failed"
+            task.output_document = None
+            task.updated_at = finished_at
             return RuntimeResult(
                 task_id=identifier,
                 status=status,
                 attempts_used=task.attempts_used,
                 error_type=type(error).__name__,
                 error_message=message,
+                error_kind=error_kind,
+                retry_at=retry_at,
             )
 
         task.status = "succeeded"
@@ -222,6 +270,30 @@ class AgentRuntime:
         )
 
 
+_RETRYABLE_ERROR_KINDS = frozenset({"timeout", "temporary_unavailable", "lease_expired"})
+
+
+class OutputValidationError(RuntimeValidationError):
+    """Raised when a Handler result violates the output document contract."""
+
+
+def _classify_error(error: Exception) -> str:
+    """Map known failures to the closed retryability catalog."""
+    if isinstance(error, ExecutionTimeoutError):
+        return "timeout"
+    if isinstance(error, RetryableTaskError):
+        return "temporary_unavailable"
+    if isinstance(error, ExecutionCancelledError):
+        return "cancelled"
+    if isinstance(error, TaskTypeNotRegisteredError):
+        return "task_type_unknown"
+    if isinstance(error, OutputValidationError):
+        return "output_invalid"
+    if isinstance(error, (RuntimeValidationError, ValueError, TypeError)):
+        return "validation_failed"
+    return "unclassified"
+
+
 def _utc_now(clock: Callable[[], datetime]) -> datetime:
     value = clock()
     if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
@@ -232,14 +304,14 @@ def _utc_now(clock: Callable[[], datetime]) -> datetime:
 def _validate_output(value: object) -> None:
     """Reject non-JSON, non-finite, oversized, or SQL-NULL outputs."""
     if value is None:
-        raise RuntimeValidationError("Task output must not be null")
+        raise OutputValidationError("Task output must not be null")
 
     def validate(item: object) -> None:
         if item is None or isinstance(item, (str, bool, int)):
             return
         if isinstance(item, float):
             if not math.isfinite(item):
-                raise RuntimeValidationError("JSON numbers must be finite")
+                raise OutputValidationError("JSON numbers must be finite")
             return
         if isinstance(item, list):
             for child in item:
@@ -247,11 +319,11 @@ def _validate_output(value: object) -> None:
             return
         if isinstance(item, dict):
             if any(not isinstance(key, str) for key in item):
-                raise RuntimeValidationError("JSON object keys must be strings")
+                raise OutputValidationError("JSON object keys must be strings")
             for child in item.values():
                 validate(child)
             return
-        raise RuntimeValidationError("Task output must contain only JSON-compatible values")
+        raise OutputValidationError("Task output must contain only JSON-compatible values")
 
     validate(value)
     try:
@@ -259,6 +331,6 @@ def _validate_output(value: object) -> None:
             value, ensure_ascii=False, separators=(",", ":"), allow_nan=False
         ).encode("utf-8")
     except (TypeError, ValueError, UnicodeEncodeError) as error:
-        raise RuntimeValidationError("Task output is not valid UTF-8 JSON") from error
+        raise OutputValidationError("Task output is not valid UTF-8 JSON") from error
     if len(encoded) > 256 * 1024:
-        raise RuntimeValidationError("Task output exceeds 262144 UTF-8 bytes")
+        raise OutputValidationError("Task output exceeds 262144 UTF-8 bytes")
