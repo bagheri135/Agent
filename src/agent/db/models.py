@@ -212,12 +212,16 @@ class ScheduleConcurrencyLock(Base):
     __tablename__ = "schedule_concurrency_locks"
     __table_args__ = (
         ForeignKeyConstraint(
-            ["schedule_id"], ["schedules.schedule_id"],
-            name="fk_schedule_concurrency_locks_schedule", ondelete="RESTRICT",
+            ["schedule_id"],
+            ["schedules.schedule_id"],
+            name="fk_schedule_concurrency_locks_schedule",
+            ondelete="RESTRICT",
         ),
         ForeignKeyConstraint(
-            ["task_id"], ["tasks.task_id"],
-            name="fk_schedule_concurrency_locks_task", ondelete="RESTRICT",
+            ["task_id"],
+            ["tasks.task_id"],
+            name="fk_schedule_concurrency_locks_task",
+            ondelete="RESTRICT",
         ),
         CheckConstraint("fencing_token >= 1", name="ck_schedule_concurrency_fencing_token"),
         Index("ix_schedule_concurrency_locks_expires_at", "expires_at"),
