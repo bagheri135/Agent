@@ -72,10 +72,7 @@ def _create_interval_schedules(
 
 
 def _start_at() -> datetime:
-    return (
-        datetime.now(UTC).replace(second=0, microsecond=0)
-        + timedelta(minutes=1, seconds=1)
-    )
+    return datetime.now(UTC).replace(second=0, microsecond=0) + timedelta(minutes=1, seconds=1)
 
 
 def _dispatch_callback(database: Database, agent_id: str):
@@ -116,9 +113,7 @@ def test_run_forever_uses_minute_boundary_and_recovers_after_late_wakeup(
         ticks.append(now)
         stop.set()
 
-    monkeypatch.setattr(
-        MinuteScheduler, "run_tick", lambda self, now=None: run_tick(now)
-    )
+    monkeypatch.setattr(MinuteScheduler, "run_tick", lambda self, now=None: run_tick(now))
     scheduler.run_forever(stop)
 
     assert delays == [30.0]
