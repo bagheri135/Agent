@@ -175,8 +175,11 @@ def test_task_from_another_schedule_cannot_acquire_the_schedule_lease(database: 
     with database.session_scope() as session:
         other_task = DispatchLayer(session, AcceptTaskTypes()).enqueue(
             TaskSubmission(
-                agent_id=agent_id, task_type="example.echo", task_type_version=1,
-                input_document={"message": "other"}, source_kind="schedule",
+                agent_id=agent_id,
+                task_type="example.echo",
+                task_type_version=1,
+                input_document={"message": "other"},
+                source_kind="schedule",
                 schedule_id=other_schedule.schedule_id,
                 scheduled_for=datetime(2026, 12, 22, 12, 1, tzinfo=UTC),
             )
