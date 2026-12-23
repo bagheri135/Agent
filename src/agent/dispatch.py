@@ -141,9 +141,13 @@ class DispatchLayer:
                 idempotency_key, "idempotency_key", maximum=200
             )
         payload_hash = _submission_hash(
-            agent_id=agent_id, task_type=task_type, version=version,
-            input_document=submission.input_document, source_kind=submission.source_kind,
-            schedule_id=schedule_id, scheduled_for=scheduled_for,
+            agent_id=agent_id,
+            task_type=task_type,
+            version=version,
+            input_document=submission.input_document,
+            source_kind=submission.source_kind,
+            schedule_id=schedule_id,
+            scheduled_for=scheduled_for,
         )
 
         row = self._session.execute(
@@ -196,33 +200,34 @@ class DispatchLayer:
         now = datetime.now(UTC)
         task_id = uuid4()
         values = dict(
-                task_id=str(task_id),
-                agent_id=str(agent.agent_id),
-                source_kind=submission.source_kind,
-                schedule_id=schedule_id,
-                scheduled_for=scheduled_for,
-                task_type=task_type,
-                task_type_version=version,
-                input_document=submission.input_document,
-                priority=priority,
-                status="pending",
-                retry_policy=retry_policy,
-                timeout_seconds=timeout,
-                attempts_used=0,
-                next_attempt_at=None,
-                queue_seq=None,
-                output_document=None,
-                idempotency_key=idempotency_key,
-                idempotency_payload_hash=payload_hash if idempotency_key else None,
-                created_at=now,
-                updated_at=now,
-            )
+            task_id=str(task_id),
+            agent_id=str(agent.agent_id),
+            source_kind=submission.source_kind,
+            schedule_id=schedule_id,
+            scheduled_for=scheduled_for,
+            task_type=task_type,
+            task_type_version=version,
+            input_document=submission.input_document,
+            priority=priority,
+            status="pending",
+            retry_policy=retry_policy,
+            timeout_seconds=timeout,
+            attempts_used=0,
+            next_attempt_at=None,
+            queue_seq=None,
+            output_document=None,
+            idempotency_key=idempotency_key,
+            idempotency_payload_hash=payload_hash if idempotency_key else None,
+            created_at=now,
+            updated_at=now,
+        )
         if idempotency_key is not None:
             dialect = self._session.get_bind().dialect.name
             statement = sqlite_insert(Task) if dialect == "sqlite" else pg_insert(Task)
             result = self._session.execute(
                 statement.values(**values).on_conflict_do_nothing(
-                    index_elements=["idempotency_key"]
+                    index_elements=[Task.idempotency_key],
+                    index_where=Task.idempotency_key.is_not(None),
                 )
             )
             if result.rowcount == 0:
