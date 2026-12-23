@@ -266,6 +266,7 @@ def test_assign_releases_capacity_after_failed_execution(database) -> None:
     assert assignment.runtime_result.error_type == "LookupError"
     assert worker.occupied == 0
 
+
 def test_concurrent_admission_never_exceeds_capacity() -> None:
     from threading import Barrier
 
