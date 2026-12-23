@@ -3,9 +3,9 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import select
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import select
 
 from agent.db.session import Database
 from agent.dispatch import DispatchLayer, TaskSubmission
