@@ -60,8 +60,9 @@ A rejected assignment (no ready Worker with a free slot, no Runtime injected) ra
 ## Concurrency guarantees and limitations
 
 - Assignment is synchronous: one Task is in flight per reserved slot.
-- Slot accounting is correct under concurrent assignment attempts because a slot is
-  reserved before the Runtime call and released only after it returns.
+- Slot accounting is correct under concurrent assignment attempts because candidate
+  selection and slot reservation are protected by the manager's reentrant lock; the
+  lock is released before Runtime execution. Slot release is also synchronized.
 - A Worker with capacity N can have at most N Tasks in flight.
 - If no Worker has a free slot, assignment fails deterministically with
   `WorkerUnavailableError`; queued Tasks are not claimed.
