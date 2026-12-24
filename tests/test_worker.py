@@ -144,6 +144,7 @@ def test_worker_lifecycle_transitions() -> None:
     with pytest.raises(InvalidWorkerTransitionError):
         manager.start_worker(worker.worker_id)
 
+
 def test_stop_worker_drains_active_assignment_before_stopped() -> None:
     runtime = FakeBlockingRuntime()
     manager = WorkerManager(runtime=runtime)
@@ -167,6 +168,7 @@ def test_stop_worker_drains_active_assignment_before_stopped() -> None:
     assert worker.occupied == 0
     stopped = manager.stop_worker(worker.worker_id, timeout=1)
     assert stopped.state == "stopped"
+
 
 def test_stop_worker_waits_for_drain_and_stops_after_runtime_returns() -> None:
     runtime = FakeBlockingRuntime()
