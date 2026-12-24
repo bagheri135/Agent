@@ -2396,3 +2396,16 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Explicit recovery guarantee: database state is atomic; Handler side effects external to the DB are not rolled back. Execution is at-least-once across crash boundaries, so side-effecting Task types must be idempotent or use an idempotency key. Exactly-once external effects are not claimed.
 - Updated Worker, Runtime, and Execution-history architecture docs with the recovery contract, boundaries, and evidence. No schema/migration, dependency, API, heartbeat, lease, distributed Worker, graceful shutdown, Roadmap task/order/title, or Roadmap checkbox was changed.
 - Implementation is submitted for exact-SHA validation and independent review. Freebuff is validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.
+
+
+## 64. Phase 5 p5-crash — Accepted, Squash-Merged, Roadmap-Synchronized, and Closed (2026-12-24)
+
+- Official Roadmap task: `p5-crash` — «بازیابی Worker و رفتار پس از Crash». PR #39: https://github.com/bagheri135/Agent/pull/39; branch `feature/p5-crash`; exact validated head `06226d0dd7ced43480923d83a3ae004dab4b9d8c`; base `9457808dcf5f703935717ca28fcbffa8d857a14d`.
+- Independent review accepted the five-file scope and transaction-based crash recovery contract. Crash before caller transaction commit rolls back the Task claim, attempt count, and transient running Execution; a fresh Runtime/Worker can safely reclaim. Committed final outcomes remain authoritative.
+- Exact-SHA Freebuff round 2 passed: `uv sync --locked`, Ruff check, Ruff format (93 files), focused Runtime suite (19 passed), full suite (160 passed, 1 skipped locally because `AGENT_TEST_POSTGRES_URL` was unset), `uv build`, `git diff --check`, and dedicated crash recovery test (1 passed). Freebuff made no changes.
+- GitHub Actions CI run `51531840120` completed successfully on exact PR head `06226d0dd7ced43480923d83a3ae004dab4b9d8c`; CI provisions PostgreSQL and covers the DB integration path.
+- PR #39 was marked ready and squash-merged. Merge commit: `d6f353c8fc7dbcc8895d170f429e2ef5f52c4b1e`.
+- After merge, only the existing `p5-crash` checkbox was checked in the authoritative `docs/roadmap/Agent_Roadmap.html`. Roadmap synchronization commit: `127eadc20795eb0c366081a6bf48c8b53dc1933c`. Roadmap remains 131 items; 59 complete, 72 remaining (about 45%); Phase 5 is 6/8; 4 of 15 phases are closed. No Roadmap item, title, order, phase, or acceptance criterion was changed.
+- Crash recovery provides atomic database state, not rollback of external Handler side effects. Delivery across crash boundaries is at-least-once; side-effecting task types require idempotency/idempotency keys. Exactly-once external effects are not claimed. No heartbeat, lease, distributed fencing, migration, API, dependency, or graceful-shutdown behavior was added.
+- Mission `p5-crash` is accepted, merged, Roadmap-synchronized, and closed. The next authorized task in strict Roadmap order is `p5-shutdown` — «خاموش‌سازی ایمن و Drain کردن صف اجرا». Do not begin `p5-tests` or later work until p5-shutdown is independently accepted and closed.
+- Freebuff remains validation-only. ChatGPT owns implementation, independent review, Git operations, and Roadmap/state synchronization.
