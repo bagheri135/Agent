@@ -248,9 +248,7 @@ class Execution(Base):
             name="fk_executions_task",
             ondelete="RESTRICT",
         ),
-        UniqueConstraint(
-            "task_id", "attempt_number", name="uq_executions_task_attempt"
-        ),
+        UniqueConstraint("task_id", "attempt_number", name="uq_executions_task_attempt"),
         Index(
             "uq_executions_active_task",
             "task_id",
