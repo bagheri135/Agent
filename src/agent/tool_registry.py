@@ -62,7 +62,7 @@ class _ToolRegistration:
     handler: ToolHandler
 
 
-_TOOL_ID_PATTERN = re.compile(r"^core\\.[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$")
+_TOOL_ID_PATTERN = re.compile(r"^core\.[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$")
 _PERMISSION_ID_PATTERN = re.compile(r"^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$")
 
 
