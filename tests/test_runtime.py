@@ -5,6 +5,7 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import select
 
 from agent.db.session import Database
 from agent.dispatch import DispatchLayer, TaskSubmission
@@ -131,6 +132,17 @@ def test_runtime_executes_queued_task_and_persists_terminal_state(database) -> N
         assert task.queue_seq is None
         assert task.attempts_used == 1
         assert task.output_document == {"echo": "hello"}
+        from agent.db.models import Execution
+
+        execution = session.get(Execution, str(result.execution_id))
+        assert execution is not None
+        assert execution.task_id == str(queued.task_id)
+        assert execution.attempt_number == 1
+        assert execution.state == "succeeded"
+        assert execution.result_document == {"echo": "hello"}
+        assert execution.error_document is None
+        assert execution.started_at <= execution.finished_at
+        assert execution.duration_ms >= 0
 
 
 def test_runtime_records_handler_failure_without_leaking_exception_message(database) -> None:
@@ -152,6 +164,20 @@ def test_runtime_records_handler_failure_without_leaking_exception_message(datab
         assert task.status == "failed"
         assert task.output_document is None
         assert task.attempts_used == 1
+        from agent.db.models import Execution
+
+        execution = session.get(Execution, str(result.execution_id))
+        assert execution is not None
+        assert execution.state == "failed"
+        assert execution.error_document == {
+            "error_kind": "unclassified",
+            "message": "Task Handler execution failed",
+            "occurred_at": execution.finished_at.isoformat(),
+            "source": "worker_reported",
+        }
+        assert "private implementation detail" not in str(execution.error_document)
+        assert execution.result_document is None
+        assert execution.duration_ms >= 0
 
 
 def test_runtime_fails_closed_when_handler_is_missing(database) -> None:
@@ -177,6 +203,13 @@ def test_runtime_marks_invalid_output_as_failure(database) -> None:
     assert result.status == "failed"
     assert result.error_type == "RuntimeValidationError"
     assert result.error_kind == "output_invalid"
+    with database.session_scope() as session:
+        from agent.db.models import Execution
+
+        execution = session.get(Execution, str(result.execution_id))
+        assert execution is not None
+        assert execution.state == "failed"
+        assert execution.error_document["source"] == "validation"
 
 
 def test_runtime_rejects_non_queued_and_missing_tasks(database) -> None:
@@ -265,6 +298,20 @@ def test_runtime_schedules_retry_with_exponential_backoff_and_cap(database) -> N
         assert task.queue_seq is None
         assert task.next_attempt_at is None
         assert task.attempts_used == 4
+        from agent.db.models import Execution
+
+        executions = list(
+            session.scalars(
+                select(Execution)
+                .where(Execution.task_id == str(queued.task_id))
+                .order_by(Execution.attempt_number)
+            )
+        )
+        assert [item.attempt_number for item in executions] == [1, 2, 3, 4]
+        assert all(item.state == "failed" for item in executions)
+        expected_kind = "temporary_unavailable"
+        assert all(item.error_document["error_kind"] == expected_kind for item in executions)
+        assert all(item.finished_at is not None and item.duration_ms >= 0 for item in executions)
 
 
 def test_retry_is_not_executable_or_listed_before_due_time(database) -> None:
@@ -349,6 +396,15 @@ def test_timeout_is_retryable_and_cancellation_is_not(database) -> None:
         assert task is not None
         assert task.status == "failed"
         assert task.next_attempt_at is None
+        from agent.db.models import Execution
+
+        execution = session.get(Execution, str(cancelled.execution_id))
+        assert execution is not None
+        assert execution.state == "cancelled"
+        assert execution.error_document is None
+        assert execution.result_document is None
+        assert execution.cancellation_requested_at == execution.finished_at
+        assert execution.cancellation_requested_by == "runtime"
 
 
 class RetryableValidationHandler(EchoHandler):
@@ -379,3 +435,81 @@ def test_unknown_execution_value_error_fails_closed(database) -> None:
     assert result.status == "failed"
     assert result.error_kind == "unclassified"
     assert result.retry_at is None
+
+
+def test_execution_final_outcomes_are_immutable_and_retained(database) -> None:
+    agent_id = _enabled_agent(database)
+    registry = _registry()
+    queued = _queued_task(database, agent_id, registry)
+    with database.session_scope() as session:
+        result = AgentRuntime(session, registry).run(queued.task_id)
+
+    from agent.db.models import Execution
+
+    with database.session_scope() as session:
+        execution = session.get(Execution, str(result.execution_id))
+        assert execution is not None
+        with pytest.raises(ValueError, match="final Execution records are immutable"):
+            with session.begin_nested():
+                execution.result_document = {"rewritten": True}
+                session.flush()
+
+    with database.session_scope() as session:
+        execution = session.get(Execution, str(result.execution_id))
+        assert execution is not None
+        with pytest.raises(ValueError, match="Execution history cannot be deleted"):
+            with session.begin_nested():
+                session.delete(execution)
+                session.flush()
+
+
+class LargeOutputHandler(EchoHandler):
+    def execute(self, input_document: object) -> object:
+        return {"payload": "x" * 300_000}
+
+
+def test_runtime_persists_output_larger_than_legacy_limit(database) -> None:
+    agent_id = _enabled_agent(database)
+    registry = _registry(LargeOutputHandler())
+    queued = _queued_task(database, agent_id, registry)
+
+    with database.session_scope() as session:
+        result = AgentRuntime(session, registry).run(queued.task_id)
+
+    assert result.status == "succeeded"
+    assert len(result.output_document["payload"]) == 300_000
+    with database.session_scope() as session:
+        from agent.db.models import Execution, Task
+
+        execution = session.get(Execution, str(result.execution_id))
+        task = session.get(Task, str(queued.task_id))
+        assert execution is not None and task is not None
+        assert execution.result_document == task.output_document
+
+
+class OverLimitOutputHandler(EchoHandler):
+    def execute(self, input_document: object) -> object:
+        return {"payload": "x" * 1_048_577}
+
+
+def test_runtime_rejects_output_above_one_mib_and_persists_failure(database) -> None:
+    agent_id = _enabled_agent(database)
+    registry = _registry(OverLimitOutputHandler())
+    queued = _queued_task(database, agent_id, registry)
+
+    with database.session_scope() as session:
+        result = AgentRuntime(session, registry).run(queued.task_id)
+
+    assert result.status == "failed"
+    assert result.error_kind == "output_invalid"
+    with database.session_scope() as session:
+        from agent.db.models import Execution, Task
+
+        execution = session.get(Execution, str(result.execution_id))
+        task = session.get(Task, str(queued.task_id))
+        assert execution is not None and task is not None
+        assert execution.state == "failed"
+        assert execution.result_document is None
+        assert execution.error_document["error_kind"] == "output_invalid"
+        assert task.status == "failed"
+        assert task.output_document is None

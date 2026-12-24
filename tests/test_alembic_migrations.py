@@ -9,7 +9,7 @@ from agent.core.config import get_settings
 ROOT = Path(__file__).resolve().parents[1]
 ALEMBIC_INI = ROOT / "alembic.ini"
 BASELINE_REVISION = "0001_initial_schema_baseline"
-REGISTRY_REVISION = "0007_schedule_recovery_cursors"
+REGISTRY_REVISION = "0008_execution_history"
 
 
 def make_config(database_path: Path) -> Config:
@@ -31,6 +31,7 @@ def test_alembic_config_points_to_versioned_migration_directory() -> None:
     assert (versions / "0005_task_idempotency.py").is_file()
     assert (versions / "0006_schedule_concurrency.py").is_file()
     assert (versions / "0007_schedule_recovery_cursors.py").is_file()
+    assert (versions / "0008_execution_history.py").is_file()
 
 
 def test_upgrade_head_creates_registry_schema_and_records_revision(tmp_path: Path) -> None:
@@ -54,6 +55,7 @@ def test_upgrade_head_creates_registry_schema_and_records_revision(tmp_path: Pat
         "schedules",
         "schedule_concurrency_locks",
         "schedule_recovery_cursors",
+        "executions",
     }
 
 
@@ -78,6 +80,7 @@ def test_downgrade_base_removes_domain_schema_and_revision_rows(tmp_path: Path) 
     assert "schedules" not in tables
     assert "schedule_concurrency_locks" not in tables
     assert "schedule_recovery_cursors" not in tables
+    assert "executions" not in tables
     assert version_rows == []
 
 
@@ -102,6 +105,12 @@ def test_upgrade_and_downgrade_are_repeatable_for_fresh_databases(tmp_path: Path
             ).fetchall()
         }
         assert "schedule_concurrency_locks" in {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+        }
+        assert "executions" in {
             row[0]
             for row in connection.execute(
                 "SELECT name FROM sqlite_master WHERE type = 'table'"

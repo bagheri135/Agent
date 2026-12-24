@@ -100,6 +100,13 @@ def test_runtime_cooperative_timeout_schedules_retry_and_preserves_distinct_resu
         assert task is not None and task.status == "queued"
         assert task.next_attempt_at == result.retry_at
         assert task.output_document is None
+        from agent.db.models import Execution
+
+        execution = session.get(Execution, str(result.execution_id))
+        assert execution is not None
+        assert execution.state == "failed"
+        assert execution.error_document["error_kind"] == "timeout"
+        assert execution.duration_ms >= 0
 
 
 def test_runtime_cooperative_cancellation_persists_failure(database) -> None:
@@ -112,6 +119,14 @@ def test_runtime_cooperative_cancellation_persists_failure(database) -> None:
         result = AgentRuntime(session, registry, cancellation_event=cancellation).run(task_id)
     assert result.status == "cancelled"
     assert result.error_type == "ExecutionCancelledError"
+    with database.session_scope() as session:
+        from agent.db.models import Execution
+
+        execution = session.get(Execution, str(result.execution_id))
+        assert execution is not None
+        assert execution.state == "cancelled"
+        assert execution.error_document is None
+        assert execution.cancellation_requested_at == execution.finished_at
 
 
 def test_runtime_rejects_nonpositive_timeout(database) -> None:

@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import select
 
 from agent.db.models import Task
 from agent.db.session import Database
@@ -52,7 +53,7 @@ class FakeBlockingRuntime:
         self.entered = Event()
         self.release = Event()
 
-    def run(self, task_id: UUID) -> RuntimeResult:
+    def run(self, task_id: UUID, *, worker_id: UUID | str | None = None) -> RuntimeResult:
         self.entered.set()
         assert self.release.wait(timeout=5)
         return RuntimeResult(task_id=task_id, status="succeeded", attempts_used=1)
@@ -66,7 +67,7 @@ class FirstCallBlocksRuntime:
         self.release = Event()
         self.calls = 0
 
-    def run(self, task_id: UUID) -> RuntimeResult:
+    def run(self, task_id: UUID, *, worker_id: UUID | str | None = None) -> RuntimeResult:
         if self.calls == 0:
             self.calls += 1
             self.first_entered.set()
@@ -249,6 +250,13 @@ def test_assign_executes_queued_task(database) -> None:
         task = session.get(Task, str(queued.task_id))
         assert task is not None
         assert task.status == "succeeded"
+        from agent.db.models import Execution
+
+        executions = list(
+            session.scalars(select(Execution).where(Execution.task_id == str(queued.task_id)))
+        )
+        assert len(executions) == 1
+        assert executions[0].worker_id == str(worker.worker_id)
 
 
 def test_assign_releases_capacity_after_failed_execution(database) -> None:

@@ -1,7 +1,8 @@
 # Alembic Migration Infrastructure
 
-**Status:** Implemented for p3-alembic and p3-registry; PostgreSQL 16 migration compatibility is accepted and exercised by CI.  
-**Scope:** Versioned migration tooling and the linear schema history. The root baseline remains empty; Registry tables are introduced only by revision 0002_agent_registry.
+**Status:** Implemented for p3-alembic, p3-registry, and p5-results; PostgreSQL 16 migration compatibility is exercised by CI.
+
+**Scope:** Versioned migration tooling and the linear schema history. The root baseline remains empty; domain tables are introduced only by forward migrations.
 
 ## Configuration and runtime
 
@@ -13,7 +14,7 @@
 
 ## Current baseline
 
-Revision 0001_initial_schema_baseline remains immutable and deliberately empty. Revision 0002_agent_registry creates agents and agent_configs, with deferred circular foreign keys enforcing one configuration per committed Agent and a partial unique index enforcing active-name uniqueness. The migration supports SQLite and uses a PostgreSQL-compatible create/alter ordering; PostgreSQL compatibility is not yet accepted until p3-postgres.
+Revision 0001_initial_schema_baseline remains immutable and deliberately empty. Revision 0002_agent_registry creates agents and agent_configs. Revisions 0003 through 0007 add the durable Task queue, Schedules, idempotency, Schedule concurrency, and Schedule recovery cursors. Revision 0008_execution_history adds the append-only per-attempt `executions` table, including unique Task/attempt identity, a one-active-attempt partial unique index, result/error outcome constraints, and UTC timing fields. The migration chain is exercised on SQLite and PostgreSQL 16 by the dedicated compatibility test.
 
 Future schema changes must be authored as new revisions. Never edit an already applied revision to change database state.
 
@@ -28,10 +29,12 @@ uv run alembic history
 uv run alembic downgrade base
 ```
 
-Set `AGENT_DATABASE_URL` before running the commands to target a non-default database. Never put credentials or production URLs in committed configuration.\n\nMigration execution must be serialized operationally: run migrations from one deployment/maintenance process at a time per database. The project does not yet implement a cross-database migration lock; `NullPool` controls connection pooling, not concurrent migration runners.
+Set `AGENT_DATABASE_URL` before running the commands to target a non-default database. Never put credentials or production URLs in committed configuration.
+
+Migration execution must be serialized operationally: run migrations from one deployment/maintenance process at a time per database. The project does not yet implement a cross-database migration lock; `NullPool` controls connection pooling, not concurrent migration runners.
 
 ## Boundaries
 
-- No lifecycle transitions, configuration update API, schema autogeneration, or persistence for Task, Schedule, Execution, Worker, Plugin, Event, or Message.
+- No schema autogeneration, durable Worker registry/leases, Plugin, Event, or Message persistence. Task, Schedule, and Execution persistence is implemented only to the extent recorded by their accepted roadmap tasks.
 - PostgreSQL 16 migration compatibility is covered by [postgresql.md](postgresql.md); this does not establish a production migration lock or deployment procedure.
 - The baseline and SQLite migration smoke tests prove the versioned migration mechanism only, not the proposed schema's implementation or data recovery.

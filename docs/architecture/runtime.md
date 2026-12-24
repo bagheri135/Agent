@@ -6,8 +6,10 @@ The Runtime executes one already-queued Task through a registered, version-speci
 Task Handler. It owns attempt counting, error classification, and bounded retry scheduling.
 Dispatch remains responsible for admission, queue ordering, and filtering retries until their
 due time. Scheduler remains responsible for producing due Task submissions. Worker lifecycle
-and capacity, durable Execution history, crash recovery, and graceful shutdown remain separate
-Phase 5 roadmap tasks. This document also defines the cooperative timeout/cancellation contract.
+and capacity are implemented by the local Worker manager. Durable per-attempt Execution
+history is persisted by the p5-results path; crash recovery and graceful shutdown remain
+separate Phase 5 roadmap tasks. This document also defines the cooperative
+timeout/cancellation contract.
 
 ## Handler contract
 
@@ -49,18 +51,20 @@ output document. The caller-owned transaction commits the claim and resulting re
 transition atomically.
 
 The database's existing constraint requires a non-null output document for succeeded Tasks;
-therefore JSON null is not an accepted successful output. Output is limited to 262144 UTF-8
-bytes, matching the existing Dispatch input bound.
+therefore JSON null is not an accepted successful output. Task input remains limited to
+262144 UTF-8 bytes; Task output and persisted Execution results are limited to 1048576
+UTF-8 bytes.
 
 ## Transaction ownership
 
 The caller owns the SQLAlchemy Session transaction, normally through
-`Database.session_scope()`. Claim, Handler invocation, queue-counter allocation when
-retrying, and retry/terminal Task update occur within that transaction. The caller commits
-or rolls back the unit of work. This keeps each attempt transition atomic, but it is not a
-substitute for durable per-attempt Execution history or external-side-effect idempotency.
-Handlers should not assume that a database commit proves an external side effect happened
-exactly once.
+`Database.session_scope()`. Claim, attempt-number increment, Execution creation, Handler
+invocation, result/error persistence, queue-counter allocation when retrying, and the Task
+retry/terminal update occur within that transaction. The caller commits or rolls back the
+unit of work. A committed attempt therefore has one durable Execution outcome; a process
+termination before commit rolls back the claim and attempt row together, with recovery
+behavior remaining in p5-crash. This is not external-side-effect idempotency: Handlers must
+not assume that a database commit proves an external side effect happened exactly once.
 
 The Runtime does not commit, roll back, open sessions, or log Handler exception messages.
 Its returned result exposes the exception class, stable error kind, and a generic message,
@@ -100,10 +104,18 @@ Dispatch's `list_queued()` returns only Tasks whose retry time is due; Runtime i
 rejects an early direct invocation. Attempts are incremented only when an attempt is claimed.
 When `attempts_used == max_attempts`, even a retryable failure becomes final `failed`.
 
-The current model does not persist per-attempt error records; `error_kind` is returned by
-Runtime and durable Execution history/error persistence remains the separate `p5-results`
-scope. Worker ownership/leases, process isolation, concurrency capacity, crash recovery,
-and shutdown draining also remain separate roadmap tasks.
+Each claimed attempt creates one `Execution` row with a unique (Task, attempt number),
+UTC creation/start/finish timestamps, monotonic active duration in milliseconds, and exactly
+one final result or safe error summary. A successful result is stored on the Execution and
+copied to `Task.output_document` in the same transaction. Failed attempts store a bounded,
+non-sensitive error document; cancellation is recorded as a distinct cancelled Execution
+without an error document. Final Execution records cannot be updated or deleted through the
+ORM. Retries create new Execution rows and never reopen an earlier attempt.
+
+The Task's immutable input remains the authoritative stored input; every Execution references
+the same Task and therefore the same immutable payload. The current in-process Worker manager
+does not provide a durable Worker identity, so `Execution.worker_id` remains nullable. Worker
+leases, process isolation, crash recovery, and shutdown draining remain separate roadmap tasks.
 
 
 ## Timeout and cancellation
@@ -117,10 +129,12 @@ instance. The context exposes `check_cancelled()`,
 A context-aware Handler should call `check_cancelled()` before/after work and within
 long-running loops or blocking-operation boundaries. Timeout is classified as retryable:
 when attempts remain, Runtime returns `retry_scheduled` with error kind `timeout` and
-persists the Task as `queued` with its backoff deadline. When the attempt budget is exhausted,
+persists the Task as `queued` with its backoff deadline; the corresponding Execution is
+finalized as `failed` with a timeout error summary. When the attempt budget is exhausted,
 the result is `timed_out` and the Task is persisted as `failed`. Cancellation is never
-retried: Runtime returns `cancelled` and persists the Task as `failed` with no output.
-Worker capacity is released by its existing `finally` block when Runtime returns.
+retried: Runtime returns `cancelled`, finalizes the Execution as `cancelled` with cancellation
+metadata, and persists the Task as `failed` with no output under the current Task-state
+implementation. Worker capacity is released by its existing `finally` block when Runtime returns.
 
 **Important limitation:** this is cooperative cancellation, not a hard execution sandbox.
 Runtime cannot safely kill arbitrary Python code executing in-process. A legacy Handler that
