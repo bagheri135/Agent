@@ -20,6 +20,7 @@ from agent.runtime import (
 )
 from agent.worker import (
     InvalidWorkerTransitionError,
+    WorkerDrainTimeoutError,
     WorkerManager,
     WorkerNotFoundError,
     WorkerUnavailableError,
@@ -142,6 +143,65 @@ def test_worker_lifecycle_transitions() -> None:
     assert worker.state == "stopped"
     with pytest.raises(InvalidWorkerTransitionError):
         manager.start_worker(worker.worker_id)
+
+\n
+def test_stop_worker_drains_active_assignment_before_stopped() -> None:
+    runtime = FakeBlockingRuntime()
+    manager = WorkerManager(runtime=runtime)
+    worker = manager.register_worker(capacity=1)
+    manager.start_worker(worker.worker_id)
+    manager.complete_registration(worker.worker_id)
+
+    thread = Thread(target=lambda: manager.assign(uuid4()))
+    thread.start()
+    assert runtime.entered.wait(timeout=5)
+    with pytest.raises(WorkerDrainTimeoutError):
+        manager.stop_worker(worker.worker_id, timeout=0.01)
+    assert worker.state == "draining"
+    assert worker.occupied == 1
+    with pytest.raises(WorkerUnavailableError):
+        manager.assign(uuid4())
+
+    runtime.release.set()
+    thread.join(timeout=5)
+    assert not thread.is_alive()
+    assert worker.occupied == 0
+    stopped = manager.stop_worker(worker.worker_id, timeout=1)
+    assert stopped.state == "stopped"
+
+
+def test_stop_worker_waits_for_drain_and_stops_after_runtime_returns() -> None:
+    runtime = FakeBlockingRuntime()
+    manager = WorkerManager(runtime=runtime)
+    worker = manager.register_worker(capacity=1)
+    manager.start_worker(worker.worker_id)
+    manager.complete_registration(worker.worker_id)
+
+    assignment_thread = Thread(target=lambda: manager.assign(uuid4()))
+    assignment_thread.start()
+    assert runtime.entered.wait(timeout=5)
+    stop_result: list[object] = []
+    stop_thread = Thread(target=lambda: stop_result.append(manager.stop_worker(worker.worker_id, timeout=5)))
+    stop_thread.start()
+
+    # Drain state blocks additional assignment while the original task remains in flight.
+    for _ in range(100):
+        if worker.state == "draining":
+            break
+        Event().wait(0.005)
+    assert worker.state == "draining"
+    with pytest.raises(WorkerUnavailableError):
+        manager.assign(uuid4())
+
+    runtime.release.set()
+    assignment_thread.join(timeout=5)
+    stop_thread.join(timeout=5)
+    assert not assignment_thread.is_alive()
+    assert not stop_thread.is_alive()
+    assert worker.occupied == 0
+    assert worker.state == "stopped"
+    assert len(stop_result) == 1
+
 
 
 def test_worker_lifecycle_rejects_unknown_worker() -> None:
