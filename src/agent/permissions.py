@@ -7,8 +7,8 @@ human approval, audit decisions, or execute Tools.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
@@ -202,11 +202,7 @@ class AuthorizationDecision:
 
 
 def _validate_timestamp(value: object, field: str) -> None:
-    if (
-        not isinstance(value, datetime)
-        or value.tzinfo is None
-        or value.utcoffset() is None
-    ):
+    if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
         raise PermissionModelError(f"{field} must be a timezone-aware datetime")
 
 
