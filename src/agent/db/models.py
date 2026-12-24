@@ -273,7 +273,9 @@ class Execution(Base):
     result_document: Mapped[Any | None] = mapped_column(
         JSON(none_as_null=True), nullable=True
     )
-    error_document: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    error_document: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON(none_as_null=True), nullable=True
+    )
     cancellation_requested_at: Mapped[datetime | None] = mapped_column(
         UTCDateTime(), nullable=True
     )
