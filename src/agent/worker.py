@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from threading import RLock
+from threading import Condition, RLock
 from typing import Any, Literal
 from uuid import UUID, uuid4
 
-WorkerState = Literal["starting", "registering", "ready", "stopped"]
+WorkerState = Literal["starting", "registering", "ready", "draining", "stopped"]
 
 _ALLOWED_TRANSITIONS = {
     ("starting", "registering"),
     ("registering", "ready"),
-    ("ready", "stopped"),
+    ("ready", "draining"),
+    ("draining", "stopped"),
 }
 
 
@@ -34,6 +35,10 @@ class InvalidWorkerTransitionError(WorkerError):
 
 class WorkerUnavailableError(WorkerError):
     """Raised when no ready Worker with free capacity can accept work."""
+
+
+class WorkerDrainTimeoutError(WorkerError, TimeoutError):
+    """Raised when graceful shutdown did not drain before its deadline."""
 
 
 def _validate_capacity(capacity: object) -> int:
@@ -113,6 +118,7 @@ class WorkerManager:
         self._runtime = runtime
         self._workers: dict[UUID, Worker] = {}
         self._lock = RLock()
+        self._drained = Condition(self._lock)
 
     def register_worker(self, *, capacity: int) -> Worker:
         """Create a Worker in the ``starting`` state and register it."""
@@ -150,10 +156,26 @@ class WorkerManager:
             worker.transition("ready")
             return worker
 
-    def stop_worker(self, worker_id: UUID | str) -> Worker:
-        """Move a ``ready`` Worker to the terminal ``stopped`` state."""
-        with self._lock:
+    def stop_worker(self, worker_id: UUID | str, *, timeout: float | None = 30.0) -> Worker:
+        """Stop admission, drain active assignments, and then stop the Worker.
+
+        A timed-out drain remains in ``draining`` state and rejects new work;
+        callers may invoke this method again to continue waiting for completion.
+        """
+        bad = isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout < 0
+        if timeout is not None and bad:
+            raise WorkerValidationError("timeout must be a non-negative number or None")
+        with self._drained:
             worker = self.get_worker(worker_id)
+            if worker.state == "ready":
+                worker.transition("draining")
+            elif worker.state != "draining":
+                raise InvalidWorkerTransitionError(
+                    f"Worker cannot be drained from state {worker.state}"
+                )
+            drained = self._drained.wait_for(lambda: worker.occupied == 0, timeout=timeout)
+            if not drained:
+                raise WorkerDrainTimeoutError("Worker drain timed out; Worker remains draining")
             worker.transition("stopped")
             return worker
 
@@ -179,6 +201,7 @@ class WorkerManager:
             with self._lock:
                 worker.occupied_task_ids.discard(identifier)
                 worker.occupied -= 1
+                self._drained.notify_all()
         return WorkerAssignment(
             worker_id=worker.worker_id,
             task_id=identifier,

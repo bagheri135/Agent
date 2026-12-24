@@ -2409,3 +2409,13 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Crash recovery provides atomic database state, not rollback of external Handler side effects. Delivery across crash boundaries is at-least-once; side-effecting task types require idempotency/idempotency keys. Exactly-once external effects are not claimed. No heartbeat, lease, distributed fencing, migration, API, dependency, or graceful-shutdown behavior was added.
 - Mission `p5-crash` is accepted, merged, Roadmap-synchronized, and closed. The next authorized task in strict Roadmap order is `p5-shutdown` — «خاموش‌سازی ایمن و Drain کردن صف اجرا». Do not begin `p5-tests` or later work until p5-shutdown is independently accepted and closed.
 - Freebuff remains validation-only. ChatGPT owns implementation, independent review, Git operations, and Roadmap/state synchronization.
+
+
+## 65. Phase 5 p5-shutdown — Graceful Worker Shutdown and Drain Submitted (2026-12-24)
+
+- Authorized Roadmap task: `p5-shutdown` — «خاموش‌سازی ایمن و Drain کردن صف اجرا» only. Branch `feature/p5-shutdown`; baseline `main` `b87c35c6745b6d41094b8082770762c126e14036`, after p5-crash merge and Roadmap/State synchronization. Official checkbox remains unchecked.
+- Added Worker lifecycle state `draining` and transition `ready -> draining -> stopped`. Shutdown disables new assignment admission under the manager condition lock, waits for active Runtime assignments to release slots, and transitions to stopped only after `occupied == 0`.
+- `stop_worker(worker_id, timeout=30.0)` supports bounded wait; timeout raises `WorkerDrainTimeoutError` and intentionally leaves Worker in `draining`, preventing new work. Calling again resumes waiting; `timeout=None` supports an unbounded wait. Runtime slot release notifies drain waiters.
+- Added tests for drain timeout/no-new-assignment behavior and successful stop after active work returns. Updated Worker architecture documentation with lifecycle, timeout, and in-process cooperative limitations.
+- No force-kill guarantee, durable shutdown state, OS signal handling, multi-process orchestration, schema, dependency, API service, or later Roadmap item is included. A Handler that never returns cannot be forcibly terminated by this in-process drain.
+- Implementation submitted for exact-SHA Freebuff validation and independent review; Roadmap checkbox remains unchecked. Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/state synchronization.

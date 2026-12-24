@@ -20,13 +20,14 @@ be an integer from 1 to 1000. The Worker starts in the `starting` state.
 
 ## Lifecycle states and permitted transitions
 
-States: `starting`, `registering`, `ready`, `stopped`.
+States: `starting`, `registering`, `ready`, `draining`, `stopped`.
 
 | From | To | Trigger |
 | --- | --- | --- |
 | `starting` | `registering` | `WorkerManager.start_worker(worker_id)` |
 | `registering` | `ready` | `WorkerManager.complete_registration(worker_id)` |
-| `ready` | `stopped` | `WorkerManager.stop_worker(worker_id)` |
+| `ready` | `draining` | `WorkerManager.stop_worker(worker_id)` stops admission |
+| `draining` | `stopped` | All active assignments return; drain completes |
 
 Every other transition is forbidden and explicitly rejected with
 `InvalidWorkerTransitionError`. `stopped` is terminal.
@@ -63,7 +64,7 @@ A rejected assignment (no ready Worker with a free slot, no Runtime injected) ra
 - Assignment is synchronous: one Task is in flight per reserved slot.
 - Slot accounting is correct under concurrent assignment attempts because candidate
   selection and slot reservation are protected by the manager's reentrant lock; the
-  lock is released before Runtime execution. Slot release is also synchronized.
+  lock is released before Runtime execution. Slot release is also synchronized and notifies drain waiters.
 - A Worker with capacity N can have at most N Tasks in flight.
 - If no Worker has a free slot, assignment fails deterministically with
   `WorkerUnavailableError`; queued Tasks are not claimed.
@@ -107,4 +108,18 @@ persisted Worker registry, heartbeat loop, lease scheduler, or distributed fenci
 This recovery rule depends on the current single-process, synchronous transaction model.
 Persistent Worker registration, heartbeat/liveness deadlines, renewable Execution leases,
 stale-owner fencing, hard process isolation, and multi-process crash coordination are not
-introduced by `p5-crash`; they would require a separately scoped architecture change.
+introduced by `p5-crash`; they would require a separately scoped architecture change.\n\n
+## Graceful shutdown and drain (roadmap task `p5-shutdown`)
+
+`WorkerManager.stop_worker(worker_id, timeout=30.0)` begins graceful shutdown:
+- A ready Worker atomically transitions to `draining` under the manager condition lock.
+- `draining` is not eligible for assignment, so no new Task enters while shutdown is in progress.
+- Existing in-flight Runtime calls are allowed to complete; each `finally` block releases its
+  capacity reservation and signals drain waiters.
+- Once `occupied == 0`, the Worker transitions to terminal `stopped`.
+- The default timeout is 30 seconds. A timeout raises `WorkerDrainTimeoutError` and leaves
+  the Worker in `draining`, still refusing new work. Calling `stop_worker` again resumes
+  waiting; callers may pass `timeout=None` for an unbounded wait.
+- A Runtime/Handler that never returns cannot be forcibly terminated by this in-process
+  cooperative drain. Timeout only bounds the caller's wait; it does not kill Handler code.
+- Stopping an already stopped or not-ready Worker is rejected; the lifecycle remains fail-closed.
