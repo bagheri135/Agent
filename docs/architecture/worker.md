@@ -73,3 +73,38 @@ A rejected assignment (no ready Worker with a free slot, no Runtime injected) ra
 This contract does not implement heartbeat/liveness, durable leases, lease expiry, timeout or
 cancellation policy, retry policy, Worker crash recovery, or graceful shutdown/drain. Durable
 Execution history and result persistence are implemented by the p5-results Runtime path.
+
+
+## Crash recovery (roadmap task `p5-crash`)
+
+The current Runtime/Worker implementation is synchronous and uses a caller-owned SQL
+transaction for Task claim, attempt increment, running Execution creation, Handler invocation,
+and final outcome. This provides the initial crash-recovery boundary without adding a
+persisted Worker registry, heartbeat loop, lease scheduler, or distributed fencing:
+
+- If a Worker process terminates before the caller commits, the database connection is
+  dropped and the open transaction rolls back. The Task returns to its prior durable state
+  (normally `queued` with its queue sequence intact); the attempt counter and transient
+  running Execution row roll back with it. A new process creates a new in-memory Worker
+  identity and may claim the Task normally.
+- If the transaction committed, the durable Task/Execution outcome is authoritative.
+  A committed final Execution is never reopened. Startup must not re-run succeeded or
+  terminal failed/cancelled Tasks.
+- Recovery is therefore database-transaction recovery, not heartbeat-based process
+  detection. There is no durable running lease to expire in this synchronous contract;
+  adding leases/heartbeats/fencing would be a separate distributed-worker architecture,
+  not required for this local in-process Worker task.
+- Handler side effects outside the database transaction are not rolled back. Delivery is
+  **at least once** across process crashes: task types with external side effects must be
+  idempotent or use an idempotency key. The platform does not promise exactly-once effects.
+- The automated crash test simulates abrupt process termination with a `BaseException`
+  that bypasses Runtime's normal Handler error classification, verifies the unit of work
+  rollback leaves the Task queued and no running Execution committed, then starts a fresh
+  Runtime/Worker identity and successfully executes the same Task.
+
+## Boundaries
+
+This recovery rule depends on the current single-process, synchronous transaction model.
+Persistent Worker registration, heartbeat/liveness deadlines, renewable Execution leases,
+stale-owner fencing, hard process isolation, and multi-process crash coordination are not
+introduced by `p5-crash`; they would require a separately scoped architecture change.
