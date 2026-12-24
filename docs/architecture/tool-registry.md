@@ -1,6 +1,6 @@
 # Tool Registry and Core Tool Contract
 
-**Status:** Implemented for Phase 6 task `p6-tools`.  
+**Status:** Implemented for Phase 6 task `p6-tools`.
 **Scope:** An in-memory, explicit catalog of versioned trusted core Tools and their declarative security metadata. This is not a permission grant or enforcement implementation.
 
 ## Contract
