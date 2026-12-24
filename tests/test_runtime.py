@@ -548,9 +548,10 @@ def test_worker_process_crash_rolls_back_claim_and_allows_safe_recovery(database
         assert task.status == "queued"
         assert task.queue_seq is not None
         assert task.attempts_used == 0
-        assert session.scalar(
-            select(Execution).where(Execution.task_id == str(queued.task_id))
-        ) is None
+        assert (
+            session.scalar(select(Execution).where(Execution.task_id == str(queued.task_id)))
+            is None
+        )
 
     # A restarted Runtime with a new Worker identity can safely claim the same Task.
     with database.session_scope() as session:
