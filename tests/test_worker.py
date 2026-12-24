@@ -53,9 +53,7 @@ class FakeBlockingRuntime:
         self.entered = Event()
         self.release = Event()
 
-    def run(
-        self, task_id: UUID, *, worker_id: UUID | str | None = None
-    ) -> RuntimeResult:
+    def run(self, task_id: UUID, *, worker_id: UUID | str | None = None) -> RuntimeResult:
         self.entered.set()
         assert self.release.wait(timeout=5)
         return RuntimeResult(task_id=task_id, status="succeeded", attempts_used=1)
@@ -69,9 +67,7 @@ class FirstCallBlocksRuntime:
         self.release = Event()
         self.calls = 0
 
-    def run(
-        self, task_id: UUID, *, worker_id: UUID | str | None = None
-    ) -> RuntimeResult:
+    def run(self, task_id: UUID, *, worker_id: UUID | str | None = None) -> RuntimeResult:
         if self.calls == 0:
             self.calls += 1
             self.first_entered.set()
@@ -256,13 +252,7 @@ def test_assign_executes_queued_task(database) -> None:
         assert task.status == "succeeded"
         from agent.db.models import Execution
 
-        executions = list(
-            session.scalars(
-                select(Execution).where(
-                    Execution.task_id == str(queued.task_id)
-                )
-            )
-        )
+        executions = list(session.scalars(select(Execution).where(Execution.task_id == str(queued.task_id))))
         assert len(executions) == 1
         assert executions[0].worker_id == str(worker.worker_id)
 
