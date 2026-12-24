@@ -252,7 +252,11 @@ def test_assign_executes_queued_task(database) -> None:
         assert task.status == "succeeded"
         from agent.db.models import Execution
 
-        executions = list(session.scalars(select(Execution).where(Execution.task_id == str(queued.task_id))))
+        executions = list(
+            session.scalars(
+                select(Execution).where(Execution.task_id == str(queued.task_id))
+            )
+        )
         assert len(executions) == 1
         assert executions[0].worker_id == str(worker.worker_id)
 
