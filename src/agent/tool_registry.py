@@ -134,8 +134,7 @@ class ToolRegistry:
         ):
             raise ToolRegistrationError("every Tool must declare required permissions")
         if any(
-            not isinstance(permission, str)
-            or _PERMISSION_ID_PATTERN.fullmatch(permission) is None
+            not isinstance(permission, str) or _PERMISSION_ID_PATTERN.fullmatch(permission) is None
             for permission in descriptor.required_permissions
         ):
             raise ToolRegistrationError("required permissions must be valid identifiers")
