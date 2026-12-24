@@ -156,19 +156,13 @@ class WorkerManager:
             worker.transition("ready")
             return worker
 
-    def stop_worker(
-        self, worker_id: UUID | str, *, timeout: float | None = 30.0
-    ) -> Worker:
+    def stop_worker(self, worker_id: UUID | str, *, timeout: float | None = 30.0) -> Worker:
         """Stop admission, drain active assignments, and then stop the Worker.
 
         A timed-out drain remains in ``draining`` state and rejects new work;
         callers may invoke this method again to continue waiting for completion.
         """
-        if timeout is not None and (
-            not isinstance(timeout, (int, float))
-            or isinstance(timeout, bool)
-            or timeout < 0
-        ):
+        if timeout is not None and (not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or timeout < 0):
             raise WorkerValidationError("timeout must be a non-negative number or None")
         with self._drained:
             worker = self.get_worker(worker_id)
