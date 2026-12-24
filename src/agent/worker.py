@@ -162,8 +162,8 @@ class WorkerManager:
         A timed-out drain remains in ``draining`` state and rejects new work;
         callers may invoke this method again to continue waiting for completion.
         """
-        bad_timeout = isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout < 0
-        if timeout is not None and bad_timeout:
+        bad = isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout < 0
+        if timeout is not None and bad:
             raise WorkerValidationError("timeout must be a non-negative number or None")
         with self._drained:
             worker = self.get_worker(worker_id)
