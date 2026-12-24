@@ -142,3 +142,14 @@ only implements `execute()` does not poll the context and may run past the deadl
 can only observe timeout/cancellation after it returns. Hard interruption of arbitrary code
 requires a future isolated process/worker contract and is not claimed here. Database
 transaction ownership and external side-effect rollback limitations remain unchanged.
+
+
+## Crash recovery (p5-crash)
+
+Runtime claim and Execution history are in the same caller-owned transaction as the
+Handler call and final Task transition. A process death before commit rolls the whole
+attempt back, leaving the Task queued and the prior attempt count unchanged. There is no
+committed in-progress Execution to reconcile in this synchronous path. After restart, a new
+Runtime can claim it again. This is at-least-once execution for non-transactional Handler
+side effects; idempotency is required where duplicate effects are unsafe. See
+`docs/architecture/worker.md` for the crash contract and test evidence.
