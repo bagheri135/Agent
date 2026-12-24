@@ -201,6 +201,7 @@ class WorkerManager:
             with self._lock:
                 worker.occupied_task_ids.discard(identifier)
                 worker.occupied -= 1
+                self._drained.notify_all()
         return WorkerAssignment(
             worker_id=worker.worker_id,
             task_id=identifier,
