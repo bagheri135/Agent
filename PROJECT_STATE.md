@@ -7,18 +7,19 @@ future implementation milestone must update this file before it can be accepted 
 
 - Repository: `bagheri135/Agent`; default branch: `main`.
 - PR #42 implementation squash-merge: `962bf12afbc6dbadcb4aad441597a3ac8d52ce35`; official Roadmap synchronization commit: `060a219c56775331160ec9ff264b39c522160cba`.
+- Active task `p6-permissions`: ChatGPT-authored implementation commit `14ddb28b1e10a34637237d5dca72e67db2c98e96` on `feature/p6-permissions`, based on `83416a3cb21d7a51ebba52b1c773d5dbc8c0bef8`. Exact-SHA validation and independent review are pending; no PR or Roadmap checkbox change exists.
 - Phase 5 — Agent Runtime & Worker Engine: **8/8 tasks complete and closed**. The project Roadmap contains 131 tasks: **62 complete, 69 remaining** (about 47%); **5 of 15 phases are closed**.
 - `p5-shutdown` accepted and merged through PR #40 as `ff4d806b9400e23d19d73247886918c77de8c2ab`; exact validated head `4c1ad817479377e5355a424a9464b36f604c5bec`.
 - `p5-tests` accepted and merged through PR #41 as `8b22b038fdb37e60b9b323e85765a940ecf63d5e`; exact validated head `dfebd85b0ff0f2f3c9cb1a69e9c91cf19d390f9c`. Exact-SHA validation passed (163 passed, 0 failed, 1 skipped); CI run `51547539235` succeeded. PostgreSQL integration was skipped because `AGENT_TEST_POSTGRES_URL` was not configured.
-- Phase 5 is formally closed. Phase 6 — Security & Tool System is active; `p6-tools` is accepted and closed. The next authorized task in strict Roadmap order is `p6-permissions`, «طراحی Permission Model با اصل حداقل دسترسی».
+- Phase 5 is formally closed. Phase 6 — Security & Tool System is active; `p6-tools` is accepted and closed. The only active task is `p6-permissions`, «طراحی Permission Model با اصل حداقل دسترسی»; no later task is authorized.
 - PR #42 (`feature/p6-tools`) was independently reviewed and squash-merged. Validated head: `1585c90f32a6d2182fb973826906f47c525ce965`; merge commit: `962bf12afbc6dbadcb4aad441597a3ac8d52ce35`. The implementation adds a trusted-core in-memory Tool Registry, immutable versioned descriptors, required-permission declarations, operation classification, fail-closed exact-version lookup, deterministic metadata listing, focused tests, and architecture documentation.
 - Security boundaries: permission declarations are metadata, not grants; the Registry has no invocation API and exposes metadata only. Third-party Plugin execution remains disabled under ADR 0007 until tested OS-level isolation exists. The `core.*` namespace is an identifier convention, not proof of handler provenance; Registry access must remain restricted to trusted core composition/wiring. Permission evaluation, approval, audit, secrets, filesystem/network controls, and sandbox work remain in their own ordered tasks.
-- The authoritative Roadmap is synchronized: 131 tasks, 62 checked, 69 remaining; Phase 5 8/8; Phase 6 1/8; 5 of 15 phases closed. Only the existing `p6-tools` checkbox was changed; no task, title, order, phase, or acceptance criterion was altered.
+- The authoritative Roadmap remains unchanged for `p6-permissions`: 131 tasks, 62 checked, 69 remaining; Phase 5 8/8; Phase 6 1/8; 5 of 15 phases closed. No checkbox has been changed for the active task.
 - Governance: ChatGPT owns implementation, independent review, Git operations, and Roadmap/State synchronization. Freebuff is validation-only and must not edit, commit, push, branch, merge, or change Roadmap checkboxes.
 - This snapshot supersedes older status summaries below where they conflict. Older sections remain as historical audit records and are not the current project status.
 
 - Last updated: 2026-12-24
-- Updated during: p6-tools exact-SHA validation, independent review, PR #42 squash merge, and official Roadmap synchronization (2026-12-24).
+- Updated during: p6-permissions ChatGPT implementation (2026-12-24); exact-SHA validation and review pending.
   PR #12 (branch `docs/project-state-p2-adr-post-merge`) was merged into
   `main`; its merge commit is
   `826881206fead6dcfc444a057ad34607ebe163fa`. Post-merge verification on
@@ -2482,3 +2483,15 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - Only the existing `p6-tools` checkbox was checked in `docs/roadmap/Agent_Roadmap.html`. Roadmap synchronization commit: `060a219c56775331160ec9ff264b39c522160cba`. Final counts: 131 tasks, 62 checked, 69 remaining; Phase 6 is 1/8; 5 of 15 phases are closed. No task, title, order, phase, or acceptance criterion changed.
 - `p6-tools` is formally closed. The next and only authorized task in strict Roadmap order is Phase 6 `p6-permissions`. No later task may begin before it is independently accepted, merged, Roadmap-synchronized, and State-synchronized.
 - Freebuff remains validation-only. ChatGPT owns implementation, review, Git operations, and Roadmap/State synchronization.
+
+
+## 70. Phase 6 p6-permissions — Implementation Prepared, Validation Pending (2026-12-24)
+
+- Official Roadmap task: `p6-permissions` — «طراحی Permission Model با اصل حداقل دسترسی». Existing branch: `feature/p6-permissions`; base SHA: `83416a3cb21d7a51ebba52b1c773d5dbc8c0bef8`.
+- ChatGPT authored the implementation; Freebuff did not edit any file. Implementation commit: `14ddb28b1e10a34637237d5dca72e67db2c98e96`.
+- Added `src/agent/permissions.py`: immutable permission definitions, exact non-wildcard scopes, explicit Agent-bound grants with distinct grantor/source/reason/time bounds, declaration metadata, explicit allow-list policy, deterministic injected-time evaluation, structured fail-closed decisions, and ToolDescriptor requirement evaluation without Handler access.
+- Added `tests/test_permissions.py` for validation, exact scope, default deny, Agent isolation, expiry, multiple requirements, declaration-vs-grant separation, self-grant rejection, invalid policy, deterministic time, Tool metadata integration, and no side effects.
+- Added `docs/architecture/permission-model.md` describing contracts, boundaries, and deferred work.
+- No existing Tool Registry/runtime/worker/dispatch code, security model, domain model, ADR, dependency, configuration, API, or Roadmap file was changed. No Roadmap checkbox was changed.
+- Status: implementation prepared only. Freebuff must pull this exact commit, run the prescribed validation commands, and return raw results. The task is not accepted, no PR is opened, and no subsequent Phase 6 task is authorized.
+- Governance reaffirmed: ChatGPT alone owns implementation, documentation, State/Roadmap changes, Git commits/branches/PRs/merges. Freebuff is restricted to Pull, specified validation, and raw reporting.
