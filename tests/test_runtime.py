@@ -309,9 +309,9 @@ def test_runtime_schedules_retry_with_exponential_backoff_and_cap(database) -> N
         )
         assert [item.attempt_number for item in executions] == [1, 2, 3, 4]
         assert all(item.state == "failed" for item in executions)
+        expected_kind = "temporary_unavailable"
         assert all(
-            item.error_document["error_kind"] == "temporary_unavailable"
-            for item in executions
+            item.error_document["error_kind"] == expected_kind for item in executions
         )
         assert all(item.finished_at is not None and item.duration_ms >= 0 for item in executions)
 
