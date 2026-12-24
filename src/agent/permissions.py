@@ -35,6 +35,7 @@ class DenialReason(StrEnum):
     DECLARATION_MISSING = "declaration_missing"
     GRANT_MISSING = "grant_missing"
     GRANT_EXPIRED = "grant_expired"
+    GRANT_NOT_ACTIVE = "grant_not_active"
 
 
 _PERMISSION_ID = re.compile(r"^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$")
@@ -259,7 +260,14 @@ def evaluate_permissions(
         ]
         if not matching:
             return AuthorizationDecision(False, DenialReason.GRANT_MISSING.value, requirement)
-        if not any(grant.expires_at is None or now < grant.expires_at for grant in matching):
+        if not any(grant.created_at <= now for grant in matching):
+            return AuthorizationDecision(
+                False, DenialReason.GRANT_NOT_ACTIVE.value, requirement
+            )
+        if not any(
+            grant.created_at <= now and (grant.expires_at is None or now < grant.expires_at)
+            for grant in matching
+        ):
             return AuthorizationDecision(False, DenialReason.GRANT_EXPIRED.value, requirement)
 
     return AuthorizationDecision(True, "allowed")

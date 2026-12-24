@@ -258,3 +258,25 @@ def test_evaluation_has_no_side_effects_and_no_tool_invocation_api() -> None:
     from agent.tool_registry import ToolRegistry
 
     assert not hasattr(ToolRegistry(), "invoke")
+
+def test_grant_created_in_the_future_is_not_yet_active() -> None:
+    future = _grant()
+    future = PermissionGrant(
+        grant_id="future-grant",
+        agent_id=AGENT,
+        permission_id=READ.permission_id,
+        scope=READ.scope,
+        source=GrantSource.OWNER,
+        grantor_id=OWNER,
+        reason="Future-dated grant",
+        created_at=NOW + timedelta(seconds=1),
+    )
+    decision = evaluate_permissions(
+        agent_id=AGENT,
+        requirements=(READ,),
+        grants=(future,),
+        policy=_policy(READ),
+        now=NOW,
+    )
+    assert not decision.allowed
+    assert decision.reason == DenialReason.GRANT_NOT_ACTIVE.value
