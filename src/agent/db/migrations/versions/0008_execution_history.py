@@ -27,7 +27,7 @@ def upgrade() -> None:
         sa.Column("finished_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("duration_ms", sa.Integer(), nullable=True),
         sa.Column("result_document", sa.JSON(none_as_null=True), nullable=True),
-        sa.Column("error_document", sa.JSON(), nullable=True),
+        sa.Column("error_document", sa.JSON(none_as_null=True), nullable=True),
         sa.Column(
             "cancellation_requested_at", sa.DateTime(timezone=True), nullable=True
         ),
