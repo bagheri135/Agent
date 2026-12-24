@@ -39,7 +39,8 @@ class RetryOnceHandler:
 
 @pytest.fixture
 def database(tmp_path: Path):
-    url = f"sqlite:///{(tmp_path / "phase5_acceptance.db").as_posix()}"
+    database_path = tmp_path / "phase5_acceptance.db"
+    url = f"sqlite:///{database_path.as_posix()}"
     config = Config(str(ROOT / "alembic.ini"))
     config.attributes["database_url"] = url
     command.upgrade(config, "head")
