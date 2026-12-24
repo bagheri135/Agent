@@ -103,8 +103,7 @@ class ToolRegistry:
     def list_tools(self) -> tuple[ToolDescriptor, ...]:
         """Return an immutable, deterministically ordered metadata snapshot."""
         return tuple(
-            registration.descriptor
-            for _, registration in sorted(self._registrations.items())
+            registration.descriptor for _, registration in sorted(self._registrations.items())
         )
 
     @staticmethod
@@ -134,15 +133,9 @@ class ToolRegistry:
             or not descriptor.required_permissions
         ):
             raise ToolRegistrationError("every Tool must declare required permissions")
-        if any(
-            not isinstance(permission, str)
-            or _PERMISSION_ID_PATTERN.fullmatch(permission) is None
-            for permission in descriptor.required_permissions
-        ):
+        if any(not isinstance(permission, str) or _PERMISSION_ID_PATTERN.fullmatch(permission) is None for permission in descriptor.required_permissions):
             raise ToolRegistrationError("required permissions must be valid identifiers")
-        if len(set(descriptor.required_permissions)) != len(
-            descriptor.required_permissions
-        ):
+        if len(set(descriptor.required_permissions)) != len(descriptor.required_permissions):
             raise ToolRegistrationError("required permissions must be unique")
         if not isinstance(descriptor.operation_class, ToolOperationClass):
             raise ToolRegistrationError("operation_class must be a ToolOperationClass")
@@ -156,9 +149,5 @@ class ToolRegistry:
             or _TOOL_ID_PATTERN.fullmatch(tool_id) is None
         ):
             raise ToolRegistrationError("tool_id must use the core.<name> namespace")
-        if (
-            not isinstance(version, int)
-            or isinstance(version, bool)
-            or version < 1
-        ):
+        if not isinstance(version, int) or isinstance(version, bool) or version < 1:
             raise ToolRegistrationError("version must be a positive integer")
