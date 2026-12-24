@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from collections.abc import Iterable, Mapping
+from datetime import datetime
 from enum import StrEnum
-from typing import Iterable, Mapping
 
 from agent.tool_registry import ToolDescriptor
 
@@ -268,7 +268,9 @@ def evaluate_permissions(
             grant.created_at <= now and (grant.expires_at is None or now < grant.expires_at)
             for grant in matching
         ):
-            return AuthorizationDecision(False, DenialReason.GRANT_EXPIRED.value, requirement)
+            return AuthorizationDecision(
+                False, DenialReason.GRANT_EXPIRED.value, requirement
+            )
 
     return AuthorizationDecision(True, "allowed")
 

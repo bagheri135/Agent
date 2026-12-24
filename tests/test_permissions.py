@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -18,7 +18,7 @@ from agent.permissions import (
 from agent.tool_registry import ToolDescriptor, ToolOperationClass
 
 
-NOW = datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 24, 12, 0, tzinfo=UTC)
 AGENT = "agent-a"
 OWNER = "owner-a"
 SCOPE = PermissionScope("workspace", "project-alpha")
@@ -259,8 +259,8 @@ def test_evaluation_has_no_side_effects_and_no_tool_invocation_api() -> None:
 
     assert not hasattr(ToolRegistry(), "invoke")
 
+
 def test_grant_created_in_the_future_is_not_yet_active() -> None:
-    future = _grant()
     future = PermissionGrant(
         grant_id="future-grant",
         agent_id=AGENT,
