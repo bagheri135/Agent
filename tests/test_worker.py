@@ -180,11 +180,7 @@ def test_stop_worker_waits_for_drain_and_stops_after_runtime_returns() -> None:
     assignment_thread.start()
     assert runtime.entered.wait(timeout=5)
     stop_result: list[object] = []
-    stop_thread = Thread(
-        target=lambda: stop_result.append(
-            manager.stop_worker(worker.worker_id, timeout=5)
-        )
-    )
+    stop_thread = Thread(target=lambda: stop_result.append(manager.stop_worker(worker.worker_id, timeout=5)))
     stop_thread.start()
 
     # Drain state blocks additional assignment while the original task remains in flight.
@@ -204,7 +200,6 @@ def test_stop_worker_waits_for_drain_and_stops_after_runtime_returns() -> None:
     assert worker.occupied == 0
     assert worker.state == "stopped"
     assert len(stop_result) == 1
-
 
 
 def test_worker_lifecycle_rejects_unknown_worker() -> None:
