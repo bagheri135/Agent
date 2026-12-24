@@ -6,18 +6,20 @@ future implementation milestone must update this file before it can be accepted 
 ## Current authoritative snapshot — 2026-12-24
 
 - Repository: `bagheri135/Agent`; default branch: `main`.
-- Current `main` HEAD at this snapshot: `6a050f5e36e4729454db30ed372cf7a88d5eb838` (Roadmap synchronization commit for p5-shutdown; this file's own update follows in a separate commit).
-- Phase 5 status: **7/8 tasks checked**. The project Roadmap contains 131 tasks: **60 complete, 71 remaining** (about 46%); **4 of 15 phases are closed**. Phase 5 is not closed; its final task is `p5-tests`.
-- `p5-shutdown` is accepted, merged, Roadmap-synchronized, and closed. PR #40 was squash-merged into `main` as `ff4d806b9400e23d19d73247886918c77de8c2ab`. Its exact validated head was `4c1ad817479377e5355a424a9464b36f604c5bec`, based on `b87c35c6745b6d41094b8082770762c126e14036`.
-- Exact-SHA Freebuff validation passed: `uv sync --locked`, `ruff check .`, `ruff format --check .`, focused Worker tests (13 passed), full suite (162 passed, 0 failed, 1 skipped), `uv build`, and `git diff --check`. The single skip is the PostgreSQL-dependent test because `AGENT_TEST_POSTGRES_URL` was not configured in the local validation environment.
-- GitHub Actions CI run `51543403026` on the exact PR head completed successfully; check `quality` concluded `success`.
-- The authoritative Roadmap changed only the existing `p5-shutdown` checkbox. Roadmap sync commit: `6a050f5e36e4729454db30ed372cf7a88d5eb838`. It remains 131 tasks; 60 checked, 71 remaining; Phase 5 7/8. No task, title, order, phase, acceptance criterion, or scope was changed.
-- Next and only authorized Roadmap task: `p5-tests` — «تست‌های Runtime، شکست، Retry و بازیابی». Do not start Phase 6 or any later task until `p5-tests` is independently accepted and Phase 5 closure is verified.
-- Governance: ChatGPT owns technical implementation/review, Git operations, and Roadmap/State synchronization. Freebuff is validation-only and must not edit, commit, push, merge, or change Roadmap checkboxes.
+- Current `main` HEAD at this snapshot: `cdc408f591915067671a8c0aa02f77f1895b91c0` (Roadmap synchronization commit closing Phase 5; this State update follows in a separate commit).
+- Phase 5 — Agent Runtime & Worker Engine: **8/8 tasks complete and closed**. The project Roadmap contains 131 tasks: **61 complete, 70 remaining** (about 47%); **5 of 15 phases are closed**.
+- `p5-shutdown` accepted and merged through PR #40 as `ff4d806b9400e23d19d73247886918c77de8c2ab`; exact validated head `4c1ad817479377e5355a424a9464b36f604c5bec`. Roadmap sync commit for that task: `6a050f5e36e4729454db30ed372cf7a88d5eb838`.
+- `p5-tests` accepted and merged through PR #41 as `8b22b038fdb37e60b9b323e85765a940ecf63d5e`; exact validated head `dfebd85b0ff0f2f3c9cb1a69e9c91cf19d390f9c`, based on `524ac9ed3ad5cb69ee7e3c7c6208eb2533879854`.
+- Exact-SHA Freebuff validation for PR #41 passed: `uv sync --locked`, Ruff lint, Ruff format check, focused acceptance test (1 passed), focused related tests (57 passed, 1 skipped), full suite (163 passed, 0 failed, 1 skipped), `uv build`, and `git diff --check`. The only skip is the PostgreSQL-dependent integration test because `AGENT_TEST_POSTGRES_URL` was not configured in the validation environment.
+- GitHub Actions CI run `51547539235` on exact PR head `dfebd85b0ff0f2f3c9cb1a69e9c91cf19d390f9c` completed successfully; the `quality` check concluded `success`.
+- The PR #41 change was limited to `tests/test_phase5_acceptance.py` (149 added lines, no production changes). It covers Dispatch → Worker → Runtime retry-then-success, retry not-before enforcement, Worker capacity release, and persisted per-attempt Execution history. Existing tests cover Runtime outcomes, error classification, retry/backoff and max attempts, timeout/cancellation, Worker capacity/concurrency, crash recovery, and graceful drain.
+- The authoritative Roadmap changed only the existing `p5-tests` checkbox in this closure step. Roadmap synchronization commit: `cdc408f591915067671a8c0aa02f77f1895b91c0`. Counts: 131 tasks, 61 checked, 70 remaining; Phase 5 8/8; 5 of 15 phases closed. No task, title, order, phase, acceptance criterion, or scope was changed.
+- Phase 5 is formally closed. The next authorized task, strictly in Roadmap order, is the first task of Phase 6: `p6-tools`. No later task may begin before `p6-tools` is independently accepted, merged, Roadmap-synchronized, and State-synchronized.
+- Governance: ChatGPT owns implementation, independent review, Git operations, and Roadmap/State synchronization. Freebuff is validation-only and must not edit files, commit, push, create branches, merge, or change Roadmap checkboxes.
 - This snapshot supersedes older status summaries below where they conflict. Older sections remain as historical audit records and are not the current project status.
 
 - Last updated: 2026-12-24
-- Updated during: Phase 5 p5-shutdown acceptance, PR #40 squash merge, and official Roadmap closure (2026-12-24).
+- Updated during: Phase 5 p5-tests acceptance, PR #41 squash merge, and official Phase 5 closure (2026-12-24).
   PR #12 (branch `docs/project-state-p2-adr-post-merge`) was merged into
   `main`; its merge commit is
   `826881206fead6dcfc444a057ad34607ebe163fa`. Post-merge verification on
@@ -2444,3 +2446,16 @@ excluded roadmap tasks and roadmap checkboxes were untouched.
 - After merge, only the existing `p5-shutdown` checkbox was checked in `docs/roadmap/Agent_Roadmap.html`. Roadmap synchronization commit: `6a050f5e36e4729454db30ed372cf7a88d5eb838`. Counts: 131 tasks, 60 checked, 71 remaining; Phase 5 7/8; 4 of 15 phases closed. No Roadmap task, title, order, phase, acceptance criterion, or scope was changed.
 - Mission `p5-shutdown` is accepted, merged, Roadmap-synchronized, and closed. The next and final Phase 5 task in strict Roadmap order is `p5-tests` — «تست‌های Runtime، شکست، Retry و بازیابی». It is now authorized as the only next task.
 - Freebuff remains validation-only; ChatGPT owns implementation, review, Git operations, and Roadmap/State synchronization.
+
+
+## 67. Phase 5 p5-tests — Accepted, Squash-Merged, Roadmap-Synchronized, and Phase 5 Closed (2026-12-24)
+
+- Official Roadmap task: `p5-tests` — «تست‌های Runtime، شکست، Retry و بازیابی». PR #41: https://github.com/bagheri135/Agent/pull/41; branch `feature/p5-tests`; validated head `dfebd85b0ff0f2f3c9cb1a69e9c91cf19d390f9c`; base `524ac9ed3ad5cb69ee7e3c7c6208eb2533879854`.
+- Independent review accepted the one-file scope: `tests/test_phase5_acceptance.py` only, with 149 added lines and no production changes. The test exercises Dispatch → Worker → Runtime, retryable failure, persisted retry scheduling and not-before enforcement, successful second attempt, Worker capacity release, and durable per-attempt Execution history.
+- Existing tests provide coverage for Runtime success/failure and result persistence; error classification; retry/backoff and maximum attempts; timeout/cancellation; Worker capacity/concurrency; process-crash recovery; and graceful shutdown/drain.
+- Exact-SHA Freebuff validation passed all eight commands: `uv sync --locked`, `ruff check .`, `ruff format --check .`, focused acceptance test (1 passed), focused related tests (57 passed, 1 skipped), full suite (163 passed, 0 failed, 1 skipped), `uv build`, and `git diff --check origin/main...HEAD`. The single PostgreSQL integration test was skipped because `AGENT_TEST_POSTGRES_URL` was unset; this limitation remains explicit.
+- GitHub Actions CI run `51547539235` on exact PR head `dfebd85b0ff0f2f3c9cb1a69e9c91cf19d390f9c` completed successfully; check `quality` concluded `success`.
+- PR #41 was marked ready and squash-merged. Merge commit: `8b22b038fdb37e60b9b323e85765a940ecf63d5e`.
+- After merge, only the existing `p5-tests` checkbox was checked in `docs/roadmap/Agent_Roadmap.html`. Roadmap sync commit: `cdc408f591915067671a8c0aa02f77f1895b91c0`. Final counts: 131 tasks, 61 checked, 70 remaining; Phase 5 8/8; 5 of 15 phases closed. Phase 5 is formally closed.
+- Next authorized task in strict Roadmap order: Phase 6, `p6-tools`. No later item is authorized until it is independently accepted and synchronized.
+- Freebuff remains validation-only. ChatGPT owns implementation, review, Git operations, and Roadmap/State synchronization.
