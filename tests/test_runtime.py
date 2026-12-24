@@ -513,3 +513,64 @@ def test_runtime_rejects_output_above_one_mib_and_persists_failure(database) -> 
         assert execution.error_document["error_kind"] == "output_invalid"
         assert task.status == "failed"
         assert task.output_document is None
+
+
+class ProcessCrashHandler(EchoHandler):
+    def __init__(self) -> None:
+        self.crash_once = True
+
+    def execute(self, input_document: object) -> object:
+        if self.crash_once:
+            self.crash_once = False
+            raise SystemExit("simulated abrupt Worker process termination")
+        return super().execute(input_document)
+
+
+def test_worker_process_crash_rolls_back_claim_and_allows_safe_recovery(database) -> None:
+    """An uncommitted in-flight Runtime attempt is rolled back when its process dies."""
+    agent_id = _enabled_agent(database)
+    handler = ProcessCrashHandler()
+    registry = _registry(handler)
+    queued = _queued_task(database, agent_id, registry)
+    worker_id = uuid4()
+
+    with pytest.raises(SystemExit, match="simulated abrupt Worker process termination"):
+        with database.session_scope() as session:
+            AgentRuntime(session, registry).run(queued.task_id, worker_id=worker_id)
+
+    from agent.db.models import Execution, Task
+
+    # The DB unit of work atomically rolls back Task claim, attempt increment, and
+    # the in-progress Execution record; no stale running row or lost queue item remains.
+    with database.session_scope() as session:
+        task = session.get(Task, str(queued.task_id))
+        assert task is not None
+        assert task.status == "queued"
+        assert task.queue_seq is not None
+        assert task.attempts_used == 0
+        assert (
+            session.scalar(select(Execution).where(Execution.task_id == str(queued.task_id)))
+            is None
+        )
+
+    # A restarted Runtime with a new Worker identity can safely claim the same Task.
+    with database.session_scope() as session:
+        recovered = AgentRuntime(session, registry).run(queued.task_id, worker_id=uuid4())
+    assert recovered.status == "succeeded"
+    assert recovered.attempts_used == 1
+
+    with database.session_scope() as session:
+        task = session.get(Task, str(queued.task_id))
+        executions = list(
+            session.scalars(
+                select(Execution)
+                .where(Execution.task_id == str(queued.task_id))
+                .order_by(Execution.attempt_number)
+            )
+        )
+        assert task is not None
+        assert task.status == "succeeded"
+        assert task.attempts_used == 1
+        assert len(executions) == 1
+        assert executions[0].state == "succeeded"
+        assert executions[0].worker_id is not None
