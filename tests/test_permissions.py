@@ -17,7 +17,6 @@ from agent.permissions import (
 )
 from agent.tool_registry import ToolDescriptor, ToolOperationClass
 
-
 NOW = datetime(2026, 12, 24, 12, 0, tzinfo=UTC)
 AGENT = "agent-a"
 OWNER = "owner-a"
