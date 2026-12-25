@@ -237,15 +237,11 @@ def evaluate_permissions(
     known = {item.permission_id for item in policy.definitions}
     for requirement in required:
         if requirement.permission_id not in known:
-            return AuthorizationDecision(
-                False, DenialReason.UNKNOWN_PERMISSION.value, requirement
-            )
+            return AuthorizationDecision(False, DenialReason.UNKNOWN_PERMISSION.value, requirement)
         if requirement not in policy.allowed_requirements:
             return AuthorizationDecision(False, DenialReason.POLICY_DENIED.value, requirement)
         if declaration is not None and requirement not in declaration.requirements:
-            return AuthorizationDecision(
-                False, DenialReason.DECLARATION_MISSING.value, requirement
-            )
+            return AuthorizationDecision(False, DenialReason.DECLARATION_MISSING.value, requirement)
 
         matching = [
             grant
@@ -257,16 +253,12 @@ def evaluate_permissions(
         if not matching:
             return AuthorizationDecision(False, DenialReason.GRANT_MISSING.value, requirement)
         if not any(grant.created_at <= now for grant in matching):
-            return AuthorizationDecision(
-                False, DenialReason.GRANT_NOT_ACTIVE.value, requirement
-            )
+            return AuthorizationDecision(False, DenialReason.GRANT_NOT_ACTIVE.value, requirement)
         if not any(
             grant.created_at <= now and (grant.expires_at is None or now < grant.expires_at)
             for grant in matching
         ):
-            return AuthorizationDecision(
-                False, DenialReason.GRANT_EXPIRED.value, requirement
-            )
+            return AuthorizationDecision(False, DenialReason.GRANT_EXPIRED.value, requirement)
 
     return AuthorizationDecision(True, "allowed")
 
