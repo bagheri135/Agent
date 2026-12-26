@@ -532,6 +532,24 @@ def test_final_component_replacement_with_symlink_is_rejected(
     assert outside.read_bytes() == b"secret"
 
 
+def test_root_records_filesystem_identity(root: Path) -> None:
+    configured = FilesystemRoot(ROOT_ID, root)
+    status = os.lstat(configured.path)
+    assert configured.device == status.st_dev
+    assert configured.inode == status.st_ino
+
+
+@requires_descriptor_ops
+def test_root_identity_mismatch_fails_closed(root: Path) -> None:
+    (root / "file.txt").write_bytes(b"data")
+    gateway = _gateway(root)
+    os.rename(root, root.parent / "root-old")
+    root.mkdir()
+    (root / "file.txt").write_bytes(b"replacement")
+    with pytest.raises(FilesystemOperationError):
+        gateway.read_file(AGENT, ROOT_ID, "file.txt")
+
+
 @requires_descriptor_ops
 def test_root_path_replacement_with_symlink_is_rejected(tmp_path: Path) -> None:
     parent = tmp_path / "parent"

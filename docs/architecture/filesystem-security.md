@@ -15,6 +15,9 @@ isolation; that belongs to `p6-sandbox`.
 - `path`: an absolute, canonical directory path. The path must already exist, must identify a
   directory (not a regular file or special object), and must not itself be a symlink or reparse
   point. The stored path is the canonical real path.
+- Filesystem identity: the root's `st_dev` and `st_ino` are recorded at configuration time. After
+  the root descriptor is opened, `fstat` must match the recorded identity; a replaced root
+  directory fails closed with `FilesystemOperationError`.
 
 Roots are never created automatically, and the configured root set cannot change after gateway
 initialization (`root_ids` returns an immutable tuple). Every request must explicitly name its
@@ -147,7 +150,8 @@ opened file descriptor is checked with `fstat` before use. Residual limitations 
 
 - the configured root directory is opened descriptor-relative from `/`; if a component of the
   root path is replaced by a symlink, the open fails closed (`O_NOFOLLOW | O_DIRECTORY`) rather
-  than following the replacement;
+  than following the replacement, and the opened root descriptor must match the recorded
+  `st_dev`/`st_ino` identity or the operation fails closed;
 - directory listing enumerates an open directory descriptor, but entries can still change during
   the listing;
 - a hostile concurrent local process with write access to the root can still create, remove, or

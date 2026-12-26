@@ -20,7 +20,7 @@ import os
 import re
 import stat
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from types import MappingProxyType
@@ -118,6 +118,8 @@ class FilesystemRoot:
 
     root_id: str
     path: Path
+    device: int = field(init=False, repr=False, compare=False)
+    inode: int = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if (
@@ -147,6 +149,8 @@ class FilesystemRoot:
         if _is_link_like(canonical, canonical_status) or not stat.S_ISDIR(canonical_status.st_mode):
             raise FilesystemRootError("filesystem root path must be a directory")
         object.__setattr__(self, "path", canonical)
+        object.__setattr__(self, "device", canonical_status.st_dev)
+        object.__setattr__(self, "inode", canonical_status.st_ino)
 
 
 def _validate_relative_path(relative_path: object, *, allow_root: bool) -> tuple[str, ...]:
@@ -217,6 +221,12 @@ def _open_root_fd(root: FilesystemRoot) -> int:
                 raise FilesystemOperationError("filesystem operation failed") from None
             os.close(descriptor)
             descriptor = next_descriptor
+        try:
+            opened = os.fstat(descriptor)
+        except OSError:
+            raise FilesystemOperationError("filesystem operation failed") from None
+        if opened.st_dev != root.device or opened.st_ino != root.inode:
+            raise FilesystemOperationError("filesystem root identity does not match configuration")
         return descriptor
     except BaseException:
         os.close(descriptor)
