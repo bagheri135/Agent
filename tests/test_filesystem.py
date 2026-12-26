@@ -540,6 +540,26 @@ def test_root_records_filesystem_identity(root: Path) -> None:
 
 
 @requires_descriptor_ops
+def test_root_parent_replacement_with_real_directory_fails_closed(tmp_path: Path) -> None:
+    parent = tmp_path / "parent"
+    parent.mkdir()
+    root_dir = parent / "root"
+    root_dir.mkdir()
+    (root_dir / "file.txt").write_bytes(b"original")
+    gateway = _gateway(root_dir)
+    os.rename(parent, tmp_path / "parent-old")
+    replacement_parent = tmp_path / "parent"
+    replacement_parent.mkdir()
+    replacement_root = replacement_parent / "root"
+    replacement_root.mkdir()
+    (replacement_root / "file.txt").write_bytes(b"replacement-secret")
+    with pytest.raises(FilesystemOperationError) as excinfo:
+        gateway.read_file(AGENT, ROOT_ID, "file.txt")
+    assert "replacement-secret" not in str(excinfo.value)
+    assert str(tmp_path) not in str(excinfo.value)
+
+
+@requires_descriptor_ops
 def test_root_identity_mismatch_fails_closed(root: Path) -> None:
     (root / "file.txt").write_bytes(b"data")
     gateway = _gateway(root)

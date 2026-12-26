@@ -103,10 +103,17 @@ destination is inside or outside the root.
 
 An existing regular file inside a root can be a hard link to an inode that also has a name
 outside the root. For overwrite operations the gateway opens the existing target without
-truncating it, inspects the opened descriptor with `fstat`, and rejects the target when its link
-count is greater than one. Truncation happens only after that check passes, so an alias outside
-the root is never modified. Non-overwrite writes use `O_CREAT | O_EXCL` and never modify an
-existing inode. No hard-link creation or management API is exposed.
+truncating it, inspects the opened descriptor with `fstat`, and rejects the target when its
+observed link count is greater than one. Truncation happens only after that check passes, so a
+target already observed to have multiple hard links is not overwritten through this API.
+Non-overwrite writes use `O_CREAT | O_EXCL` and never modify an existing inode. No hard-link
+creation or management API is exposed.
+
+The link-count check and the truncation are not atomic. A hostile concurrent local process with
+sufficient filesystem permissions could create a hard link to the opened inode between the
+`fstat` check and `ftruncate`. The gateway therefore does not claim complete protection against
+hostile concurrent local filesystem mutation; this is the same residual TOCTOU class described
+below.
 
 ## Special filesystem objects
 
