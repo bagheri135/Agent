@@ -340,8 +340,8 @@ def test_native_os_backend_round_trip_when_available() -> None:
     except SecretStoreUnavailableError:
         pytest.skip("no approved OS credential store in this environment")
     ref = SecretRef(f"agent.test.{uuid4().hex}")
+    store.set(ref, FAKE_VALUE)
     try:
-        store.set(ref, FAKE_VALUE)
         assert store.exists(ref) is True
         assert store.get(ref) == FAKE_VALUE
     finally:
@@ -349,6 +349,143 @@ def test_native_os_backend_round_trip_when_available() -> None:
     assert store.exists(ref) is False
     with pytest.raises(SecretNotFoundError):
         store.get(ref)
+    store.delete(ref)
+
+
+def test_known_secret_registry_keeps_short_values() -> None:
+    register_known_secret("abc")
+    register_known_secret("x")
+    assert "abc" in known_secret_values()
+    assert "x" in known_secret_values()
+    assert redact("value abc and x here") == f"value {REDACTED} and {REDACTED} here"
+
+
+def test_in_memory_store_registers_short_values() -> None:
+    store = InMemorySecretStore()
+    ref = SecretRef("example.short")
+    store.set(ref, "abc")
+    assert "abc" in known_secret_values()
+    assert redact("value abc here") == f"value {REDACTED} here"
+
+
+def test_known_secret_registry_keeps_more_than_256_values() -> None:
+    values = [f"secret-value-{index:04d}" for index in range(300)]
+    for value in values:
+        register_known_secret(value)
+    assert len(known_secret_values()) == 300
+    for value in (values[0], values[150], values[-1]):
+        assert redact(f"payload {value}") == f"payload {REDACTED}"
+
+
+def _install_fake_secretstorage(monkeypatch):
+    import sys
+    import types
+
+    package = types.ModuleType("secretstorage")
+    errors = types.ModuleType("secretstorage.exceptions")
+
+    class SecretStorageException(Exception):
+        pass
+
+    class SecretServiceNotAvailableException(SecretStorageException):
+        pass
+
+    class LockedException(SecretStorageException):
+        pass
+
+    class PromptDismissedException(SecretStorageException):
+        pass
+
+    class ItemNotFoundException(SecretStorageException):
+        pass
+
+    errors.SecretStorageException = SecretStorageException
+    errors.SecretServiceNotAvailableException = SecretServiceNotAvailableException
+    errors.LockedException = LockedException
+    errors.PromptDismissedException = PromptDismissedException
+    errors.ItemNotFoundException = ItemNotFoundException
+    package.exceptions = errors
+    monkeypatch.setitem(sys.modules, "secretstorage", package)
+    monkeypatch.setitem(sys.modules, "secretstorage.exceptions", errors)
+    return errors
+
+
+def test_os_store_maps_secretstorage_errors(monkeypatch) -> None:
+    errors = _install_fake_secretstorage(monkeypatch)
+    monkeypatch.setattr(secrets_module, "_is_approved_backend", lambda backend, platform: True)
+
+    class _Backend:
+        def __init__(self, error: Exception) -> None:
+            self.error = error
+
+        def set_password(self, service: str, username: str, password: str) -> None:
+            raise self.error
+
+        def get_password(self, service: str, username: str) -> str | None:
+            raise self.error
+
+        def delete_password(self, service: str, username: str) -> None:
+            raise self.error
+
+    ref = SecretRef("example.token")
+
+    unavailable = OsSecretStore(
+        _Backend(errors.SecretServiceNotAvailableException("no daemon")), platform="linux"
+    )
+    with pytest.raises(SecretStoreUnavailableError) as excinfo:
+        unavailable.set(ref, FAKE_VALUE)
+    assert "no daemon" not in str(excinfo.value)
+    assert excinfo.value.__cause__ is None
+
+    locked = OsSecretStore(_Backend(errors.LockedException("locked")), platform="linux")
+    with pytest.raises(SecretStoreUnavailableError):
+        locked.get(ref)
+
+    dismissed = OsSecretStore(
+        _Backend(errors.PromptDismissedException("dismissed")), platform="linux"
+    )
+    with pytest.raises(SecretAccessDeniedError):
+        dismissed.set(ref, FAKE_VALUE)
+
+    missing = OsSecretStore(_Backend(errors.ItemNotFoundException("missing")), platform="linux")
+    with pytest.raises(SecretNotFoundError):
+        missing.get(ref)
+    missing.delete(ref)
+    assert missing.exists(ref) is False
+
+    generic = OsSecretStore(_Backend(errors.SecretStorageException("raw detail")), platform="linux")
+    with pytest.raises(SecretStoreError) as excinfo:
+        generic.get(ref)
+    assert "raw detail" not in str(excinfo.value)
+
+
+def test_resolve_backend_fails_closed_when_probe_reports_unavailable(monkeypatch) -> None:
+    errors = _install_fake_secretstorage(monkeypatch)
+    import keyring
+
+    class _UnavailableBackend:
+        def get_password(self, service: str, username: str) -> str | None:
+            raise errors.SecretServiceNotAvailableException("no daemon")
+
+    monkeypatch.setattr(secrets_module, "_platform_name", lambda: "linux")
+    monkeypatch.setattr(secrets_module, "_is_approved_backend", lambda backend, platform: True)
+    monkeypatch.setattr(keyring, "get_keyring", lambda: _UnavailableBackend())
+    with pytest.raises(SecretStoreUnavailableError):
+        secrets_module._resolve_backend("auto")
+
+
+def test_resolve_backend_accepts_available_probe(monkeypatch) -> None:
+    import keyring
+
+    class _AvailableBackend:
+        def get_password(self, service: str, username: str) -> str | None:
+            return None
+
+    backend = _AvailableBackend()
+    monkeypatch.setattr(secrets_module, "_platform_name", lambda: "linux")
+    monkeypatch.setattr(secrets_module, "_is_approved_backend", lambda candidate, platform: True)
+    monkeypatch.setattr(keyring, "get_keyring", lambda: backend)
+    assert secrets_module._resolve_backend("auto") is backend
 
 
 # --- Redaction --------------------------------------------------------------
@@ -705,6 +842,48 @@ def test_agent_configuration_still_rejects_raw_credentials(database) -> None:
         assert any(
             issue.rule_id == "secrets.raw_credentials_forbidden" for issue in excinfo.value.issues
         )
+
+
+def test_agent_configuration_rejects_secret_like_values_in_string_fields(database) -> None:
+    with database.session_scope() as session:
+        agent = AgentRegistry(session).register_agent("Config Secret Agent")
+        identifier = str(agent.agent_id)
+    with database.session_scope() as session:
+        service = AgentConfigurationService(session)
+        for provider, model in (
+            (FAKE_OPENAI_KEY, "example-model"),
+            ("example", f"password={FAKE_VALUE}"),
+            ("example", FAKE_GITHUB_TOKEN),
+        ):
+            with pytest.raises(SensitiveDataError):
+                service.update_configuration(
+                    identifier,
+                    expected_revision=1,
+                    document={
+                        "execution_mode": "model_assisted",
+                        "model_provider": {"provider": provider, "model": model},
+                    },
+                )
+    with database.session_scope() as session:
+        record = AgentConfigurationService(session).get_configuration(identifier)
+    assert record.revision == 1
+    assert "model_provider" not in record.document
+    assert FAKE_OPENAI_KEY not in str(record.document)
+    assert FAKE_GITHUB_TOKEN not in str(record.document)
+    assert FAKE_VALUE not in str(record.document)
+
+    with database.session_scope() as session:
+        updated = AgentConfigurationService(session).update_configuration(
+            identifier,
+            expected_revision=1,
+            document={
+                "execution_mode": "model_assisted",
+                "model_provider": {"provider": "example", "model": "example-model"},
+            },
+        )
+    assert updated.revision == 2
+    assert updated.document["model_provider"]["provider"] == "example"
+    assert updated.document["model_provider"]["model"] == "example-model"
 
 
 def test_secret_backend_setting_defaults_to_auto(monkeypatch) -> None:

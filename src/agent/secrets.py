@@ -27,10 +27,8 @@ from typing import Any, Protocol, runtime_checkable
 
 REDACTED = "[REDACTED]"
 
-_MAX_SECRET_NAME_LENGTH = 200
 _SERVICE_NAME = "agent.secrets"
-_MAX_KNOWN_SECRETS = 256
-_MIN_KNOWN_SECRET_LENGTH = 4
+_PROBE_SECRET_NAME = "__agent_availability_probe__"
 
 # Shared with agent.configuration so configuration validation and redaction
 # agree on what a secret-like key name is.
@@ -135,10 +133,8 @@ _KNOWN_SECRETS: dict[str, None] = {}
 
 def register_known_secret(value: str) -> None:
     """Remember one secret value in memory so redaction can match it exactly."""
-    if isinstance(value, str) and len(value) >= _MIN_KNOWN_SECRET_LENGTH:
+    if isinstance(value, str) and value:
         _KNOWN_SECRETS[value] = None
-        while len(_KNOWN_SECRETS) > _MAX_KNOWN_SECRETS:
-            _KNOWN_SECRETS.pop(next(iter(_KNOWN_SECRETS)))
 
 
 def known_secret_values() -> tuple[str, ...]:
@@ -333,6 +329,7 @@ def _resolve_backend(selection: str) -> Any:
     except Exception:
         detected = None
     if detected is not None and _is_approved_backend(detected, platform):
+        _verify_backend_available(detected)
         return detected
     backend_class = _approved_backend_class(platform)
     try:
@@ -341,7 +338,35 @@ def _resolve_backend(selection: str) -> Any:
         raise SecretStoreUnavailableError("approved OS credential store is not available") from None
     if not _is_approved_backend(candidate, platform):
         raise SecretStoreUnavailableError("approved OS credential store is not available")
+    _verify_backend_available(candidate)
     return candidate
+
+
+def _secretstorage_errors() -> Any | None:
+    try:
+        import secretstorage.exceptions as secretstorage_errors
+    except Exception:
+        return None
+    return secretstorage_errors
+
+
+def _is_error_named(error: Exception, module_errors: Any | None, name: str) -> bool:
+    if module_errors is None:
+        return False
+    error_class = getattr(module_errors, name, None)
+    return isinstance(error_class, type) and isinstance(error, error_class)
+
+
+def _is_missing_secret_error(error: Exception) -> bool:
+    """Return whether a backend error means the secret is already absent."""
+    try:
+        import keyring.errors as keyring_errors
+
+        if isinstance(error, keyring_errors.PasswordDeleteError):
+            return True
+    except Exception:
+        pass
+    return _is_error_named(error, _secretstorage_errors(), "ItemNotFoundException")
 
 
 def _map_backend_error(error: Exception) -> SecretError:
@@ -359,11 +384,32 @@ def _map_backend_error(error: Exception) -> SecretError:
             return SecretAccessDeniedError("access to the OS credential store was denied")
         if isinstance(error, keyring_errors.KeyringError):
             return SecretStoreError("OS credential store operation failed")
+    secretstorage_errors = _secretstorage_errors()
+    if _is_error_named(error, secretstorage_errors, "SecretServiceNotAvailableException"):
+        return SecretStoreUnavailableError("OS credential store is unavailable")
+    if _is_error_named(error, secretstorage_errors, "LockedException"):
+        return SecretStoreUnavailableError("OS credential store is locked")
+    if _is_error_named(error, secretstorage_errors, "PromptDismissedException"):
+        return SecretAccessDeniedError("access to the OS credential store was denied")
+    if _is_error_named(error, secretstorage_errors, "ItemNotFoundException"):
+        return SecretNotFoundError("secret was not found")
+    if _is_error_named(error, secretstorage_errors, "SecretStorageException"):
+        return SecretStoreError("OS credential store operation failed")
     if isinstance(error, PermissionError):
         return SecretAccessDeniedError("access to the OS credential store was denied")
     if isinstance(error, OSError) and error.errno in {errno.EACCES, errno.EPERM}:
         return SecretAccessDeniedError("access to the OS credential store was denied")
     return SecretStoreError("OS credential store operation failed")
+
+
+def _verify_backend_available(backend: Any) -> None:
+    """Probe the backend with a read-only lookup so unavailable stores fail closed."""
+    try:
+        backend.get_password(_SERVICE_NAME, _PROBE_SECRET_NAME)
+    except Exception as error:
+        if _is_missing_secret_error(error):
+            return
+        raise _map_backend_error(error) from None
 
 
 class OsSecretStore:
@@ -393,6 +439,8 @@ class OsSecretStore:
         try:
             value = self._backend.get_password(_SERVICE_NAME, reference.name)
         except Exception as error:
+            if _is_missing_secret_error(error):
+                raise SecretNotFoundError("secret was not found") from None
             raise _map_backend_error(error) from None
         if value is None:
             raise SecretNotFoundError("secret was not found")
@@ -404,13 +452,8 @@ class OsSecretStore:
         try:
             self._backend.delete_password(_SERVICE_NAME, reference.name)
         except Exception as error:
-            try:
-                import keyring.errors as keyring_errors
-
-                if isinstance(error, keyring_errors.PasswordDeleteError):
-                    return
-            except Exception:
-                pass
+            if _is_missing_secret_error(error):
+                return
             raise _map_backend_error(error) from None
 
     def exists(self, ref: SecretRef) -> bool:
@@ -418,6 +461,8 @@ class OsSecretStore:
         try:
             return self._backend.get_password(_SERVICE_NAME, reference.name) is not None
         except Exception as error:
+            if _is_missing_secret_error(error):
+                return False
             raise _map_backend_error(error) from None
 
 

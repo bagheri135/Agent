@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from agent.db.models import Agent, AgentConfig
 from agent.registry import AgentNotFoundError, _validate_agent_id
 from agent.secrets import SECRET_KEY_PARTS as _SECRET_KEY_PARTS
+from agent.secrets import redact
 
 SUPPORTED_SCHEMA_VERSION = 1
 _EXECUTION_MODES = {"deterministic", "model_assisted", "mixed"}
@@ -225,6 +226,9 @@ def _validate_document(document: object) -> dict[str, Any]:
     if issues:
         raise ConfigurationValidationError(issues)
 
+    # Fail closed: a secret-like value in an otherwise valid string field must
+    # never be persisted as configuration.
+    redact(normalized, strict=True)
     return json.loads(json.dumps(normalized, allow_nan=False))
 
 
