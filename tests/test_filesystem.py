@@ -489,7 +489,7 @@ def test_intermediate_directory_replacement_after_root_open_is_rejected(
 
     def swapping_open(path, flags, *args, **kwargs):
         descriptor = real_open(path, flags, *args, **kwargs)
-        if not swapped and Path(path) == root:
+        if not swapped and path == root.name and "dir_fd" in kwargs:
             swapped.append(True)
             os.rename(root / "sub", root / "sub-old")
             os.symlink(outside_dir, root / "sub", target_is_directory=True)
@@ -533,6 +533,23 @@ def test_final_component_replacement_with_symlink_is_rejected(
 
 
 @requires_descriptor_ops
+def test_root_path_replacement_with_symlink_is_rejected(tmp_path: Path) -> None:
+    parent = tmp_path / "parent"
+    parent.mkdir()
+    root_dir = parent / "root"
+    root_dir.mkdir()
+    (root_dir / "file.txt").write_bytes(b"data")
+    gateway = _gateway(root_dir)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "file.txt").write_bytes(b"secret")
+    os.rename(parent, tmp_path / "parent-old")
+    os.symlink(outside, parent, target_is_directory=True)
+    with pytest.raises(FilesystemPathError):
+        gateway.read_file(AGENT, ROOT_ID, "file.txt")
+
+
+@requires_descriptor_ops
 def test_hard_linked_overwrite_target_is_rejected(root: Path, tmp_path: Path) -> None:
     target = root / "target.txt"
     target.write_bytes(b"original")
@@ -562,6 +579,11 @@ def test_regular_file_with_single_link_can_be_overwritten(root: Path) -> None:
 
 
 # --- Platform fail-closed behavior ------------------------------------------
+
+
+def test_capability_detection_requires_listdir_fd_support(monkeypatch) -> None:
+    monkeypatch.setattr(os, "supports_fd", set())
+    assert filesystem_module._detect_descriptor_support() is False
 
 
 def test_platform_without_descriptor_relative_operations_fails_closed(

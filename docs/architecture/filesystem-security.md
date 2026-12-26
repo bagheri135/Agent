@@ -80,7 +80,9 @@ descriptor and every component is opened relative to its already-open parent des
 On platforms that expose descriptor-relative filesystem primitives (POSIX `dir_fd` operations
 with `O_NOFOLLOW` and `O_DIRECTORY`):
 
-- the configured root directory is opened with `O_DIRECTORY | O_NOFOLLOW`;
+- the configured root directory is opened descriptor-relative from the filesystem root (`/`),
+  one component at a time with `O_DIRECTORY | O_NOFOLLOW`, so intermediate components of the
+  absolute root path cannot be swapped for a symlink;
 - each intermediate component is opened relative to the already-open parent descriptor with
   `O_DIRECTORY | O_NOFOLLOW`, so a concurrent swap of an intermediate directory for a symlink
   cannot redirect the traversal;
@@ -128,8 +130,9 @@ failures are never converted into empty success results.
 - POSIX (Linux, macOS): all four operations are supported through descriptor-relative primitives.
   Symlink, FIFO, AF_UNIX socket, hard-link, and replacement-race tests run where the platform
   supports them.
-- Windows and any platform without `dir_fd` support (`os.supports_dir_fd` lacks `open`, `mkdir`,
-  or `lstat`, or `O_NOFOLLOW`/`O_DIRECTORY` is missing): every operation fails closed with
+- Windows and any platform without the required primitives (`os.supports_dir_fd` lacks `open`,
+  `mkdir`, or `lstat`, `os.supports_fd` lacks `listdir`, or `O_NOFOLLOW`/`O_DIRECTORY` is
+  missing): every operation fails closed with
   `FilesystemUnsupportedPlatformError` after authorization and path validation. The gateway does
   not fall back to a weaker path-based implementation. Root configuration validation (including
   Windows junction detection) still runs on Windows. A native handle-relative Windows backend is
@@ -142,8 +145,9 @@ Descriptor-relative traversal removes the intermediate-component swap window on 
 component is opened relative to an already-open parent descriptor with `O_NOFOLLOW`, and the
 opened file descriptor is checked with `fstat` before use. Residual limitations remain:
 
-- the configured root directory itself is opened by path; if it is replaced between operations,
-  the open fails closed (`O_NOFOLLOW | O_DIRECTORY`) rather than following the replacement;
+- the configured root directory is opened descriptor-relative from `/`; if a component of the
+  root path is replaced by a symlink, the open fails closed (`O_NOFOLLOW | O_DIRECTORY`) rather
+  than following the replacement;
 - directory listing enumerates an open directory descriptor, but entries can still change during
   the listing;
 - a hostile concurrent local process with write access to the root can still create, remove, or

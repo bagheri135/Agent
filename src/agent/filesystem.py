@@ -58,13 +58,19 @@ _WINDOWS_RESERVED_NAMES = frozenset(
 )
 _INVALID_COMPONENT_CHARACTERS = frozenset('<>:"|?*')
 
-_SUPPORTS_DIR_FD = (
-    os.open in os.supports_dir_fd
-    and os.mkdir in os.supports_dir_fd
-    and os.lstat in os.supports_dir_fd
-    and hasattr(os, "O_NOFOLLOW")
-    and hasattr(os, "O_DIRECTORY")
-)
+
+def _detect_descriptor_support() -> bool:
+    return (
+        os.open in os.supports_dir_fd
+        and os.mkdir in os.supports_dir_fd
+        and os.lstat in os.supports_dir_fd
+        and os.listdir in os.supports_fd
+        and hasattr(os, "O_NOFOLLOW")
+        and hasattr(os, "O_DIRECTORY")
+    )
+
+
+_SUPPORTS_DIR_FD = _detect_descriptor_support()
 
 
 class FilesystemError(Exception):
@@ -187,11 +193,34 @@ def _require_platform() -> None:
 
 
 def _open_root_fd(root: FilesystemRoot) -> int:
+    """Open the configured root descriptor-relative from the filesystem root."""
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     try:
-        return os.open(root.path, flags)
+        descriptor = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
     except OSError:
         raise FilesystemOperationError("filesystem operation failed") from None
+    try:
+        for component in root.path.parts[1:]:
+            try:
+                status = os.lstat(component, dir_fd=descriptor)
+            except OSError:
+                raise FilesystemOperationError("filesystem operation failed") from None
+            if stat.S_ISLNK(status.st_mode):
+                raise FilesystemPathError("path traverses a link")
+            try:
+                next_descriptor = os.open(component, flags, dir_fd=descriptor)
+            except OSError as error:
+                if error.errno == errno.ELOOP:
+                    raise FilesystemPathError("path traverses a link") from None
+                if error.errno == errno.ENOTDIR:
+                    raise FilesystemOperationError("filesystem root is not available") from None
+                raise FilesystemOperationError("filesystem operation failed") from None
+            os.close(descriptor)
+            descriptor = next_descriptor
+        return descriptor
+    except BaseException:
+        os.close(descriptor)
+        raise
 
 
 def _open_parent_fd(root: FilesystemRoot, components: tuple[str, ...]) -> tuple[int, str]:
