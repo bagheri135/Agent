@@ -1,6 +1,6 @@
 # Network Access Policy Gateway
 
-**Status:** Implemented for Phase 6 task `p6-network`, pending exact-SHA validation and review.
+**Status:** Accepted and merged for Phase 6 task `p6-network` (PR #46; validated head `fc606d213597ba8297bfa5d9e867dcc2a38f199b`; merge commit `8c3b1fc07cd4c3d07ba663b770c71cc867e8ddd4`).
 **Scope:** A fail-closed, application-level authorization and destination-validation boundary for
 exact outbound HTTPS destinations. It validates an Agent's authorization and an exact destination
 against an explicit allowlist, resolves DNS only after authorization succeeds, rejects unsafe or
