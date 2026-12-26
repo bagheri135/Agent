@@ -108,8 +108,110 @@ _PEM_PRIVATE_KEY = re.compile(
     r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"
 )
 _PEM_PRIVATE_KEY_UNTERMINATED = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*")
-_BEARER_TOKEN = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{8,}")
-_BASIC_TOKEN = re.compile(r"(?i)\bBasic\s+[A-Za-z0-9+/=]{8,}")
+_AUTH_SCHEME_TOKEN = re.compile(r"(?i)\b(Bearer|Basic)\s+([^\s,;\"'()\[\]{}<>]+)")
+# Common English words that follow "bearer" or "basic" in ordinary prose rather
+# than an authorization credential. Any other non-empty token is redacted.
+_AUTH_PROSE_WORDS = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "been",
+        "being",
+        "but",
+        "by",
+        "can",
+        "could",
+        "did",
+        "do",
+        "does",
+        "for",
+        "from",
+        "had",
+        "has",
+        "have",
+        "he",
+        "her",
+        "him",
+        "his",
+        "how",
+        "i",
+        "if",
+        "in",
+        "is",
+        "it",
+        "its",
+        "may",
+        "me",
+        "might",
+        "must",
+        "my",
+        "no",
+        "not",
+        "of",
+        "on",
+        "or",
+        "our",
+        "shall",
+        "she",
+        "should",
+        "so",
+        "such",
+        "than",
+        "that",
+        "the",
+        "their",
+        "them",
+        "then",
+        "there",
+        "these",
+        "they",
+        "this",
+        "those",
+        "to",
+        "us",
+        "was",
+        "we",
+        "were",
+        "what",
+        "when",
+        "where",
+        "which",
+        "who",
+        "whom",
+        "whose",
+        "why",
+        "will",
+        "with",
+        "would",
+        "you",
+        "your",
+        "auth",
+        "authentication",
+        "authorization",
+        "credential",
+        "credentials",
+        "header",
+        "headers",
+        "idea",
+        "ideas",
+        "information",
+        "knowledge",
+        "need",
+        "needs",
+        "scheme",
+        "schemes",
+        "skills",
+        "token",
+        "tokens",
+        "value",
+        "values",
+    }
+)
 _GITHUB_TOKEN = re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b")
 _GITHUB_PAT = re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b")
 _OPENAI_STYLE_KEY = re.compile(r"\bsk-(?:proj-|live-|test-|ant-)?[A-Za-z0-9_-]{16,}\b")
@@ -357,8 +459,13 @@ def _is_error_named(error: Exception, module_errors: Any | None, name: str) -> b
     return isinstance(error_class, type) and isinstance(error, error_class)
 
 
-def _is_missing_secret_error(error: Exception) -> bool:
-    """Return whether a backend error means the secret is already absent."""
+def _is_read_missing_error(error: Exception) -> bool:
+    """Return whether a read-side backend error means the item does not exist."""
+    return _is_error_named(error, _secretstorage_errors(), "ItemNotFoundException")
+
+
+def _is_delete_missing_error(error: Exception) -> bool:
+    """Return whether a delete-side backend error means the item is already absent."""
     try:
         import keyring.errors as keyring_errors
 
@@ -366,7 +473,7 @@ def _is_missing_secret_error(error: Exception) -> bool:
             return True
     except Exception:
         pass
-    return _is_error_named(error, _secretstorage_errors(), "ItemNotFoundException")
+    return _is_read_missing_error(error)
 
 
 def _map_backend_error(error: Exception) -> SecretError:
@@ -407,7 +514,7 @@ def _verify_backend_available(backend: Any) -> None:
     try:
         backend.get_password(_SERVICE_NAME, _PROBE_SECRET_NAME)
     except Exception as error:
-        if _is_missing_secret_error(error):
+        if _is_read_missing_error(error):
             return
         raise _map_backend_error(error) from None
 
@@ -439,7 +546,7 @@ class OsSecretStore:
         try:
             value = self._backend.get_password(_SERVICE_NAME, reference.name)
         except Exception as error:
-            if _is_missing_secret_error(error):
+            if _is_read_missing_error(error):
                 raise SecretNotFoundError("secret was not found") from None
             raise _map_backend_error(error) from None
         if value is None:
@@ -452,7 +559,7 @@ class OsSecretStore:
         try:
             self._backend.delete_password(_SERVICE_NAME, reference.name)
         except Exception as error:
-            if _is_missing_secret_error(error):
+            if _is_delete_missing_error(error):
                 return
             raise _map_backend_error(error) from None
 
@@ -461,7 +568,7 @@ class OsSecretStore:
         try:
             return self._backend.get_password(_SERVICE_NAME, reference.name) is not None
         except Exception as error:
-            if _is_missing_secret_error(error):
+            if _is_read_missing_error(error):
                 return False
             raise _map_backend_error(error) from None
 
@@ -519,6 +626,13 @@ def _replace_key_value(match: re.Match[str]) -> str:
     return f"{quote}{key}{quote}{separator}{REDACTED}"
 
 
+def _replace_auth_scheme(match: re.Match[str]) -> str:
+    scheme, token = match.group(1), match.group(2)
+    if token.casefold() in _AUTH_PROSE_WORDS:
+        return match.group(0)
+    return f"{scheme} {REDACTED}"
+
+
 def _redact_string(text: str, known_secrets: tuple[str, ...]) -> str:
     result = text
     for secret in known_secrets:
@@ -526,8 +640,7 @@ def _redact_string(text: str, known_secrets: tuple[str, ...]) -> str:
             result = result.replace(secret, REDACTED)
     result = _PEM_PRIVATE_KEY.sub(REDACTED, result)
     result = _PEM_PRIVATE_KEY_UNTERMINATED.sub(REDACTED, result)
-    result = _BEARER_TOKEN.sub(f"Bearer {REDACTED}", result)
-    result = _BASIC_TOKEN.sub(f"Basic {REDACTED}", result)
+    result = _AUTH_SCHEME_TOKEN.sub(_replace_auth_scheme, result)
     result = _GITHUB_PAT.sub(REDACTED, result)
     result = _GITHUB_TOKEN.sub(REDACTED, result)
     result = _OPENAI_STYLE_KEY.sub(REDACTED, result)

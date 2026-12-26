@@ -488,6 +488,108 @@ def test_resolve_backend_accepts_available_probe(monkeypatch) -> None:
     assert secrets_module._resolve_backend("auto") is backend
 
 
+def test_password_delete_error_is_idempotent_only_for_delete(monkeypatch) -> None:
+    import keyring.errors
+
+    monkeypatch.setattr(secrets_module, "_is_approved_backend", lambda backend, platform: True)
+
+    class _Backend:
+        def set_password(self, service: str, username: str, password: str) -> None:
+            raise keyring.errors.PasswordDeleteError("delete-only error")
+
+        def get_password(self, service: str, username: str) -> str | None:
+            raise keyring.errors.PasswordDeleteError("delete-only error")
+
+        def delete_password(self, service: str, username: str) -> None:
+            raise keyring.errors.PasswordDeleteError("delete-only error")
+
+    store = OsSecretStore(_Backend(), platform="windows")
+    ref = SecretRef("example.token")
+
+    store.delete(ref)
+
+    with pytest.raises(SecretStoreError) as excinfo:
+        store.get(ref)
+    assert not isinstance(excinfo.value, SecretNotFoundError)
+    assert "delete-only error" not in str(excinfo.value)
+
+    with pytest.raises(SecretStoreError) as excinfo:
+        store.exists(ref)
+    assert not isinstance(excinfo.value, SecretNotFoundError)
+    assert "delete-only error" not in str(excinfo.value)
+
+
+def test_password_delete_error_during_probe_is_not_accepted_as_available(monkeypatch) -> None:
+    import keyring
+    import keyring.errors
+
+    class _Backend:
+        def get_password(self, service: str, username: str) -> str | None:
+            raise keyring.errors.PasswordDeleteError("delete-only error")
+
+    monkeypatch.setattr(secrets_module, "_platform_name", lambda: "windows")
+    monkeypatch.setattr(secrets_module, "_is_approved_backend", lambda backend, platform: True)
+    monkeypatch.setattr(keyring, "get_keyring", lambda: _Backend())
+    with pytest.raises(SecretStoreError):
+        secrets_module._resolve_backend("auto")
+
+
+def test_item_not_found_error_is_read_side_missing(monkeypatch) -> None:
+    errors = _install_fake_secretstorage(monkeypatch)
+    import keyring
+
+    monkeypatch.setattr(secrets_module, "_is_approved_backend", lambda backend, platform: True)
+
+    class _Backend:
+        def set_password(self, service: str, username: str, password: str) -> None:
+            raise errors.ItemNotFoundException("missing")
+
+        def get_password(self, service: str, username: str) -> str | None:
+            raise errors.ItemNotFoundException("missing")
+
+        def delete_password(self, service: str, username: str) -> None:
+            raise errors.ItemNotFoundException("missing")
+
+    store = OsSecretStore(_Backend(), platform="linux")
+    ref = SecretRef("example.token")
+    with pytest.raises(SecretNotFoundError):
+        store.get(ref)
+    assert store.exists(ref) is False
+    store.delete(ref)
+
+    monkeypatch.setattr(secrets_module, "_platform_name", lambda: "linux")
+    monkeypatch.setattr(keyring, "get_keyring", lambda: _Backend())
+    assert isinstance(secrets_module._resolve_backend("auto"), _Backend)
+
+
+def test_bearer_and_basic_redact_short_values() -> None:
+    for text, secret in (
+        ("Bearer abc", "abc"),
+        ("Bearer x", "x"),
+        ("bearer ab", "ab"),
+        ("Basic dXNlcjpw", "dXNlcjpw"),
+        ("Basic ab", "ab"),
+        ("Authorization: Bearer a1", "a1"),
+        ("Authorization: Basic xyz", "xyz"),
+    ):
+        redacted = redact(text)
+        assert isinstance(redacted, str)
+        assert secret not in redacted
+        assert REDACTED in redacted
+
+
+def test_bearer_and_basic_preserve_ordinary_prose() -> None:
+    for text in (
+        "the bearer of bad news",
+        "Basic needs must be met",
+        "Bearer token is required",
+        "Basic auth is required",
+        "Bearer",
+        "Basic.",
+    ):
+        assert redact(text) == text
+
+
 # --- Redaction --------------------------------------------------------------
 
 
