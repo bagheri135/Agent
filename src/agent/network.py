@@ -136,8 +136,8 @@ def _is_safe_address(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> 
         if address.scope_id is not None:
             return False
         mapped = address.ipv4_mapped
-        if mapped is not None and not _is_safe_address(mapped):
-            return False
+        if mapped is not None:
+            return _is_safe_address(mapped)
         if address.is_site_local:
             return False
     if (
@@ -211,8 +211,13 @@ class AuthorizedNetworkTarget:
 
 
 def _default_resolver(hostname: str, port: int) -> tuple[str, ...]:
-    """Resolve stream-capable addresses using the standard library only."""
-    infos = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+    """Resolve stream-capable addresses using the standard library only.
+
+    The lookup uses an absolute (root-dot-qualified) DNS name so resolver search
+    suffixes and ndots settings cannot redirect the query to a different name.
+    """
+    absolute_hostname = hostname if hostname.endswith(".") else f"{hostname}."
+    infos = socket.getaddrinfo(absolute_hostname, port, type=socket.SOCK_STREAM)
     return tuple(str(info[4][0]) for info in infos)
 
 

@@ -112,6 +112,13 @@ succeed. The resolver is injectable for deterministic tests; the default resolve
 `socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)` from the standard library and adds
 no third-party dependency. Tests never perform real DNS or network calls.
 
+The default resolver performs an absolute DNS lookup: it appends exactly one root dot to the
+canonical hostname at the resolver call boundary (`api.example.com.`), so resolver search
+suffixes and `ndots` settings cannot redirect the query to a different DNS name. The canonical
+hostname itself is unchanged everywhere else: allowlist matching, permission scope,
+`AuthorizedNetworkTarget.hostname`, and the TLS server hostname. Injected resolvers keep the
+existing contract and receive the canonical hostname without a trailing dot.
+
 The resolver must return an iterable of IP address strings. The gateway rejects resolver
 exceptions, empty results, non-iterable or string/bytes results, non-string items, and values
 that cannot be parsed by `ipaddress.ip_address`. Every returned address is validated; if any
@@ -121,12 +128,16 @@ addresses are never silently discarded while the remaining public addresses are 
 Rejected address classes include IPv4 private, loopback, link-local, unspecified, multicast,
 reserved and other non-global ranges; IPv6 unique-local, loopback, link-local, unspecified,
 multicast, site-local, reserved and other non-global ranges; IPv6 addresses with a scope
-identifier; and IPv4-mapped IPv6 addresses whose embedded IPv4 address is unsafe. The check
-requires the standard-library global-routability classification (`is_global`) in addition to
-explicit `is_private`, `is_loopback`, `is_link_local`, `is_multicast`, `is_reserved`,
-`is_unspecified`, and `is_site_local` checks, because the standard library classifies some
-multicast and site-local addresses as globally routable. Valid addresses are deduplicated and
-returned in a deterministic order (IPv4 before IPv6, numeric order within each family).
+identifier; and IPv4-mapped IPv6 addresses whose embedded IPv4 address is unsafe. IPv4-mapped
+IPv6 addresses are evaluated according to their embedded IPv4 address: the embedded address's
+safety result is returned directly, and the outer IPv6 classification is not applied to mapped
+addresses, so a mapped globally routable IPv4 address is accepted while mapped private, loopback,
+link-local, reserved, or otherwise non-global IPv4 addresses are rejected. The check requires the
+standard-library global-routability classification (`is_global`) in addition to explicit
+`is_private`, `is_loopback`, `is_link_local`, `is_multicast`, `is_reserved`, `is_unspecified`,
+and `is_site_local` checks, because the standard library classifies some multicast and
+site-local addresses as globally routable. Valid addresses are deduplicated and returned in a
+deterministic order (IPv4 before IPv6, numeric order within each family).
 
 ## DNS rebinding mitigation and its limits
 

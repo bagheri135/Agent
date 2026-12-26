@@ -883,6 +883,50 @@ class TestDnsAndSsrf:
         assert target.addresses == (ipaddress.IPv6Address("::ffff:93.184.216.34"),)
 
     @pytest.mark.parametrize(
+        "address",
+        [
+            "::ffff:10.0.0.1",
+            "::ffff:172.16.0.1",
+            "::ffff:192.168.1.1",
+            "::ffff:127.0.0.1",
+            "::ffff:169.254.169.254",
+            "::ffff:0.0.0.0",
+            "::ffff:224.0.0.1",
+            "::ffff:240.0.0.1",
+            "::ffff:255.255.255.255",
+            "::ffff:192.0.2.1",
+            "::ffff:198.18.0.1",
+            "::ffff:100.64.0.1",
+        ],
+    )
+    def test_ipv4_mapped_unsafe_address_is_rejected(self, address):
+        with pytest.raises(NetworkResolutionError):
+            _gateway(resolver=FakeResolver([address])).authorize_url(
+                AGENT, "https://api.example.com/v1"
+            )
+
+    @pytest.mark.parametrize(
+        "embedded",
+        [
+            "93.184.216.34",
+            "1.1.1.1",
+            "10.0.0.1",
+            "127.0.0.1",
+            "169.254.169.254",
+            "0.0.0.0",
+            "224.0.0.1",
+            "240.0.0.1",
+            "192.0.2.1",
+            "100.64.0.1",
+        ],
+    )
+    def test_ipv4_mapped_safety_matches_embedded_ipv4(self, embedded):
+        mapped = ipaddress.IPv6Address(f"::ffff:{embedded}")
+        assert network_module._is_safe_address(mapped) == network_module._is_safe_address(
+            ipaddress.IPv4Address(embedded)
+        )
+
+    @pytest.mark.parametrize(
         "unsafe", ["10.0.0.1", "127.0.0.1", "169.254.169.254", "::1", "fc00::1", "::ffff:127.0.0.1"]
     )
     def test_mixed_public_and_unsafe_answers_are_rejected_in_full(self, unsafe):
@@ -992,6 +1036,41 @@ class TestDnsRebindingContract:
                 port=443,
                 request_target="/v1#fragment",
                 addresses=(ipaddress.IPv4Address(PUBLIC_V4),),
+                tls_server_hostname=HOST,
+            )
+
+    def test_target_accepts_ipv4_mapped_public_address_on_direct_construction(self):
+        target = AuthorizedNetworkTarget(
+            scheme="https",
+            hostname=HOST,
+            port=443,
+            request_target="/v1",
+            addresses=(ipaddress.IPv6Address("::ffff:93.184.216.34"),),
+            tls_server_hostname=HOST,
+        )
+        assert target.addresses == (ipaddress.IPv6Address("::ffff:93.184.216.34"),)
+
+    @pytest.mark.parametrize(
+        "address",
+        [
+            "::ffff:10.0.0.1",
+            "::ffff:127.0.0.1",
+            "::ffff:169.254.169.254",
+            "::ffff:0.0.0.0",
+            "::ffff:224.0.0.1",
+            "::ffff:240.0.0.1",
+            "::ffff:192.0.2.1",
+            "::ffff:100.64.0.1",
+        ],
+    )
+    def test_target_rejects_ipv4_mapped_unsafe_address_on_direct_construction(self, address):
+        with pytest.raises(NetworkDestinationError):
+            AuthorizedNetworkTarget(
+                scheme="https",
+                hostname=HOST,
+                port=443,
+                request_target="/v1",
+                addresses=(ipaddress.IPv6Address(address),),
                 tls_server_hostname=HOST,
             )
 
@@ -1291,11 +1370,44 @@ class TestBoundary:
             clock=FakeClock(),
         )
         target = gateway.authorize_url(AGENT, "https://api.example.com/v1")
-        assert recorded == {"hostname": HOST, "port": 443, "kwargs": {"type": socket.SOCK_STREAM}}
+        assert recorded == {
+            "hostname": f"{HOST}.",
+            "port": 443,
+            "kwargs": {"type": socket.SOCK_STREAM},
+        }
         assert target.addresses == (
             ipaddress.IPv4Address(PUBLIC_V4),
             ipaddress.IPv6Address(PUBLIC_V6),
         )
+
+    def test_default_resolver_absolute_lookup_keeps_canonical_hostname(self, monkeypatch):
+        recorded = {}
+
+        def fake_getaddrinfo(hostname, port, *args, **kwargs):
+            recorded["hostname"] = hostname
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (PUBLIC_V4, port))]
+
+        monkeypatch.setattr(socket, "getaddrinfo", fake_getaddrinfo)
+        requirement = _requirement()
+        gateway = NetworkGateway(
+            (_destination(),),
+            policy=_policy(requirement),
+            grants=(_grant(requirement),),
+            clock=FakeClock(),
+        )
+        target = gateway.authorize_url(AGENT, "https://API.Example.COM.:443/v1/status")
+        assert recorded["hostname"] == f"{HOST}."
+        assert target.hostname == HOST
+        assert target.tls_server_hostname == HOST
+        assert target.origin == ORIGIN
+        assert target.request_target == "/v1/status"
+        assert target.addresses == (ipaddress.IPv4Address(PUBLIC_V4),)
+
+    def test_injected_resolver_receives_canonical_hostname_without_root_dot(self):
+        resolver = FakeResolver([PUBLIC_V4])
+        gateway = _gateway(resolver=resolver)
+        gateway.authorize_url(AGENT, "https://api.example.com/v1")
+        assert resolver.calls == [(HOST, 443)]
 
     def test_default_resolver_failure_is_safe(self, monkeypatch):
         def failing_getaddrinfo(*args, **kwargs):
