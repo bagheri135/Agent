@@ -4,10 +4,18 @@ This module restricts filesystem operations to explicitly configured roots and
 requires operation-specific authorization through the existing Permission Model
 before any filesystem access happens. It is an application-level access boundary,
 not OS-level sandboxing or process isolation.
+
+On platforms that expose descriptor-relative filesystem primitives (POSIX
+``dir_fd`` operations with ``O_NOFOLLOW`` and ``O_DIRECTORY``), every path
+component is opened relative to an already-open parent directory descriptor, so
+intermediate components cannot be redirected by a concurrent symlink swap. On
+platforms without those primitives the gateway fails closed for every operation
+instead of falling back to a weaker path-based implementation.
 """
 
 from __future__ import annotations
 
+import errno
 import os
 import re
 import stat
@@ -50,6 +58,14 @@ _WINDOWS_RESERVED_NAMES = frozenset(
 )
 _INVALID_COMPONENT_CHARACTERS = frozenset('<>:"|?*')
 
+_SUPPORTS_DIR_FD = (
+    os.open in os.supports_dir_fd
+    and os.mkdir in os.supports_dir_fd
+    and os.lstat in os.supports_dir_fd
+    and hasattr(os, "O_NOFOLLOW")
+    and hasattr(os, "O_DIRECTORY")
+)
+
 
 class FilesystemError(Exception):
     """Base class for filesystem gateway errors."""
@@ -73,6 +89,10 @@ class FilesystemAuthorizationError(FilesystemError):
 
 class FilesystemOperationError(FilesystemError):
     """Raised when an authorized filesystem operation fails."""
+
+
+class FilesystemUnsupportedPlatformError(FilesystemOperationError):
+    """Raised when the platform cannot enforce the required filesystem boundary."""
 
 
 def _is_link_like(path: Path, status: os.stat_result) -> bool:
@@ -159,30 +179,89 @@ def _validate_relative_path(relative_path: object, *, allow_root: bool) -> tuple
     return tuple(validated)
 
 
-def _check_no_links(root_path: Path, components: tuple[str, ...]) -> Path:
-    """Reject any existing path component that is a symlink or reparse point."""
-    current = root_path
-    missing = False
-    for component in components:
-        current = current / component
-        if missing:
-            continue
+def _require_platform() -> None:
+    if not _SUPPORTS_DIR_FD:
+        raise FilesystemUnsupportedPlatformError(
+            "filesystem operations are not supported on this platform"
+        )
+
+
+def _open_root_fd(root: FilesystemRoot) -> int:
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    try:
+        return os.open(root.path, flags)
+    except OSError:
+        raise FilesystemOperationError("filesystem operation failed") from None
+
+
+def _open_parent_fd(root: FilesystemRoot, components: tuple[str, ...]) -> tuple[int, str]:
+    """Open the target's parent directory relative to the root descriptor."""
+    descriptor = _open_root_fd(root)
+    try:
+        for component in components[:-1]:
+            try:
+                status = os.lstat(component, dir_fd=descriptor)
+            except OSError:
+                raise FilesystemOperationError("filesystem operation failed") from None
+            if stat.S_ISLNK(status.st_mode):
+                raise FilesystemPathError("path traverses a link")
+            try:
+                next_descriptor = os.open(
+                    component,
+                    os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                    dir_fd=descriptor,
+                )
+            except OSError as error:
+                if error.errno == errno.ELOOP:
+                    raise FilesystemPathError("path traverses a link") from None
+                if error.errno == errno.ENOTDIR:
+                    raise FilesystemOperationError("parent directory is not available") from None
+                raise FilesystemOperationError("filesystem operation failed") from None
+            os.close(descriptor)
+            descriptor = next_descriptor
+        return descriptor, components[-1]
+    except BaseException:
+        os.close(descriptor)
+        raise
+
+
+def _open_directory_fd(root: FilesystemRoot, components: tuple[str, ...]) -> int:
+    if not components:
+        return _open_root_fd(root)
+    parent_descriptor, name = _open_parent_fd(root, components)
+    try:
         try:
-            status = os.lstat(current)
-        except FileNotFoundError:
-            missing = True
-            continue
+            status = os.lstat(name, dir_fd=parent_descriptor)
         except OSError:
             raise FilesystemOperationError("filesystem operation failed") from None
-        if _is_link_like(current, status):
+        if stat.S_ISLNK(status.st_mode):
             raise FilesystemPathError("path traverses a link")
-    return current
+        try:
+            return os.open(
+                name,
+                os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                dir_fd=parent_descriptor,
+            )
+        except OSError as error:
+            if error.errno == errno.ELOOP:
+                raise FilesystemPathError("path traverses a link") from None
+            if error.errno == errno.ENOTDIR:
+                raise FilesystemOperationError("target is not a directory") from None
+            raise FilesystemOperationError("filesystem operation failed") from None
+    finally:
+        os.close(parent_descriptor)
 
 
-def _ensure_within_root(root_path: Path, target: Path) -> None:
-    resolved = Path(os.path.realpath(target))
-    if resolved != root_path and root_path not in resolved.parents:
-        raise FilesystemPathError("path resolves outside the filesystem root")
+def _create_new_file(parent_descriptor: int, name: str) -> int:
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+    try:
+        return os.open(name, flags, 0o600, dir_fd=parent_descriptor)
+    except FileExistsError:
+        raise FilesystemOperationError("target already exists") from None
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            raise FilesystemPathError("path traverses a link") from None
+        raise FilesystemOperationError("filesystem operation failed") from None
 
 
 class FilesystemGateway:
@@ -247,66 +326,57 @@ class FilesystemGateway:
         """Read one regular file inside the selected root."""
         root = self._authorize(agent_id, root_id, FILESYSTEM_READ)
         components = _validate_relative_path(relative_path, allow_root=False)
-        target = _check_no_links(root.path, components)
-        _ensure_within_root(root.path, target)
+        _require_platform()
+        parent_descriptor, name = _open_parent_fd(root, components)
         try:
-            status = os.lstat(target)
-        except OSError:
-            raise FilesystemOperationError("filesystem operation failed") from None
-        if _is_link_like(target, status):
-            raise FilesystemPathError("path traverses a link")
-        if not stat.S_ISREG(status.st_mode):
-            raise FilesystemOperationError("target is not a regular file")
-        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
-        try:
-            descriptor = os.open(target, flags)
-        except OSError:
-            raise FilesystemOperationError("filesystem operation failed") from None
-        try:
-            opened = os.fstat(descriptor)
-            if not stat.S_ISREG(opened.st_mode):
-                raise FilesystemOperationError("target is not a regular file")
-            with os.fdopen(descriptor, "rb") as handle:
-                descriptor = -1
-                return handle.read()
-        except FilesystemOperationError:
-            raise
-        except OSError:
-            raise FilesystemOperationError("filesystem operation failed") from None
+            try:
+                descriptor = os.open(
+                    name,
+                    os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                    dir_fd=parent_descriptor,
+                )
+            except OSError as error:
+                if error.errno == errno.ELOOP:
+                    raise FilesystemPathError("path traverses a link") from None
+                if error.errno == errno.EISDIR:
+                    raise FilesystemOperationError("target is not a regular file") from None
+                raise FilesystemOperationError("filesystem operation failed") from None
+            try:
+                status = os.fstat(descriptor)
+                if not stat.S_ISREG(status.st_mode):
+                    raise FilesystemOperationError("target is not a regular file")
+                with os.fdopen(descriptor, "rb") as handle:
+                    descriptor = -1
+                    return handle.read()
+            finally:
+                if descriptor >= 0:
+                    os.close(descriptor)
         finally:
-            if descriptor >= 0:
-                os.close(descriptor)
+            os.close(parent_descriptor)
 
     def list_directory(self, agent_id: str, root_id: str, relative_path: str) -> list[str]:
         """List entry names of one directory inside the selected root."""
         root = self._authorize(agent_id, root_id, FILESYSTEM_LIST)
         components = _validate_relative_path(relative_path, allow_root=True)
-        target = _check_no_links(root.path, components)
-        _ensure_within_root(root.path, target)
+        _require_platform()
+        descriptor = _open_directory_fd(root, components)
         try:
-            status = os.lstat(target)
-        except OSError:
-            raise FilesystemOperationError("filesystem operation failed") from None
-        if _is_link_like(target, status):
-            raise FilesystemPathError("path traverses a link")
-        if not stat.S_ISDIR(status.st_mode):
-            raise FilesystemOperationError("target is not a directory")
-        names: list[str] = []
-        try:
-            with os.scandir(target) as entries:
-                for entry in entries:
-                    try:
-                        entry_status = entry.stat(follow_symlinks=False)
-                    except OSError:
-                        raise FilesystemOperationError("filesystem operation failed") from None
-                    if _is_link_like(Path(entry.path), entry_status):
-                        continue
-                    names.append(entry.name)
-        except FilesystemOperationError:
-            raise
-        except OSError:
-            raise FilesystemOperationError("filesystem operation failed") from None
-        return sorted(names)
+            names: list[str] = []
+            try:
+                entries = os.listdir(descriptor)
+            except OSError:
+                raise FilesystemOperationError("filesystem operation failed") from None
+            for entry in entries:
+                try:
+                    status = os.lstat(entry, dir_fd=descriptor)
+                except OSError:
+                    raise FilesystemOperationError("filesystem operation failed") from None
+                if stat.S_ISLNK(status.st_mode):
+                    continue
+                names.append(entry)
+            return sorted(names)
+        finally:
+            os.close(descriptor)
 
     def write_file(
         self,
@@ -320,7 +390,9 @@ class FilesystemGateway:
         """Write one regular file inside the selected root.
 
         Existing files are replaced only when ``overwrite=True``; otherwise an
-        existing target is rejected and its content is left unchanged.
+        existing target is rejected and its content is left unchanged. An
+        existing target with more than one hard link is rejected before any
+        truncation, so an alias outside the root is never modified.
         """
         root = self._authorize(agent_id, root_id, FILESYSTEM_WRITE)
         if not isinstance(content, bytes):
@@ -328,76 +400,64 @@ class FilesystemGateway:
         if not isinstance(overwrite, bool):
             raise FilesystemOperationError("overwrite must be a boolean")
         components = _validate_relative_path(relative_path, allow_root=False)
-        target = _check_no_links(root.path, components)
-        _ensure_within_root(root.path, target)
-        parent = target.parent
+        _require_platform()
+        parent_descriptor, name = _open_parent_fd(root, components)
         try:
-            parent_status = os.lstat(parent)
-        except OSError:
-            raise FilesystemOperationError("filesystem operation failed") from None
-        if _is_link_like(parent, parent_status) or not stat.S_ISDIR(parent_status.st_mode):
-            raise FilesystemOperationError("parent directory is not available")
-        try:
-            existing = os.lstat(target)
-        except FileNotFoundError:
-            existing = None
-        except OSError:
-            raise FilesystemOperationError("filesystem operation failed") from None
-        if existing is not None:
-            if _is_link_like(target, existing):
-                raise FilesystemPathError("path traverses a link")
-            if not stat.S_ISREG(existing.st_mode):
-                raise FilesystemOperationError("target is not a regular file")
-            if not overwrite:
-                raise FilesystemOperationError("target already exists")
-        flags = os.O_WRONLY | os.O_CREAT | getattr(os, "O_BINARY", 0)
-        flags |= getattr(os, "O_NOFOLLOW", 0)
-        flags |= os.O_TRUNC if existing is not None else os.O_EXCL
-        try:
-            descriptor = os.open(target, flags, 0o600)
-        except FileExistsError:
-            raise FilesystemOperationError("target already exists") from None
-        except OSError:
-            raise FilesystemOperationError("filesystem operation failed") from None
-        try:
-            opened = os.fstat(descriptor)
-            if not stat.S_ISREG(opened.st_mode):
-                raise FilesystemOperationError("target is not a regular file")
-            with os.fdopen(descriptor, "wb") as handle:
-                descriptor = -1
-                handle.write(content)
-        except FilesystemOperationError:
-            raise
-        except OSError:
-            raise FilesystemOperationError("filesystem operation failed") from None
+            if overwrite:
+                try:
+                    descriptor = os.open(
+                        name,
+                        os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                        dir_fd=parent_descriptor,
+                    )
+                except FileNotFoundError:
+                    descriptor = _create_new_file(parent_descriptor, name)
+                except OSError as error:
+                    if error.errno == errno.ELOOP:
+                        raise FilesystemPathError("path traverses a link") from None
+                    if error.errno == errno.EISDIR:
+                        raise FilesystemOperationError("target is not a regular file") from None
+                    raise FilesystemOperationError("filesystem operation failed") from None
+                else:
+                    status = os.fstat(descriptor)
+                    if not stat.S_ISREG(status.st_mode):
+                        os.close(descriptor)
+                        raise FilesystemOperationError("target is not a regular file")
+                    if status.st_nlink > 1:
+                        os.close(descriptor)
+                        raise FilesystemOperationError("target has multiple hard links")
+                    try:
+                        os.ftruncate(descriptor, 0)
+                    except OSError:
+                        os.close(descriptor)
+                        raise FilesystemOperationError("filesystem operation failed") from None
+            else:
+                descriptor = _create_new_file(parent_descriptor, name)
+            try:
+                status = os.fstat(descriptor)
+                if not stat.S_ISREG(status.st_mode):
+                    raise FilesystemOperationError("target is not a regular file")
+                with os.fdopen(descriptor, "wb") as handle:
+                    descriptor = -1
+                    handle.write(content)
+            finally:
+                if descriptor >= 0:
+                    os.close(descriptor)
         finally:
-            if descriptor >= 0:
-                os.close(descriptor)
+            os.close(parent_descriptor)
 
     def create_directory(self, agent_id: str, root_id: str, relative_path: str) -> None:
         """Create exactly one directory level inside the selected root."""
         root = self._authorize(agent_id, root_id, FILESYSTEM_MKDIR)
         components = _validate_relative_path(relative_path, allow_root=False)
-        target = _check_no_links(root.path, components)
-        _ensure_within_root(root.path, target)
-        parent = target.parent
+        _require_platform()
+        parent_descriptor, name = _open_parent_fd(root, components)
         try:
-            parent_status = os.lstat(parent)
-        except OSError:
-            raise FilesystemOperationError("filesystem operation failed") from None
-        if _is_link_like(parent, parent_status) or not stat.S_ISDIR(parent_status.st_mode):
-            raise FilesystemOperationError("parent directory is not available")
-        try:
-            os.lstat(target)
-        except FileNotFoundError:
-            pass
-        except OSError:
-            raise FilesystemOperationError("filesystem operation failed") from None
-        else:
-            raise FilesystemOperationError("target already exists")
-        try:
-            os.mkdir(target)
-        except FileExistsError:
-            raise FilesystemOperationError("target already exists") from None
-        except OSError:
-            raise FilesystemOperationError("filesystem operation failed") from None
+            try:
+                os.mkdir(name, 0o700, dir_fd=parent_descriptor)
+            except FileExistsError:
+                raise FilesystemOperationError("target already exists") from None
+            except OSError:
+                raise FilesystemOperationError("filesystem operation failed") from None
+        finally:
+            os.close(parent_descriptor)

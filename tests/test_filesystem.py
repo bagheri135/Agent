@@ -23,6 +23,7 @@ from agent.filesystem import (
     FilesystemRoot,
     FilesystemRootError,
     FilesystemRootNotFoundError,
+    FilesystemUnsupportedPlatformError,
 )
 from agent.permissions import (
     GrantSource,
@@ -39,6 +40,10 @@ OTHER_AGENT = "agent-b"
 OWNER = "owner-a"
 ROOT_ID = "workspace"
 ALL_PERMISSIONS = (FILESYSTEM_READ, FILESYSTEM_LIST, FILESYSTEM_WRITE, FILESYSTEM_MKDIR)
+requires_descriptor_ops = pytest.mark.skipif(
+    not filesystem_module._SUPPORTS_DIR_FD,
+    reason="descriptor-relative filesystem operations are not supported on this platform",
+)
 
 
 def _scope(root_id: str = ROOT_ID, kind: str = FILESYSTEM_SCOPE_KIND) -> PermissionScope:
@@ -175,12 +180,14 @@ def test_root_rejects_symlink_root(tmp_path: Path) -> None:
 # --- Successful authorized operations ---------------------------------------
 
 
+@requires_descriptor_ops
 def test_authorized_read_returns_bytes(root: Path) -> None:
     (root / "hello.txt").write_bytes(b"hello world")
     gateway = _gateway(root)
     assert gateway.read_file(AGENT, ROOT_ID, "hello.txt") == b"hello world"
 
 
+@requires_descriptor_ops
 def test_authorized_list_returns_sorted_names(root: Path) -> None:
     (root / "b.txt").write_bytes(b"b")
     (root / "a.txt").write_bytes(b"a")
@@ -191,6 +198,7 @@ def test_authorized_list_returns_sorted_names(root: Path) -> None:
     assert gateway.list_directory(AGENT, ROOT_ID, "sub") == []
 
 
+@requires_descriptor_ops
 def test_authorized_write_creates_and_overwrite_is_explicit(root: Path) -> None:
     gateway = _gateway(root)
     gateway.write_file(AGENT, ROOT_ID, "new.txt", b"first")
@@ -204,6 +212,7 @@ def test_authorized_write_creates_and_overwrite_is_explicit(root: Path) -> None:
     assert (root / "new.txt").read_bytes() == b"second"
 
 
+@requires_descriptor_ops
 def test_authorized_create_directory_creates_one_level(root: Path) -> None:
     gateway = _gateway(root)
     gateway.create_directory(AGENT, ROOT_ID, "created")
@@ -323,6 +332,7 @@ def test_clock_failure_fails_closed(root: Path) -> None:
         gateway.read_file(AGENT, ROOT_ID, "file.txt")
 
 
+@requires_descriptor_ops
 def test_denied_write_leaves_existing_content_unchanged(root: Path) -> None:
     (root / "keep.txt").write_bytes(b"keep")
     requirements = _all_requirements()
@@ -376,6 +386,7 @@ def test_unsafe_relative_paths_are_rejected(root: Path, relative_path: str) -> N
         gateway.read_file(AGENT, ROOT_ID, relative_path)
 
 
+@requires_descriptor_ops
 def test_root_escape_is_rejected(root: Path, tmp_path: Path) -> None:
     outside = tmp_path / "outside.txt"
     outside.write_bytes(b"secret")
@@ -398,6 +409,7 @@ def test_empty_path_is_rejected_for_file_operations(root: Path) -> None:
 # --- Symlink and reparse-point security -------------------------------------
 
 
+@requires_descriptor_ops
 def test_symlink_as_final_read_target_is_rejected(root: Path, tmp_path: Path) -> None:
     outside = tmp_path / "outside.txt"
     outside.write_bytes(b"secret")
@@ -409,6 +421,7 @@ def test_symlink_as_final_read_target_is_rejected(root: Path, tmp_path: Path) ->
         gateway.read_file(AGENT, ROOT_ID, "link.txt")
 
 
+@requires_descriptor_ops
 def test_symlink_as_final_write_target_is_rejected(root: Path, tmp_path: Path) -> None:
     outside = tmp_path / "outside.txt"
     outside.write_bytes(b"original")
@@ -421,6 +434,7 @@ def test_symlink_as_final_write_target_is_rejected(root: Path, tmp_path: Path) -
     assert outside.read_bytes() == b"original"
 
 
+@requires_descriptor_ops
 def test_symlink_as_intermediate_directory_is_rejected(root: Path, tmp_path: Path) -> None:
     outside_dir = tmp_path / "outside-dir"
     outside_dir.mkdir()
@@ -435,8 +449,11 @@ def test_symlink_as_intermediate_directory_is_rejected(root: Path, tmp_path: Pat
         gateway.list_directory(AGENT, ROOT_ID, "link-dir")
     with pytest.raises(FilesystemPathError):
         gateway.write_file(AGENT, ROOT_ID, "link-dir/new.txt", b"data")
+    with pytest.raises(FilesystemPathError):
+        gateway.create_directory(AGENT, ROOT_ID, "link-dir/new-dir")
 
 
+@requires_descriptor_ops
 def test_symlink_inside_root_is_rejected_regardless_of_destination(root: Path) -> None:
     (root / "real.txt").write_bytes(b"data")
     link = root / "link.txt"
@@ -447,6 +464,7 @@ def test_symlink_inside_root_is_rejected_regardless_of_destination(root: Path) -
         gateway.read_file(AGENT, ROOT_ID, "link.txt")
 
 
+@requires_descriptor_ops
 def test_listing_excludes_symlink_entries(root: Path) -> None:
     (root / "real.txt").write_bytes(b"data")
     link = root / "link.txt"
@@ -456,29 +474,135 @@ def test_listing_excludes_symlink_entries(root: Path) -> None:
     assert gateway.list_directory(AGENT, ROOT_ID, "") == ["real.txt"]
 
 
-@pytest.mark.skipif(not sys.platform.startswith("win"), reason="Windows junction test")
-def test_windows_junction_is_rejected(root: Path, tmp_path: Path) -> None:
-    import _winapi
-
+@requires_descriptor_ops
+def test_intermediate_directory_replacement_after_root_open_is_rejected(
+    root: Path, tmp_path: Path, monkeypatch
+) -> None:
+    (root / "sub").mkdir()
+    (root / "sub" / "file.txt").write_bytes(b"inside")
     outside_dir = tmp_path / "outside-dir"
     outside_dir.mkdir()
     (outside_dir / "file.txt").write_bytes(b"secret")
-    junction = root / "junction-dir"
-    try:
-        _winapi.CreateJunction(str(outside_dir), str(junction))
-    except OSError:
-        pytest.skip("junction creation is not supported in this environment")
     gateway = _gateway(root)
+    real_open = os.open
+    swapped: list[bool] = []
+
+    def swapping_open(path, flags, *args, **kwargs):
+        descriptor = real_open(path, flags, *args, **kwargs)
+        if not swapped and Path(path) == root:
+            swapped.append(True)
+            os.rename(root / "sub", root / "sub-old")
+            os.symlink(outside_dir, root / "sub", target_is_directory=True)
+        return descriptor
+
+    monkeypatch.setattr(os, "open", swapping_open)
     with pytest.raises(FilesystemPathError):
-        gateway.read_file(AGENT, ROOT_ID, "junction-dir/file.txt")
+        gateway.read_file(AGENT, ROOT_ID, "sub/file.txt")
+    assert swapped == [True]
+
+
+@requires_descriptor_ops
+def test_final_component_replacement_with_symlink_is_rejected(
+    root: Path, tmp_path: Path, monkeypatch
+) -> None:
+    (root / "file.txt").write_bytes(b"original")
+    outside = tmp_path / "outside.txt"
+    outside.write_bytes(b"secret")
+    gateway = _gateway(root)
+    real_open = os.open
+    swapped: list[bool] = []
+
+    def swapping_open(path, flags, *args, **kwargs):
+        if not swapped and path == "file.txt" and "dir_fd" in kwargs:
+            swapped.append(True)
+            os.unlink(root / "file.txt")
+            os.symlink(outside, root / "file.txt")
+        return real_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", swapping_open)
     with pytest.raises(FilesystemPathError):
-        gateway.list_directory(AGENT, ROOT_ID, "junction-dir")
-    assert gateway.list_directory(AGENT, ROOT_ID, "") == []
+        gateway.read_file(AGENT, ROOT_ID, "file.txt")
+    assert swapped == [True]
+    assert outside.read_bytes() == b"secret"
+
+    swapped.clear()
+    with pytest.raises(FilesystemPathError):
+        gateway.write_file(AGENT, ROOT_ID, "file.txt", b"changed", overwrite=True)
+    assert swapped == [True]
+    assert outside.read_bytes() == b"secret"
+
+
+@requires_descriptor_ops
+def test_hard_linked_overwrite_target_is_rejected(root: Path, tmp_path: Path) -> None:
+    target = root / "target.txt"
+    target.write_bytes(b"original")
+    alias = tmp_path / "outside-alias.txt"
+    try:
+        os.link(target, alias)
+    except OSError:
+        pytest.skip("hard link creation is not supported in this environment")
+    gateway = _gateway(root)
+    with pytest.raises(FilesystemOperationError):
+        gateway.write_file(AGENT, ROOT_ID, "target.txt", b"changed", overwrite=True)
+    assert target.read_bytes() == b"original"
+    assert alias.read_bytes() == b"original"
+    with pytest.raises(FilesystemOperationError):
+        gateway.write_file(AGENT, ROOT_ID, "target.txt", b"changed")
+    assert target.read_bytes() == b"original"
+    assert alias.read_bytes() == b"original"
+
+
+@requires_descriptor_ops
+def test_regular_file_with_single_link_can_be_overwritten(root: Path) -> None:
+    target = root / "single.txt"
+    target.write_bytes(b"original")
+    gateway = _gateway(root)
+    gateway.write_file(AGENT, ROOT_ID, "single.txt", b"changed", overwrite=True)
+    assert target.read_bytes() == b"changed"
+
+
+# --- Platform fail-closed behavior ------------------------------------------
+
+
+def test_platform_without_descriptor_relative_operations_fails_closed(
+    root: Path, monkeypatch
+) -> None:
+    (root / "file.txt").write_bytes(b"data")
+    gateway = _gateway(root)
+    monkeypatch.setattr(filesystem_module, "_SUPPORTS_DIR_FD", False)
+    with pytest.raises(FilesystemUnsupportedPlatformError):
+        gateway.read_file(AGENT, ROOT_ID, "file.txt")
+    with pytest.raises(FilesystemUnsupportedPlatformError):
+        gateway.list_directory(AGENT, ROOT_ID, "")
+    with pytest.raises(FilesystemUnsupportedPlatformError):
+        gateway.write_file(AGENT, ROOT_ID, "new.txt", b"data")
+    with pytest.raises(FilesystemUnsupportedPlatformError):
+        gateway.create_directory(AGENT, ROOT_ID, "new-dir")
+    assert not (root / "new.txt").exists()
+    assert not (root / "new-dir").exists()
+
+
+@pytest.mark.skipif(
+    filesystem_module._SUPPORTS_DIR_FD,
+    reason="platform supports descriptor-relative filesystem operations",
+)
+def test_unsupported_platform_operations_fail_closed(root: Path) -> None:
+    (root / "file.txt").write_bytes(b"data")
+    gateway = _gateway(root)
+    with pytest.raises(FilesystemUnsupportedPlatformError):
+        gateway.read_file(AGENT, ROOT_ID, "file.txt")
+    with pytest.raises(FilesystemUnsupportedPlatformError):
+        gateway.list_directory(AGENT, ROOT_ID, "")
+    with pytest.raises(FilesystemUnsupportedPlatformError):
+        gateway.write_file(AGENT, ROOT_ID, "new.txt", b"data")
+    with pytest.raises(FilesystemUnsupportedPlatformError):
+        gateway.create_directory(AGENT, ROOT_ID, "new-dir")
 
 
 # --- Special filesystem objects ---------------------------------------------
 
 
+@requires_descriptor_ops
 def test_directory_is_rejected_for_file_read(root: Path) -> None:
     (root / "sub").mkdir()
     gateway = _gateway(root)
@@ -488,6 +612,7 @@ def test_directory_is_rejected_for_file_read(root: Path) -> None:
         gateway.write_file(AGENT, ROOT_ID, "sub", b"data", overwrite=True)
 
 
+@requires_descriptor_ops
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="FIFO creation is not supported")
 def test_fifo_is_rejected(root: Path) -> None:
     fifo = root / "pipe"
@@ -499,6 +624,7 @@ def test_fifo_is_rejected(root: Path) -> None:
         gateway.write_file(AGENT, ROOT_ID, "pipe", b"data", overwrite=True)
 
 
+@requires_descriptor_ops
 @pytest.mark.skipif(sys.platform.startswith("win"), reason="AF_UNIX sockets are not available")
 def test_socket_is_rejected(root: Path) -> None:
     socket_path = root / "socket"
@@ -510,6 +636,21 @@ def test_socket_is_rejected(root: Path) -> None:
             gateway.read_file(AGENT, ROOT_ID, "socket")
     finally:
         server.close()
+
+
+@pytest.mark.skipif(not sys.platform.startswith("win"), reason="Windows junction test")
+def test_windows_junction_root_is_rejected(tmp_path: Path) -> None:
+    import _winapi
+
+    outside_dir = tmp_path / "outside-dir"
+    outside_dir.mkdir()
+    junction = tmp_path / "junction-dir"
+    try:
+        _winapi.CreateJunction(str(outside_dir), str(junction))
+    except OSError:
+        pytest.skip("junction creation is not supported in this environment")
+    with pytest.raises(FilesystemRootError):
+        FilesystemRoot(ROOT_ID, junction)
 
 
 # --- Error handling and API surface -----------------------------------------
@@ -551,6 +692,7 @@ def test_public_gateway_surface_has_no_destructive_operations() -> None:
         assert not any(forbidden in name for name in public)
 
 
+@requires_descriptor_ops
 def test_written_file_is_a_regular_file(root: Path) -> None:
     gateway = _gateway(root)
     gateway.write_file(AGENT, ROOT_ID, "regular.txt", b"data")

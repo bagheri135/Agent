@@ -53,7 +53,7 @@ operations are never converted into empty successful results.
 | Operation | Permission | Semantics |
 | --- | --- | --- |
 | `read_file(agent_id, root_id, relative_path) -> bytes` | `filesystem.read` | Reads one regular file inside the selected root and returns its bytes. Directories and special files are rejected. |
-| `list_directory(agent_id, root_id, relative_path) -> list[str]` | `filesystem.list` | Lists entry names (not host paths) of one directory inside the selected root, deterministically sorted. `""` or `"."` selects the root itself. Symlink and reparse-point entries are excluded. |
+| `list_directory(agent_id, root_id, relative_path) -> list[str]` | `filesystem.list` | Lists entry names (not host paths) of one directory inside the selected root, deterministically sorted. `""` or `"."` selects the root itself. Symlink entries are excluded. |
 | `write_file(agent_id, root_id, relative_path, content, *, overwrite=False)` | `filesystem.write` | Writes bytes to one regular file. Existing files are replaced only when `overwrite=True`; otherwise an existing target is rejected and its content is left unchanged. Missing parent directories are not created. |
 | `create_directory(agent_id, root_id, relative_path)` | `filesystem.mkdir` | Creates exactly one directory level. The parent must already exist and the target must not exist. |
 
@@ -69,21 +69,39 @@ All operation paths are relative to the explicitly selected root. The gateway re
 - `..` traversal components, `.` components, empty components, and trailing separators;
 - components with characters invalid on Windows (`< > : " | ? *`), trailing spaces or dots, and
   Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`, `LPT1`-`LPT9`);
-- empty paths for file and directory-creation operations;
-- paths that resolve outside the selected root.
+- empty paths for file and directory-creation operations.
 
 Validation is platform-independent: Windows path forms are rejected on POSIX as well. Containment
-is verified by resolving the target and checking that it is the root or a descendant of the root;
-a string prefix check is not used.
+is structural rather than string-based: on supported platforms the root directory is opened as a
+descriptor and every component is opened relative to its already-open parent descriptor.
 
-## Symlink and reparse-point rejection
+## Race-resistant traversal and link rejection
 
-Every existing path component between the configured root and the requested target is inspected
-with `lstat`. A symlink, Windows junction, or other reparse point anywhere in the path is rejected
-with `FilesystemPathError`, regardless of whether its destination is inside or outside the root.
-Directory listings exclude symlink and reparse-point entries. Where the platform supports it, the
-final open uses `O_NOFOLLOW` and the opened descriptor is re-checked with `fstat` to confirm a
-regular file.
+On platforms that expose descriptor-relative filesystem primitives (POSIX `dir_fd` operations
+with `O_NOFOLLOW` and `O_DIRECTORY`):
+
+- the configured root directory is opened with `O_DIRECTORY | O_NOFOLLOW`;
+- each intermediate component is opened relative to the already-open parent descriptor with
+  `O_DIRECTORY | O_NOFOLLOW`, so a concurrent swap of an intermediate directory for a symlink
+  cannot redirect the traversal;
+- the final file is opened relative to the verified parent descriptor with `O_NOFOLLOW` (and
+  `O_NONBLOCK` so a FIFO cannot block the open), and the opened descriptor is checked with
+  `fstat` for regular-file type;
+- directory listing uses the opened directory descriptor (`os.listdir` on the descriptor plus
+  `lstat` relative to it) and excludes symlink entries;
+- directory creation uses `mkdir` relative to the verified parent descriptor.
+
+A symlink anywhere in the path is rejected with `FilesystemPathError`, regardless of whether its
+destination is inside or outside the root.
+
+## Hard-link write boundary
+
+An existing regular file inside a root can be a hard link to an inode that also has a name
+outside the root. For overwrite operations the gateway opens the existing target without
+truncating it, inspects the opened descriptor with `fstat`, and rejects the target when its link
+count is greater than one. Truncation happens only after that check passes, so an alias outside
+the root is never modified. Non-overwrite writes use `O_CREAT | O_EXCL` and never modify an
+existing inode. No hard-link creation or management API is exposed.
 
 ## Special filesystem objects
 
@@ -98,7 +116,8 @@ on an authorized directory inside the selected root.
   root selection.
 - `FilesystemPathError`: invalid or unsafe relative path, or a link in the path.
 - `FilesystemAuthorizationError`: authorization denied or unavailable.
-- `FilesystemOperationError`: an authorized filesystem operation failed.
+- `FilesystemOperationError`: an authorized filesystem operation failed;
+  `FilesystemUnsupportedPlatformError` when the platform cannot enforce the required boundary.
 
 Public messages never include absolute host paths, OS error text, or filesystem layout details.
 Underlying OS errors are not chained into public exceptions. Denied operations and filesystem
@@ -106,21 +125,33 @@ failures are never converted into empty success results.
 
 ## Platform behavior
 
-- Windows: symlinks and junctions/reparse points are rejected; the native junction test runs on
-  Windows. Symlink creation tests skip when the environment cannot create symlinks.
-- POSIX (Linux, macOS): symlink, FIFO, and AF_UNIX socket tests run where the platform supports
-  them; they skip only when the capability is genuinely unavailable.
+- POSIX (Linux, macOS): all four operations are supported through descriptor-relative primitives.
+  Symlink, FIFO, AF_UNIX socket, hard-link, and replacement-race tests run where the platform
+  supports them.
+- Windows and any platform without `dir_fd` support (`os.supports_dir_fd` lacks `open`, `mkdir`,
+  or `lstat`, or `O_NOFOLLOW`/`O_DIRECTORY` is missing): every operation fails closed with
+  `FilesystemUnsupportedPlatformError` after authorization and path validation. The gateway does
+  not fall back to a weaker path-based implementation. Root configuration validation (including
+  Windows junction detection) still runs on Windows. A native handle-relative Windows backend is
+  future work.
 - All path-form validation tests are platform-independent.
 
 ## Residual TOCTOU limitations
 
-Path validation and link inspection happen before the filesystem operation. A hostile concurrent
-local process could still replace a checked path component between the check and the open, create
-or remove entries during a listing, or race a directory creation. `O_NOFOLLOW` and `fstat`
-re-checks reduce the final-component risk where the platform supports them, but the gateway does
-not claim complete protection against a hostile concurrent local process. This API is a
-controlled application-level access boundary, not a substitute for OS-level sandboxing or process
-isolation.
+Descriptor-relative traversal removes the intermediate-component swap window on POSIX: each
+component is opened relative to an already-open parent descriptor with `O_NOFOLLOW`, and the
+opened file descriptor is checked with `fstat` before use. Residual limitations remain:
+
+- the configured root directory itself is opened by path; if it is replaced between operations,
+  the open fails closed (`O_NOFOLLOW | O_DIRECTORY`) rather than following the replacement;
+- directory listing enumerates an open directory descriptor, but entries can still change during
+  the listing;
+- a hostile concurrent local process with write access to the root can still create, remove, or
+  replace entries between operations; the gateway does not claim complete protection against a
+  hostile concurrent local process.
+
+This API is a controlled application-level access boundary, not a substitute for OS-level
+sandboxing or process isolation.
 
 ## Explicitly unsupported operations and future boundaries
 
