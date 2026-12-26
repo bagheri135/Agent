@@ -108,6 +108,10 @@ _PEM_PRIVATE_KEY = re.compile(
     r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"
 )
 _PEM_PRIVATE_KEY_UNTERMINATED = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*")
+_AUTHORIZATION_HEADER = re.compile(
+    r"(?i)\b((?:proxy-)?authorization\s*[:=]\s*[\"']?)(bearer|basic|token|digest)\s+"
+    r"([^\s,;\"'()\[\]{}<>]+)"
+)
 _AUTH_SCHEME_TOKEN = re.compile(r"(?i)\b(Bearer|Basic)\s+([^\s,;\"'()\[\]{}<>]+)")
 # Common English words that follow "bearer" or "basic" in ordinary prose rather
 # than an authorization credential. Any other non-empty token is redacted.
@@ -626,6 +630,11 @@ def _replace_key_value(match: re.Match[str]) -> str:
     return f"{quote}{key}{quote}{separator}{REDACTED}"
 
 
+def _replace_authorization_header(match: re.Match[str]) -> str:
+    prefix, scheme = match.group(1), match.group(2)
+    return f"{prefix}{scheme} {REDACTED}"
+
+
 def _replace_auth_scheme(match: re.Match[str]) -> str:
     scheme, token = match.group(1), match.group(2)
     if token.casefold() in _AUTH_PROSE_WORDS:
@@ -640,6 +649,7 @@ def _redact_string(text: str, known_secrets: tuple[str, ...]) -> str:
             result = result.replace(secret, REDACTED)
     result = _PEM_PRIVATE_KEY.sub(REDACTED, result)
     result = _PEM_PRIVATE_KEY_UNTERMINATED.sub(REDACTED, result)
+    result = _AUTHORIZATION_HEADER.sub(_replace_authorization_header, result)
     result = _AUTH_SCHEME_TOKEN.sub(_replace_auth_scheme, result)
     result = _GITHUB_PAT.sub(REDACTED, result)
     result = _GITHUB_TOKEN.sub(REDACTED, result)

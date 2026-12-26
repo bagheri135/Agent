@@ -578,6 +578,27 @@ def test_bearer_and_basic_redact_short_values() -> None:
         assert REDACTED in redacted
 
 
+def test_authorization_header_redacts_prose_words() -> None:
+    for text, expected in (
+        ("Authorization: Bearer token", "Authorization: Bearer [REDACTED]"),
+        ("Authorization: Bearer a", "Authorization: Bearer [REDACTED]"),
+        ("Authorization: Basic auth", "Authorization: Basic [REDACTED]"),
+        ("authorization: bearer x", "authorization: bearer [REDACTED]"),
+    ):
+        assert redact(text) == expected
+
+
+def test_authorization_header_strict_mode_raises() -> None:
+    for text in (
+        "Authorization: Bearer token",
+        "Authorization: Bearer a",
+        "Authorization: Basic auth",
+        "authorization: bearer x",
+    ):
+        with pytest.raises(SensitiveDataError):
+            redact(text, strict=True)
+
+
 def test_bearer_and_basic_preserve_ordinary_prose() -> None:
     for text in (
         "the bearer of bad news",
