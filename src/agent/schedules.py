@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from agent.db.models import Agent, Schedule
+from agent.secrets import redact
 
 ScheduleKind = Literal["interval", "cron", "one_time"]
 _MAX_INPUT_BYTES = 256 * 1024
@@ -288,6 +289,7 @@ class ScheduleService:
         if not isinstance(name, str) or len(name) > 100:
             raise ScheduleValidationError("name must not exceed 100 characters")
         document = _json_document(input_document)
+        redact(document, strict=True)
         normalized_trigger, normalized_timezone = validate_trigger(
             schedule_kind, trigger_document, timezone
         )

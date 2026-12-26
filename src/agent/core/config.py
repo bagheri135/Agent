@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     api_port: int = 8000
     database_url: str = "sqlite:///./agent.db"
     database_echo: bool = False
+    secret_backend: Literal["auto", "windows", "macos", "linux"] = "auto"
 
 
 @lru_cache

@@ -16,9 +16,11 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from agent.db.models import UTCDateTime
 from agent.db.session import Database
 from agent.schedules import ScheduleRecord, ScheduleService, next_fire_time
+from agent.secrets import install_logging_redaction
 
 _MAX_RECOVERED_OCCURRENCES_PER_SCHEDULE_PER_TICK = 60
 logger = logging.getLogger(__name__)
+install_logging_redaction(logger)
 
 _metadata = MetaData()
 _recovery_cursors = Table(
