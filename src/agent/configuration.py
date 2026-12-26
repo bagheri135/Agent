@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from agent.db.models import Agent, AgentConfig
 from agent.registry import AgentNotFoundError, _validate_agent_id
+from agent.secrets import SECRET_KEY_PARTS as _SECRET_KEY_PARTS
 
 SUPPORTED_SCHEMA_VERSION = 1
 _EXECUTION_MODES = {"deterministic", "model_assisted", "mixed"}
@@ -25,17 +26,6 @@ _CONFIGURATION_KEYS = {
     "task_defaults",
 }
 _TASK_DEFAULT_KEYS = {"priority", "max_attempts", "timeout_seconds"}
-_SECRET_KEY_PARTS = {
-    "password",
-    "passwd",
-    "token",
-    "secret",
-    "apikey",
-    "privatekey",
-    "credential",
-    "authorization",
-    "accesskey",
-}
 
 
 @dataclass(frozen=True, slots=True)

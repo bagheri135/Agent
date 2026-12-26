@@ -21,6 +21,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from agent.db.models import Agent, AgentConfig, QueueCounter, Task
+from agent.secrets import redact
 
 
 class DispatchError(Exception):
@@ -113,6 +114,7 @@ class DispatchLayer:
         task_type = _non_empty_string(submission.task_type, "task_type", maximum=200)
         version = _integer(submission.task_type_version, "task_type_version", 1, 2**31 - 1)
         _validate_json_document(submission.input_document, max_bytes=256 * 1024)
+        redact(submission.input_document, strict=True)
         try:
             self._task_type_validator.validate_input(task_type, version, submission.input_document)
         except DispatchValidationError:

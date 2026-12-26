@@ -21,6 +21,7 @@ from agent.execution_control import (
     ExecutionContext,
     ExecutionTimeoutError,
 )
+from agent.secrets import redact
 
 
 class RuntimeErrorBase(Exception):
@@ -252,6 +253,7 @@ class AgentRuntime:
             self._execution_context.check_cancelled()
             phase = "output_validation"
             _validate_output(output)
+            output = redact(output, strict=True)
         except Exception as error:
             finished_at = max(started_at, _utc_now(self._clock))
             duration_ms = max(0, (monotonic_ns() - monotonic_started) // 1_000_000)
@@ -297,12 +299,15 @@ class AgentRuntime:
                 execution.error_document = None
             else:
                 execution.state = "failed"
-                execution.error_document = {
-                    "error_kind": error_kind,
-                    "message": message,
-                    "occurred_at": finished_at.isoformat(),
-                    "source": _error_source(error_kind),
-                }
+                execution.error_document = redact(
+                    {
+                        "error_kind": error_kind,
+                        "message": message,
+                        "occurred_at": finished_at.isoformat(),
+                        "source": _error_source(error_kind),
+                    },
+                    strict=True,
+                )
             return RuntimeResult(
                 task_id=identifier,
                 status=status,
