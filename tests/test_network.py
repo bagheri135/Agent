@@ -995,6 +995,111 @@ class TestDnsRebindingContract:
                 tls_server_hostname=HOST,
             )
 
+    def test_target_rejects_backslash_in_request_target_on_direct_construction(self):
+        with pytest.raises(NetworkDestinationError):
+            AuthorizedNetworkTarget(
+                scheme="https",
+                hostname=HOST,
+                port=443,
+                request_target="/v1\\evil",
+                addresses=(ipaddress.IPv4Address(PUBLIC_V4),),
+                tls_server_hostname=HOST,
+            )
+
+    def test_target_accepts_valid_canonical_construction(self):
+        target = AuthorizedNetworkTarget(
+            scheme="https",
+            hostname=HOST,
+            port=443,
+            request_target="/v1/status?x=1",
+            addresses=(ipaddress.IPv4Address(PUBLIC_V4),),
+            tls_server_hostname=HOST,
+        )
+        assert target.hostname == HOST
+        assert target.tls_server_hostname == HOST
+        assert target.destination == _destination()
+        assert target.origin == ORIGIN
+
+    def test_target_accepts_canonical_idna_hostname(self):
+        target = AuthorizedNetworkTarget(
+            scheme="https",
+            hostname="xn--mnchen-3ya.de",
+            port=443,
+            request_target="/",
+            addresses=(ipaddress.IPv4Address(PUBLIC_V4),),
+            tls_server_hostname="xn--mnchen-3ya.de",
+        )
+        assert target.hostname == "xn--mnchen-3ya.de"
+
+    @pytest.mark.parametrize(
+        "hostname",
+        [
+            "127.0.0.1",
+            "8.8.8.8",
+            "::1",
+            "[::1]",
+            "0x7f000001",
+            "2130706433",
+            "API.Example.COM",
+            "api.example.com.",
+            "api.example.com..",
+            "münchen.de",
+            "bad_hostname",
+            "api..example.com",
+            "-api.example.com",
+            "api-.example.com",
+            "*.example.com",
+            "api.example.com/24",
+            "api.example.com\x00",
+            "api.example.com\n",
+            "api.example.com ",
+            "",
+            None,
+            123,
+        ],
+    )
+    def test_target_rejects_non_canonical_or_invalid_hostname_on_direct_construction(
+        self, hostname
+    ):
+        with pytest.raises(NetworkDestinationError) as excinfo:
+            AuthorizedNetworkTarget(
+                scheme="https",
+                hostname=hostname,
+                port=443,
+                request_target="/v1",
+                addresses=(ipaddress.IPv4Address(PUBLIC_V4),),
+                tls_server_hostname=hostname,
+            )
+        assert str(excinfo.value) == "authorized target is invalid"
+
+    def test_target_rejects_non_canonical_tls_hostname_on_direct_construction(self):
+        with pytest.raises(NetworkDestinationError):
+            AuthorizedNetworkTarget(
+                scheme="https",
+                hostname=HOST,
+                port=443,
+                request_target="/v1",
+                addresses=(ipaddress.IPv4Address(PUBLIC_V4),),
+                tls_server_hostname="API.Example.COM",
+            )
+
+    def test_gateway_generated_target_satisfies_direct_construction_invariants(self):
+        target = _gateway(resolver=FakeResolver([PUBLIC_V4])).authorize_url(
+            AGENT, "https://API.Example.COM.:443/v1/status?x=1"
+        )
+        rebuilt = AuthorizedNetworkTarget(
+            scheme=target.scheme,
+            hostname=target.hostname,
+            port=target.port,
+            request_target=target.request_target,
+            addresses=target.addresses,
+            tls_server_hostname=target.tls_server_hostname,
+        )
+        assert rebuilt == target
+        assert target.hostname == HOST
+        assert target.tls_server_hostname == HOST
+        assert target.request_target == "/v1/status?x=1"
+
 
 class TestInformationDisclosure:
     def test_resolver_exception_text_is_not_exposed(self):

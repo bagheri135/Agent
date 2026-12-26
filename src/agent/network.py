@@ -168,13 +168,19 @@ class AuthorizedNetworkTarget:
             raise NetworkDestinationError("authorized target is invalid")
         if not isinstance(self.hostname, str) or not self.hostname:
             raise NetworkDestinationError("authorized target is invalid")
+        try:
+            canonical_hostname = _canonicalize_hostname(self.hostname)
+        except NetworkDestinationError:
+            raise NetworkDestinationError("authorized target is invalid") from None
+        if canonical_hostname != self.hostname:
+            raise NetworkDestinationError("authorized target is invalid")
         if isinstance(self.port, bool) or not isinstance(self.port, int):
             raise NetworkDestinationError("authorized target is invalid")
         if not 1 <= self.port <= 65535:
             raise NetworkDestinationError("authorized target is invalid")
         if not isinstance(self.request_target, str) or not self.request_target.startswith("/"):
             raise NetworkDestinationError("authorized target is invalid")
-        if "#" in self.request_target:
+        if "#" in self.request_target or "\\" in self.request_target:
             raise NetworkDestinationError("authorized target is invalid")
         if any(
             ord(character) < 0x20 or ord(character) == 0x7F or character.isspace()

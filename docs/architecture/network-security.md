@@ -162,10 +162,14 @@ same process from opening sockets directly.
 - `tls_server_hostname`: the canonical hostname, never a pinned IP address.
 
 It also exposes `destination` (the exact `NetworkDestination`) and `origin` (the exact canonical
-origin). Direct construction validates the same invariants: HTTPS only, valid port, request
-target without fragment or control characters, non-empty tuple of safe addresses, and a TLS
-server hostname equal to the canonical hostname. The object is immutable; attribute assignment
-and item assignment fail.
+origin). Direct construction validates the same invariants: HTTPS only; a hostname that is
+already a valid canonical DNS hostname (the same canonicalization rules as `NetworkDestination`
+are applied and the input must already equal its canonical form, so IP literals, malformed
+labels, underscores, wildcards, CIDR forms, control characters, uppercase letters, trailing DNS
+dots, and Unicode forms are rejected rather than normalized); a valid port; a request target
+that starts with `/` and contains no fragment, backslash, control characters, or whitespace; a
+non-empty tuple of safe addresses; and a TLS server hostname equal to the validated canonical
+hostname. The object is immutable; attribute assignment and item assignment fail.
 
 ## Redirect reauthorization requirements
 
