@@ -9,7 +9,7 @@ enforcement point.
 ## Concepts
 
 - **Audit event:** an immutable record with a monotonic `sequence`, a deterministic `event_id`
-  (`evt-<sequence>`), an `event_type`, a timezone-aware `occurred_at`, the acting principal
+  (`evt-00000001`, 8-digit zero-padded sequence), an `event_type`, a timezone-aware `occurred_at`, the acting principal
   (`actor_id`), the optional `agent_id`, the `action`, an optional `resource`, an `outcome`
   (`allowed`, `denied`, `failed`), a stable `reason`, redacted `details`, the `previous_hash`
   and the `entry_hash`.

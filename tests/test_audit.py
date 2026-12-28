@@ -411,3 +411,63 @@ def test_events_keep_timezone_information() -> None:
     assert event.occurred_at.tzinfo is not None
     loaded = load_jsonl(log.to_jsonl())
     assert loaded[0].occurred_at == occurred_at
+
+
+def test_load_jsonl_rejects_unknown_fields() -> None:
+    log = AuditLog()
+    event = _append(log)
+    document = event.to_dict()
+    document["extra_field"] = "unexpected"
+    with pytest.raises(AuditError, match="unknown fields"):
+        load_jsonl(json.dumps(document))
+
+
+def test_load_jsonl_rejects_unredacted_resource_actor_and_details() -> None:
+    secret = "super-secret-export-value"
+    register_known_secret(secret)
+    log = AuditLog()
+    event = _append(log)
+
+    for field, value in (
+        ("resource", f"https://example.test/?token={secret}"),
+        ("actor_id", secret),
+        ("agent_id", secret),
+    ):
+        document = event.to_dict()
+        document[field] = value
+        with pytest.raises(AuditError, match="unredacted"):
+            load_jsonl(json.dumps(document))
+
+    document = event.to_dict()
+    document["details"] = {"api_key": "sk-live-1234567890"}
+    with pytest.raises(AuditError, match="unredacted"):
+        load_jsonl(json.dumps(document))
+
+
+def test_event_rejects_invalid_or_unsorted_details() -> None:
+    event = _append(AuditLog())
+    for bad_details in (
+        (("b", 1), ("a", 2)),
+        (("a", 1), ("a", 2)),
+        (("nested", {"k": "v"}),),
+        (("bad", float("nan")),),
+        (("ctrl", "line\nbreak"),),
+        (("long", "x" * 1001),),
+        (tuple((f"k{i}", i) for i in range(33))),
+    ):
+        with pytest.raises(AuditError):
+            AuditEvent(
+                sequence=event.sequence,
+                event_id=event.event_id,
+                event_type=event.event_type,
+                occurred_at=event.occurred_at,
+                actor_id=event.actor_id,
+                action=event.action,
+                outcome=event.outcome,
+                reason=event.reason,
+                agent_id=event.agent_id,
+                resource=event.resource,
+                details=bad_details,  # type: ignore[arg-type]
+                previous_hash=event.previous_hash,
+                entry_hash=event.entry_hash,
+            )

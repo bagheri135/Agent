@@ -264,6 +264,9 @@ class AuditEvent:
         _optional_text(self.resource, "resource")
         if not isinstance(self.details, tuple):
             raise AuditError("details must be a tuple of key/value pairs")
+        if len(self.details) > MAX_DETAILS:
+            raise AuditError(f"details may contain at most {MAX_DETAILS} entries")
+        seen_keys: list[str] = []
         for pair in self.details:
             if (
                 not isinstance(pair, tuple)
@@ -272,6 +275,24 @@ class AuditEvent:
                 or not _DETAIL_KEY.fullmatch(pair[0])
             ):
                 raise AuditError("details contain an invalid entry")
+            key, value = pair
+            if seen_keys and key <= seen_keys[-1]:
+                raise AuditError("detail keys must be unique and sorted")
+            seen_keys.append(key)
+            if value is None or isinstance(value, bool) or isinstance(value, int):
+                continue
+            if isinstance(value, float):
+                if not math.isfinite(value):
+                    raise AuditError("detail values must be finite")
+            elif isinstance(value, str):
+                if len(value) > MAX_DETAIL_VALUE_LENGTH:
+                    raise AuditError(
+                        f"detail values may contain at most {MAX_DETAIL_VALUE_LENGTH} characters"
+                    )
+                if any(ord(character) < 32 for character in value):
+                    raise AuditError("detail values must be printable")
+            else:
+                raise AuditError("detail values must be strings, numbers, booleans or null")
         if not isinstance(self.previous_hash, str) or not _HASH.fullmatch(self.previous_hash):
             raise AuditError("previous_hash must be a lowercase SHA-256 hex digest")
         if not isinstance(self.entry_hash, str) or not _HASH.fullmatch(self.entry_hash):
@@ -377,6 +398,25 @@ def verify_events(events: Iterable[AuditEvent]) -> AuditVerification:
     return AuditVerification(True, len(ordered))
 
 
+_ALLOWED_EXPORT_KEYS = frozenset(
+    {
+        "sequence",
+        "event_id",
+        "event_type",
+        "occurred_at",
+        "actor_id",
+        "action",
+        "outcome",
+        "reason",
+        "agent_id",
+        "resource",
+        "details",
+        "previous_hash",
+        "entry_hash",
+    }
+)
+
+
 def load_jsonl(text: str) -> tuple[AuditEvent, ...]:
     """Parse exported JSON Lines back into a verified event chain.
 
@@ -395,6 +435,8 @@ def load_jsonl(text: str) -> tuple[AuditEvent, ...]:
             raise AuditError("audit export contains invalid JSON") from error
         if not isinstance(document, dict):
             raise AuditError("audit export lines must be JSON objects")
+        if set(document) - _ALLOWED_EXPORT_KEYS:
+            raise AuditError("audit export contains unknown fields")
         try:
             event_type = AuditEventType(document["event_type"])
             outcome = AuditOutcome(document["outcome"])
@@ -402,6 +444,24 @@ def load_jsonl(text: str) -> tuple[AuditEvent, ...]:
             details_document = document.get("details", {})
             if not isinstance(details_document, dict):
                 raise AuditError("details must be a JSON object")
+            for key, value in details_document.items():
+                if not isinstance(key, str) or not _DETAIL_KEY.fullmatch(key):
+                    raise AuditError("detail keys must be lowercase identifiers")
+                if redact(key) != key:
+                    raise AuditError("audit export contains unredacted sensitive content")
+                if (
+                    is_secret_key_name(key)
+                    and value is not None
+                    and value != ""
+                    and value != REDACTED
+                ):
+                    raise AuditError("audit export contains unredacted sensitive content")
+                if isinstance(value, str) and redact(value) != value:
+                    raise AuditError("audit export contains unredacted sensitive content")
+            for field_name in ("actor_id", "agent_id", "action", "reason", "resource"):
+                field_value = document.get(field_name)
+                if isinstance(field_value, str) and redact(field_value) != field_value:
+                    raise AuditError("audit export contains unredacted sensitive content")
             details = _normalize_details(details_document)
             event = AuditEvent(
                 sequence=document["sequence"],
@@ -418,10 +478,10 @@ def load_jsonl(text: str) -> tuple[AuditEvent, ...]:
                 previous_hash=document["previous_hash"],
                 entry_hash=document["entry_hash"],
             )
+        except AuditError:
+            raise
         except (KeyError, TypeError, ValueError) as error:
             raise AuditError("audit export contains an invalid event") from error
-        if redact(event.action) != event.action or redact(event.reason) != event.reason:
-            raise AuditError("audit export contains unredacted sensitive content")
         events.append(event)
     verification = verify_events(events)
     if not verification.valid:
