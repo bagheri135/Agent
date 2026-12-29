@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from agent.api.auth import SCOPE_ADMIN, ApiToken, TokenRegistry, hash_token
 from agent.audit import AuditEventType, AuditLog, AuditOutcome
 from agent.main import create_app
-from agent.plugins import ExtensionAPI, ExtensionRegistry
+from agent.plugins import ExtensionAPI
 from agent.windows_control import WindowsControlPlugin, WindowsControlService
 
 
@@ -65,10 +65,9 @@ def test_windows_control_plugin_manifest_and_registration() -> None:
     assert m.trusted is True
     assert {"system.volume", "system.power", "system.apps"} == set(m.requested_permissions)
 
-    ext_registry = ExtensionRegistry()
-    api = ExtensionAPI(ext_registry, allowed_plugin_id=m.plugin_id)
+    api = ExtensionAPI()
     plugin.register(api)
-    tools = ext_registry.list_by_type("tool")
+    tools = api.list_extensions(extension_type="tool")
     assert {"windows_volume", "windows_power", "windows_app_launch"}.issubset(
         {t.name for t in tools}
     )
