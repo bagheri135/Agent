@@ -80,6 +80,18 @@ class TokenRegistry:
     def __init__(self, tokens: Iterable[ApiToken] = ()) -> None:
         self._tokens: tuple[ApiToken, ...] = tuple(tokens)
 
+    def register(self, token: ApiToken) -> None:
+        """Add or replace a hashed API bearer token in the registry."""
+        self._tokens = tuple(
+            e for e in self._tokens if e.token_sha256 != token.token_sha256
+        ) + (token,)
+
+    def revoke(self, token_sha256: str) -> bool:
+        """Remove a hashed API bearer token immediately; return True if removed."""
+        before = len(self._tokens)
+        self._tokens = tuple(e for e in self._tokens if e.token_sha256 != token_sha256)
+        return len(self._tokens) < before
+
     def authenticate(self, raw_token: str) -> ApiPrincipal | None:
         """Verify a bearer token in constant time; return None on any mismatch."""
         if not isinstance(raw_token, str) or not raw_token or raw_token != raw_token.strip():
