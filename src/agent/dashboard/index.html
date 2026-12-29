@@ -1009,6 +1009,51 @@
             </div>
             <div id="mediaResultBox" class="mono" style="margin-top:10px; font-size:12px; color:var(--muted)"></div>
           </div>
+
+          <!-- Phase 05: Telegram Connector -->
+          <div class="card" style="margin-top:16px">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">اتصال تلگرام (Telegram Connector)</h2>
+                <div class="card-sub">توکن‌ها فقط در SecretStore ذخیره می‌شوند؛ هر پاسخ خروجی نیاز به تأیید دستی دارد</div>
+              </div>
+              <div class="chips" id="tgStatusBadges"></div>
+            </div>
+            <div class="grid-2" style="grid-template-columns:1fr 1fr; gap:12px">
+              <div style="border:1px solid var(--border); border-radius:10px; padding:12px">
+                <strong style="font-size:13px">تنظیمات و کلیدهای امن</strong>
+                <div class="field" style="margin-top:8px">
+                  <label for="tgBotToken">Bot Token (در SecretStore)</label>
+                  <input class="input mono" id="tgBotToken" type="password" placeholder="123456:ABC...">
+                </div>
+                <div class="field">
+                  <label for="tgAllowedChats">چت‌های مجاز (chat_id با کاما)</label>
+                  <input class="input mono" id="tgAllowedChats" type="text" placeholder="1001, 2002">
+                </div>
+                <div class="grid-2" style="grid-template-columns:1fr 1fr; gap:8px">
+                  <input class="input mono" id="tgApiId" type="text" placeholder="MTProto api_id (اختیاری)">
+                  <input class="input mono" id="tgApiHash" type="password" placeholder="api_hash (اختیاری)">
+                </div>
+                <div class="chips" style="margin-top:8px">
+                  <button class="btn btn-primary btn-sm" id="tgSaveBtn" type="button">ذخیره تنظیمات</button>
+                  <button class="btn btn-sm" id="tgFetchBtn" type="button">دریافت پیام‌ها</button>
+                  <button class="btn btn-sm" id="tgDigestBtn" type="button">گزارش خلاصه</button>
+                </div>
+              </div>
+              <div style="border:1px solid var(--border); border-radius:10px; padding:12px">
+                <strong style="font-size:13px">پیشنهاد پاسخ جدید</strong>
+                <div class="field" style="margin-top:8px">
+                  <input class="input mono" id="tgReplyChatId" type="text" placeholder="chat_id مقصد">
+                </div>
+                <div class="field">
+                  <textarea class="textarea" id="tgReplyText" rows="3" placeholder="متن پیش‌نویس پاسخ..."></textarea>
+                </div>
+                <button class="btn btn-primary btn-sm" id="tgProposeBtn" type="button">ثبت در صف تأیید</button>
+              </div>
+            </div>
+            <div id="tgDigestBox" style="margin-top:10px; font-size:12px; color:var(--muted)"></div>
+            <div class="list" id="tgApprovalsList" style="margin-top:10px"></div>
+          </div>
         </section>
       </main>
     </div>
@@ -2715,7 +2760,113 @@
         });
       }
 
-      loadData().then(() => refreshMediaCaps());
+      // Phase 05: Telegram Connector handlers
+      async function refreshTelegram() {
+        if (!state.live) return;
+        const [st, ap] = await Promise.all([
+          apiFetch("/api/v1/telegram/status").catch(() => null),
+          apiFetch("/api/v1/telegram/approvals").catch(() => ({ items: [] })),
+        ]);
+        const badges = $("tgStatusBadges");
+        if (badges && st) {
+          badges.innerHTML =
+            `<span class="badge ${st.has_bot_token ? "b-success" : "b-muted"}">Bot: ${st.has_bot_token ? "configured" : "missing"}</span>` +
+            `<span class="badge ${st.telethon_installed ? "b-success" : "b-muted"}">MTProto: ${st.telethon_installed ? "ready" : "optional"}</span>`;
+          if ($("tgAllowedChats") && Array.isArray(st.allowed_chat_ids)) {
+            $("tgAllowedChats").value = st.allowed_chat_ids.join(", ");
+          }
+        }
+        const listEl = $("tgApprovalsList");
+        if (listEl) {
+          const items = ap.items || [];
+          listEl.innerHTML = items.length
+            ? items.map((x) => {
+                const btns = x.status === "pending"
+                  ? `<button class="btn btn-sm btn-success" data-tg-approve="${escapeHtml(x.approval_id)}">تأیید و ارسال</button>
+                     <button class="btn btn-sm btn-danger" data-tg-reject="${escapeHtml(x.approval_id)}">رد</button>`
+                  : statusBadge(x.status === "approved" ? "succeeded" : "failed");
+                return `<div class="list-item" style="flex-wrap:wrap">
+                  <div><strong class="mono">chat:${escapeHtml(x.chat_id)}</strong> — ${escapeHtml(x.text)}</div>
+                  <div class="chips">${btns}</div>
+                </div>`;
+              }).join("")
+            : `<div style="font-size:12px;color:var(--muted)">پیش‌نویس پاسخی در صف نیست.</div>`;
+        }
+      }
+      const tgSaveBtn = $("tgSaveBtn");
+      if (tgSaveBtn) {
+        tgSaveBtn.addEventListener("click", async () => {
+          const allowed = ($("tgAllowedChats")?.value || "").split(",").map((s) => s.trim()).filter(Boolean);
+          const payload = { allowed_chat_ids: allowed };
+          const bt = ($("tgBotToken")?.value || "").trim();
+          const aid = ($("tgApiId")?.value || "").trim();
+          const ahash = ($("tgApiHash")?.value || "").trim();
+          if (bt) payload.bot_token = bt;
+          if (aid) payload.mtproto_api_id = aid;
+          if (ahash) payload.mtproto_api_hash = ahash;
+          try {
+            await apiFetch("/api/v1/telegram/config", { method: "PUT", body: JSON.stringify(payload) });
+            if ($("tgBotToken")) $("tgBotToken").value = "";
+            if ($("tgApiHash")) $("tgApiHash").value = "";
+            toast("تنظیمات تلگرام در SecretStore ذخیره شد");
+            await refreshTelegram();
+          } catch (err) { toast(`Telegram: ${err.message}`); }
+        });
+      }
+      const tgFetchBtn = $("tgFetchBtn");
+      if (tgFetchBtn) {
+        tgFetchBtn.addEventListener("click", async () => {
+          try {
+            const res = await apiFetch("/api/v1/telegram/fetch", { method: "POST" });
+            toast(`پیام‌های دریافت‌شده: ${res.total}`);
+            await refreshTelegram();
+          } catch (err) { toast(`Fetch: ${err.message}`); }
+        });
+      }
+      const tgDigestBtn = $("tgDigestBtn");
+      if (tgDigestBtn) {
+        tgDigestBtn.addEventListener("click", async () => {
+          try {
+            const res = await apiFetch("/api/v1/telegram/digest");
+            if ($("tgDigestBox")) $("tgDigestBox").textContent = res.summary || "";
+          } catch (err) { toast(`Digest: ${err.message}`); }
+        });
+      }
+      const tgProposeBtn = $("tgProposeBtn");
+      if (tgProposeBtn) {
+        tgProposeBtn.addEventListener("click", async () => {
+          const chat_id = ($("tgReplyChatId")?.value || "").trim();
+          const text = ($("tgReplyText")?.value || "").trim();
+          if (!chat_id || !text) return;
+          try {
+            await apiFetch("/api/v1/telegram/replies/propose", { method: "POST", body: JSON.stringify({ chat_id, text }) });
+            $("tgReplyText").value = "";
+            toast("پیش‌نویس در صف تأیید ثبت شد");
+            await refreshTelegram();
+          } catch (err) { toast(`Propose: ${err.message}`); }
+        });
+      }
+      document.addEventListener("click", async (ev) => {
+        const aBtn = ev.target.closest("[data-tg-approve]");
+        if (aBtn) {
+          try {
+            await apiFetch(`/api/v1/telegram/approvals/${aBtn.dataset.tgApprove}/approve`, { method: "POST" });
+            toast("پاسخ تأیید و ارسال شد");
+            await refreshTelegram();
+          } catch (err) { toast(`Approve: ${err.message}`); }
+          return;
+        }
+        const rBtn = ev.target.closest("[data-tg-reject]");
+        if (rBtn) {
+          try {
+            await apiFetch(`/api/v1/telegram/approvals/${rBtn.dataset.tgReject}/reject`, { method: "POST" });
+            toast("پیش‌نویس رد شد");
+            await refreshTelegram();
+          } catch (err) { toast(`Reject: ${err.message}`); }
+        }
+      });
+
+      loadData().then(() => { refreshMediaCaps(); refreshTelegram(); });
       checkFirstRunSetup();
     })();
   </script>
