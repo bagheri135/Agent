@@ -97,7 +97,7 @@ def _audit(
         return
     try:
         audit_log.append(
-            event_type=AuditEventType.TOOL_EXECUTION,
+            event_type=AuditEventType.FILESYSTEM_ACCESS,
             occurred_at=datetime.now(UTC),
             actor_id=actor_id,
             action=action,
@@ -246,7 +246,7 @@ def approve_write(
         request,
         actor_id=principal.actor_id,
         action="workspace.write_approved",
-        outcome=AuditOutcome.SUCCESS,
+        outcome=AuditOutcome.ALLOWED,
         target=f"{item.workspace_name}:{item.rel_path}",
     )
     return _serialize_approval(item)
@@ -367,7 +367,7 @@ def list_workspace_files(
         request,
         actor_id=principal.actor_id,
         action="workspace.list",
-        outcome=AuditOutcome.SUCCESS,
+        outcome=AuditOutcome.ALLOWED,
         target=f"{row.name}:{payload.path or '.'}",
     )
     return {"workspace": row.name, "items": items, "total": len(items)}
@@ -400,7 +400,7 @@ def read_workspace_file(
         request,
         actor_id=principal.actor_id,
         action="workspace.read",
-        outcome=AuditOutcome.SUCCESS,
+        outcome=AuditOutcome.ALLOWED,
         target=f"{row.name}:{data['path']}",
     )
     return {"workspace": row.name, **data}
@@ -427,7 +427,7 @@ def search_workspace_files(
         request,
         actor_id=principal.actor_id,
         action="workspace.search",
-        outcome=AuditOutcome.SUCCESS,
+        outcome=AuditOutcome.ALLOWED,
         target=f"{row.name}:{payload.query}",
     )
     return {"workspace": row.name, "matches": matches, "total": len(matches)}
@@ -480,7 +480,7 @@ def propose_workspace_write(
         request,
         actor_id=principal.actor_id,
         action="workspace.propose_write",
-        outcome=AuditOutcome.SUCCESS,
+        outcome=AuditOutcome.ALLOWED,
         target=f"{row.name}:{proposal.path}",
     )
     return _serialize_approval(item)
