@@ -674,6 +674,29 @@
           <div class="card">
             <div class="card-header">
               <div>
+                <h2 class="card-title">همه تسک‌ها و خروجی‌ها</h2>
+                <div class="card-sub">مشاهده زنده وضعیت و پاسخ مدل برای هر تسک</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>شناسه</th>
+                    <th data-i18n="colStatus">وضعیت</th>
+                    <th>پرامپت</th>
+                    <th>مصرف / زمان</th>
+                    <th data-i18n="colActions">عملیات</th>
+                  </tr>
+                </thead>
+                <tbody id="allTasksTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
                 <h2 class="card-title" data-i18n="retriesTitle">تسک‌های Retry شده و زمان‌بندی‌شده</h2>
                 <div class="card-sub" data-i18n="retriesSub">پیگیری تلاش‌های مجدد و وضعیت صف</div>
               </div>
@@ -729,6 +752,16 @@
                 </div>
               </div>
               <form id="providerForm" autocomplete="off" style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid var(--border)">
+                <div class="field">
+                  <label for="providerPresetSelect">پروفایل آماده مدل‌های اپن‌سورس (اختیاری)</label>
+                  <select class="select" id="providerPresetSelect">
+                    <option value="">انتخاب پروفایل سریع...</option>
+                    <option value="openrouter" data-base-url="https://openrouter.ai/api/v1" data-model="meta-llama/llama-3.3-70b-instruct:free">OpenRouter (مدل‌های اپن‌سورس و رایگان)</option>
+                    <option value="groq" data-base-url="https://api.groq.com/openai/v1" data-model="llama-3.3-70b-versatile">Groq (سرعت بالا)</option>
+                    <option value="ollama" data-host="localhost" data-port="11434" data-model="qwen2.5:7b">Ollama (اجرای محلی روی سیستم)</option>
+                    <option value="lmstudio" data-host="localhost" data-port="1234" data-model="local-model">LM Studio (اجرای محلی روی سیستم)</option>
+                  </select>
+                </div>
                 <div class="grid-2" style="grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px">
                   <div class="field">
                     <label for="providerNameInput" data-i18n="providerNameLabel">نام Provider</label>
@@ -846,11 +879,25 @@
       </div>
       <div class="field">
         <label for="newAgentDesc" data-i18n="colDesc">توضیحات</label>
-        <textarea class="textarea" id="newAgentDesc" placeholder="..."></textarea>
+        <input class="input" id="newAgentDesc" type="text" placeholder="...">
+      </div>
+      <div class="grid-2" style="grid-template-columns:1fr 1fr; gap:10px">
+        <div class="field">
+          <label for="newAgentProvider">ارائه‌دهنده (Provider)</label>
+          <select class="select mono" id="newAgentProvider"></select>
+        </div>
+        <div class="field">
+          <label for="newAgentModel">مدل (اختیاری)</label>
+          <input class="input mono" id="newAgentModel" type="text" placeholder="از تنظیمات Provider">
+        </div>
+      </div>
+      <div class="field">
+        <label for="newAgentSystemPrompt">دستورالعمل نقش (System Prompt)</label>
+        <textarea class="textarea" id="newAgentSystemPrompt" rows="2" placeholder="مثلاً: یک دستیار حرفه‌ای و دقیق هستی..."></textarea>
       </div>
       <div class="modal-actions">
         <button class="btn" id="cancelAgentBtn" type="button" data-i18n="cancel">انصراف</button>
-        <button class="btn btn-primary" id="createAgentBtn" type="button" data-i18n="create">ساخت</button>
+        <button class="btn btn-primary" id="createAgentBtn" type="button" data-i18n="create">ساخت و فعال‌سازی</button>
       </div>
     </div>
   </div>
@@ -865,11 +912,62 @@
       </div>
       <div class="field">
         <label for="newTaskType" data-i18n="taskTypeLabel">نوع تسک</label>
-        <input class="input" id="newTaskType" type="text" value="default">
+        <input class="input mono" id="newTaskType" type="text" value="llm.prompt">
+      </div>
+      <div class="field">
+        <label for="newTaskPrompt">شرح کار / پرامپت</label>
+        <textarea class="textarea" id="newTaskPrompt" rows="3" placeholder="کاری که می‌خواهید ایجنت انجام دهد بنویسید..."></textarea>
       </div>
       <div class="modal-actions">
         <button class="btn" id="cancelTaskBtn" type="button" data-i18n="cancel">انصراف</button>
-        <button class="btn btn-primary" id="createTaskBtn" type="button" data-i18n="create">ساخت</button>
+        <button class="btn btn-primary" id="createTaskBtn" type="button" data-i18n="create">ثبت و اجرا</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Task Output Modal -->
+  <div class="modal-backdrop" id="taskOutputModal" role="dialog" aria-modal="true" aria-labelledby="taskOutputTitle">
+    <div class="modal" style="max-width:680px">
+      <h2 id="taskOutputTitle">خروجی تسک</h2>
+      <div id="taskOutputMeta" class="card-sub mono" style="margin-bottom:8px"></div>
+      <div id="taskOutputContent" style="white-space:pre-wrap; line-height:1.7; max-height:380px; overflow-y:auto; padding:12px; border:1px solid var(--border); border-radius:10px; background:rgba(0,0,0,0.18)"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="closeTaskOutputBtn" type="button">بستن</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Run Setup Wizard Modal -->
+  <div class="modal-backdrop" id="setupWizardModal" role="dialog" aria-modal="true" aria-labelledby="setupWizardTitle">
+    <div class="modal" style="max-width:560px">
+      <h2 id="setupWizardTitle">راه‌اندازی اولیه Agent (بدون ترمینال)</h2>
+      <p class="card-sub" style="margin-top:0">برای شروع، یک توکن مدیر بسازید (اگر خالی بگذارید خودکار تولید می‌شود) و در صورت تمایل اولین ارائه‌دهنده مدل را ثبت کنید.</p>
+      <div class="field">
+        <label for="setupAdminTokenInput">توکن مدیر (اختیاری — حداقل ۸ کاراکتر)</label>
+        <input class="input mono" id="setupAdminTokenInput" type="password" autocomplete="new-password" placeholder="خالی = تولید خودکار امن">
+      </div>
+      <div class="grid-2" style="grid-template-columns:1fr 1fr; gap:10px">
+        <div class="field">
+          <label for="setupProviderNameInput">نام Provider (اختیاری)</label>
+          <input class="input mono" id="setupProviderNameInput" type="text" placeholder="openrouter">
+        </div>
+        <div class="field">
+          <label for="setupProviderModelInput">مدل (اختیاری)</label>
+          <input class="input mono" id="setupProviderModelInput" type="text" placeholder="llama-3.3-70b">
+        </div>
+      </div>
+      <div class="field">
+        <label for="setupProviderBaseUrlInput">آدرس پایه (اختیاری)</label>
+        <input class="input mono" id="setupProviderBaseUrlInput" type="url" placeholder="https://openrouter.ai/api/v1">
+      </div>
+      <div class="field">
+        <label for="setupProviderApiKeyInput">کلید API (ذخیره در OS Secret Store)</label>
+        <input class="input mono" id="setupProviderApiKeyInput" type="password" autocomplete="new-password" placeholder="sk-...">
+      </div>
+      <div id="setupWizardStatus" class="card-sub" style="color:var(--danger, #ff8a8a)"></div>
+      <div class="modal-actions">
+        <button class="btn" id="setupSkipBtn" type="button">فعلاً رد کن</button>
+        <button class="btn btn-primary" id="setupInitializeBtn" type="button">تکمیل راه‌اندازی و ورود</button>
       </div>
     </div>
   </div>
@@ -1226,13 +1324,14 @@
           return;
         }
         try {
-          const [metrics, agentsSnap, failures, alerts, resources, providersResp] = await Promise.all([
+          const [metrics, agentsSnap, failures, alerts, resources, providersResp, tasksResp] = await Promise.all([
             apiFetch("/api/v1/metrics"),
             apiFetch("/api/v1/observability/agents"),
             apiFetch("/api/v1/observability/failures"),
             apiFetch("/api/v1/observability/alerts"),
             apiFetch("/api/v1/observability/resources"),
             apiFetch("/api/v1/providers").catch(() => ({ items: [] })),
+            apiFetch("/api/v1/tasks?limit=50").catch(() => ({ items: [] })),
           ]);
           state.data.metrics = metrics;
           state.data.agents = agentsSnap.agents || [];
@@ -1241,7 +1340,12 @@
           state.data.alerts = alerts.events || [];
           state.data.resources = resources;
           state.data.providers = providersResp.items || [];
+          state.data.tasks = tasksResp.items || [];
           state.live = true;
+          if (state.data.tasks.some((tk) => tk.status === "queued" || tk.status === "running")) {
+            clearTimeout(window.__taskPollTimer);
+            window.__taskPollTimer = setTimeout(() => { if (state.live) loadData(); }, 2500);
+          }
         } catch (err) {
           state.live = false;
           toast(`API: ${err.message}`);
@@ -1338,6 +1442,28 @@
                 <span class="badge b-info">${Math.round((ex.elapsed_ms || 0) / 1000)}s</span>
               </div>`).join("")
           : `<div class="empty">${t("empty")}</div>`;
+
+        const allTasks = state.data.tasks || [];
+        const allBody = $("allTasksTableBody");
+        if (allBody) {
+          allBody.innerHTML = allTasks.length
+            ? allTasks.map((tk) => {
+                const promptPreview = tk.input_document?.prompt ? String(tk.input_document.prompt).slice(0, 60) : "—";
+                const totalTok = tk.output_document?.usage?.total ?? tk.output_document?.total_tokens;
+                const meta = totalTok
+                  ? `${totalTok} tok · ${Math.round(tk.output_document.latency_ms || 0)} ms`
+                  : "—";
+                return `
+                  <tr>
+                    <td class="mono">${tk.task_id.slice(0, 8)}</td>
+                    <td>${statusBadge(tk.status)}</td>
+                    <td>${promptPreview.replace(/</g, "&lt;")}</td>
+                    <td class="mono">${meta}</td>
+                    <td><button class="btn btn-sm" type="button" data-view-task="${tk.task_id}">مشاهده خروجی</button></td>
+                  </tr>`;
+              }).join("")
+            : `<tr><td colspan="5" class="empty">${t("empty")}</td></tr>`;
+        }
 
         const retried = state.data.failures?.retried_tasks || [];
         $("retriedTasksBody").innerHTML = retried.length
@@ -1654,50 +1780,179 @@
         $("chatStatus").textContent = "";
       });
 
-      $("openNewAgentBtn").addEventListener("click", () => openModal("newAgentModal"));
-      $("cancelAgentBtn").addEventListener("click", () => closeModal("newAgentModal"));
-      $("createAgentBtn").addEventListener("click", () => {
-        const name = $("newAgentName").value.trim();
-        if (!name) return;
-        state.data.agents.unshift({
-          agent_id: `ag-${Math.random().toString(36).slice(2, 7)}`,
-          name,
-          status: "enabled",
-          active_executions: 0,
-          tasks: { queued: 0, running: 0, succeeded: 0, failed: 0 },
+      const presetSel = $("providerPresetSelect");
+      if (presetSel) {
+        presetSel.addEventListener("change", () => {
+          const opt = presetSel.selectedOptions && presetSel.selectedOptions[0];
+          if (!opt || !opt.value) return;
+          if (!$("providerNameInput").value.trim()) $("providerNameInput").value = opt.value;
+          if (opt.dataset.baseUrl) $("providerBaseUrlInput").value = opt.dataset.baseUrl;
+          else if (opt.dataset.host && opt.dataset.port) {
+            $("providerBaseUrlInput").value = `http://${opt.dataset.host}:${opt.dataset.port}/v1`;
+          }
+          if (opt.dataset.model) $("providerModelInput").value = opt.dataset.model;
         });
-        $("newAgentName").value = "";
-        $("newAgentDesc").value = "";
-        closeModal("newAgentModal");
-        renderAll();
-        toast(name);
+      }
+
+      $("openNewAgentBtn").addEventListener("click", () => {
+        const sel = $("newAgentProvider");
+        if (sel) {
+          const configured = state.data.providers || [];
+          sel.innerHTML = configured.length
+            ? configured.map((p) => `<option value="${p.name}" data-model="${p.model}">${p.name} (${p.model})</option>`).join("")
+            : `<option value="">—</option>`;
+        }
+        openModal("newAgentModal");
+      });
+      $("cancelAgentBtn").addEventListener("click", () => closeModal("newAgentModal"));
+      $("createAgentBtn").addEventListener("click", async () => {
+        const name = $("newAgentName").value.trim();
+        const description = $("newAgentDesc").value.trim();
+        const provider = $("newAgentProvider") ? $("newAgentProvider").value.trim() : "";
+        const modelInput = $("newAgentModel") ? $("newAgentModel").value.trim() : "";
+        const systemPrompt = $("newAgentSystemPrompt") ? $("newAgentSystemPrompt").value.trim() : "";
+        if (!name) return;
+        if (!state.live) {
+          state.data.agents.unshift({
+            agent_id: `ag-${Math.random().toString(36).slice(2, 7)}`,
+            name,
+            status: "enabled",
+            active_executions: 0,
+            tasks: { queued: 0, running: 0, succeeded: 0, failed: 0 },
+          });
+          $("newAgentName").value = "";
+          $("newAgentDesc").value = "";
+          closeModal("newAgentModal");
+          renderAll();
+          toast(name);
+          return;
+        }
+        try {
+          const created = await apiFetch("/api/v1/agents", {
+            method: "POST",
+            body: JSON.stringify({ name, description }),
+          });
+          const agentId = created.agent_id;
+          const resolvedModel = modelInput || ((state.data.providers || []).find((x) => x.name === provider)?.model || "");
+          if (provider && resolvedModel) {
+            await apiFetch(`/api/v1/agents/${encodeURIComponent(agentId)}/config`, {
+              method: "PUT",
+              body: JSON.stringify({
+                expected_revision: created.configuration?.revision || 1,
+                document: {
+                  execution_mode: "model_assisted",
+                  model_provider: {
+                    provider,
+                    model: resolvedModel,
+                    parameters: {},
+                  },
+                },
+              }),
+            });
+          }
+          if (systemPrompt) {
+            localStorage.setItem(`agent_sys_prompt_${agentId}`, systemPrompt);
+          }
+          await apiFetch(`/api/v1/agents/${encodeURIComponent(agentId)}/state`, {
+            method: "POST",
+            body: JSON.stringify({ action: "enable" }),
+          });
+          $("newAgentName").value = "";
+          $("newAgentDesc").value = "";
+          if ($("newAgentModel")) $("newAgentModel").value = "";
+          if ($("newAgentSystemPrompt")) $("newAgentSystemPrompt").value = "";
+          closeModal("newAgentModal");
+          await loadData();
+          toast(`${name} ساخته و فعال شد`);
+        } catch (err) {
+          toast(`Agent: ${err.message}`);
+        }
       });
 
       $("openNewTaskBtn").addEventListener("click", () => openModal("newTaskModal"));
       $("cancelTaskBtn").addEventListener("click", () => closeModal("newTaskModal"));
-      $("createTaskBtn").addEventListener("click", () => {
+      const closeOutBtn = $("closeTaskOutputBtn");
+      if (closeOutBtn) closeOutBtn.addEventListener("click", () => closeModal("taskOutputModal"));
+      $("createTaskBtn").addEventListener("click", async () => {
         const agentId = $("newTaskAgent").value;
-        const tid = `task-${Math.floor(Math.random() * 900 + 100)}`;
-        state.data.running_executions.unshift({
-          execution_id: `exec-${Math.random().toString(36).slice(2, 6)}`,
-          task_id: tid,
-          agent_id: agentId,
-          worker_id: "worker-1",
-          elapsed_ms: 0,
-        });
-        closeModal("newTaskModal");
-        renderAll();
-        toast(tid);
+        const taskType = $("newTaskType").value.trim() || "llm.prompt";
+        const prompt = $("newTaskPrompt") ? $("newTaskPrompt").value.trim() : "";
+        if (!agentId) return;
+        if (!state.live) {
+          const tid = `task-${Math.floor(Math.random() * 900 + 100)}`;
+          state.data.running_executions.unshift({
+            execution_id: `exec-${Math.random().toString(36).slice(2, 6)}`,
+            task_id: tid,
+            agent_id: agentId,
+            worker_id: "worker-1",
+            elapsed_ms: 0,
+          });
+          closeModal("newTaskModal");
+          renderAll();
+          toast(tid);
+          return;
+        }
+        try {
+          const sysPrompt = localStorage.getItem(`agent_sys_prompt_${agentId}`) || "";
+          const inputDoc = prompt ? { prompt } : {};
+          if (sysPrompt) inputDoc.system_prompt = sysPrompt;
+          const created = await apiFetch("/api/v1/tasks", {
+            method: "POST",
+            body: JSON.stringify({
+              agent_id: agentId,
+              task_type: taskType,
+              input_document: inputDoc,
+            }),
+          });
+          if ($("newTaskPrompt")) $("newTaskPrompt").value = "";
+          closeModal("newTaskModal");
+          await loadData();
+          toast(`تسک ثبت شد: ${created.task_id.slice(0, 8)}`);
+        } catch (err) {
+          toast(`Task: ${err.message}`);
+        }
       });
 
       document.body.addEventListener("click", async (e) => {
         const btn = e.target.closest("button");
         if (!btn) return;
         if (btn.dataset.toggleAgent) {
-          const ag = state.data.agents.find((x) => x.agent_id === btn.dataset.toggleAgent);
-          if (ag) {
-            ag.status = btn.dataset.next;
-            renderAll();
+          const agentId = btn.dataset.toggleAgent;
+          const next = btn.dataset.next;
+          if (state.live) {
+            const action = next === "enabled" ? "enable" : next === "disabled" ? "disable" : "archive";
+            try {
+              await apiFetch(`/api/v1/agents/${encodeURIComponent(agentId)}/state`, {
+                method: "POST",
+                body: JSON.stringify({ action }),
+              });
+              await loadData();
+              toast(`${action}`);
+            } catch (err) {
+              toast(`Agent: ${err.message}`);
+            }
+          } else {
+            const ag = state.data.agents.find((x) => x.agent_id === agentId);
+            if (ag) {
+              ag.status = next;
+              renderAll();
+            }
+          }
+        }
+        if (btn.dataset.viewTask) {
+          const task = (state.data.tasks || []).find((x) => x.task_id === btn.dataset.viewTask);
+          if (task && $("taskOutputContent")) {
+            $("taskOutputTitle").textContent = `${task.task_id.slice(0, 8)} · ${task.status}`;
+            const out = task.output_document;
+            if (out && typeof out === "object" && out.text) {
+              $("taskOutputContent").textContent = out.text;
+              const totalTok = out.usage?.total ?? out.total_tokens ?? 0;
+              $("taskOutputMeta").textContent = `${out.provider || ""} / ${out.model || ""} · ${totalTok} tokens · ${Math.round(out.latency_ms || 0)} ms`;
+            } else {
+              $("taskOutputContent").textContent = out ? JSON.stringify(out, null, 2) : (task.status === "queued" || task.status === "running" ? "در حال اجرا توسط Worker..." : "خروجی ثبت نشده است.");
+              $("taskOutputMeta").textContent = task.input_document?.prompt ? `Prompt: ${task.input_document.prompt.slice(0, 120)}` : "";
+            }
+            openModal("taskOutputModal");
           }
         }
         if (btn.dataset.ack) {
@@ -1758,7 +2013,60 @@
       });
 
       applyLocaleAndTheme();
+      async function checkFirstRunSetup() {
+        if (!state.token) {
+          try {
+            const base = state.apiBase ? state.apiBase.replace(/\/$/, "") : "";
+            const res = await fetch(`${base}/api/v1/setup/status`);
+            if (res.ok) {
+              const st = await res.json();
+              if (st && st.configured === false) {
+                openModal("setupWizardModal");
+              }
+            }
+          } catch {}
+        }
+      }
+      const setupBtn = $("setupInitializeBtn");
+      if (setupBtn) {
+        setupBtn.addEventListener("click", async () => {
+          const statusEl = $("setupWizardStatus");
+          const adminToken = $("setupAdminTokenInput").value.trim();
+          const pName = $("setupProviderNameInput").value.trim().toLowerCase();
+          const pUrl = $("setupProviderBaseUrlInput").value.trim();
+          const pModel = $("setupProviderModelInput").value.trim();
+          const pKey = $("setupProviderApiKeyInput").value.trim();
+          const payload = {};
+          if (adminToken) payload.admin_token = adminToken;
+          if (pName && pUrl && pModel) {
+            payload.provider = { name: pName, base_url: pUrl, model: pModel, is_local: false };
+            if (pKey) payload.provider.api_key = pKey;
+          }
+          try {
+            const base = state.apiBase ? state.apiBase.replace(/\/$/, "") : "";
+            const res = await fetch(`${base}/api/v1/setup/initialize`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+            state.token = data.admin_token;
+            sessionStorage.setItem("agent_ui_token", state.token);
+            $("setupProviderApiKeyInput").value = "";
+            closeModal("setupWizardModal");
+            toast("راه‌اندازی اولیه انجام شد");
+            await loadData();
+          } catch (err) {
+            if (statusEl) statusEl.textContent = err.message;
+          }
+        });
+      }
+      const setupSkipBtn = $("setupSkipBtn");
+      if (setupSkipBtn) setupSkipBtn.addEventListener("click", () => closeModal("setupWizardModal"));
+
       loadData();
+      checkFirstRunSetup();
     })();
   </script>
 </body>

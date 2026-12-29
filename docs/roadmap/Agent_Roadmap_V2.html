@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101426">
+  <title>نقشه راه نسخه ۲ پروژه Agent</title>
+  <style>
+    :root{
+      --bg:#0b1020;--panel:#131b30;--panel2:#18223b;--line:rgba(185,202,255,.13);
+      --text:#edf2ff;--muted:#a5b1cc;--soft:#7e8ba9;--accent:#9b8cff;--accent2:#63d8c5;
+      --good:#52d6a2;--warn:#f4c66b;--blue:#7eb8ff;--shadow:0 22px 60px rgba(0,0,0,.28);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:radial-gradient(900px 520px at 85% -8%,rgba(122,104,255,.18),transparent 60%),radial-gradient(700px 520px at 0% 35%,rgba(61,197,184,.10),transparent 58%),var(--bg);color:var(--text);font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.8}
+    button,input{font:inherit}
+    button{cursor:pointer}
+    .wrap{width:min(1160px,calc(100% - 34px));margin:0 auto;padding:34px 0 72px}
+    .topline{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px;color:var(--muted);font-size:13px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:#fff;letter-spacing:.2px}
+    .brand-mark{width:34px;height:34px;border-radius:12px;background:linear-gradient(135deg,#8e7bff,#53d6c4);display:grid;place-items:center;color:#0c1326;font-weight:900;box-shadow:0 8px 24px rgba(126,116,255,.27)}
+    .tag{border:1px solid var(--line);background:rgba(255,255,255,.035);padding:5px 11px;border-radius:999px;white-space:nowrap}
+    .hero{position:relative;overflow:hidden;border:1px solid rgba(174,166,255,.22);border-radius:30px;padding:36px;background:linear-gradient(120deg,rgba(37,44,79,.96),rgba(19,31,53,.96) 58%,rgba(18,55,61,.88));box-shadow:var(--shadow)}
+    .hero:after{content:"";position:absolute;width:360px;height:360px;border:1px solid rgba(255,255,255,.08);border-radius:50%;left:-105px;top:-185px;box-shadow:0 0 0 35px rgba(255,255,255,.025),0 0 0 75px rgba(255,255,255,.018)}
+    .hero-inner{position:relative;z-index:1;max-width:780px}
+    .eyebrow{color:#bcb4ff;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+    h1{font-size:clamp(32px,5vw,52px);line-height:1.25;margin:10px 0 12px;letter-spacing:-1px}
+    .hero p{color:#c4cce1;margin:0;max-width:740px;font-size:15px}
+    .hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+    .hero-meta span{font-size:12px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.06);padding:6px 11px;border-radius:999px;color:#e0e5f8}
+    .summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:18px 0}
+    .metric{border:1px solid var(--line);border-radius:18px;background:rgba(19,27,48,.83);padding:17px 18px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
+    .metric .label{font-size:12px;color:var(--muted)}
+    .metric .value{font-size:27px;font-weight:800;line-height:1.5;margin-top:2px}
+    .metric .sub{font-size:11px;color:var(--soft)}
+    .progress-panel{border:1px solid var(--line);background:rgba(19,27,48,.75);border-radius:20px;padding:18px 20px;margin-bottom:22px}
+    .progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
+    .progress-head strong{font-size:14px}
+    .progress-head span{color:var(--accent2);font-weight:700;font-size:13px}
+    .track{height:9px;background:#26314e;border-radius:99px;overflow:hidden}
+    .bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .25s ease}
+    .toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:24px 0 16px}
+    .toolbar h2{font-size:20px;margin:0}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{border:1px solid var(--line);border-radius:12px;padding:9px 13px;background:rgba(255,255,255,.045);color:var(--text);font-size:12px;transition:.2s}
+    .btn:hover{background:rgba(255,255,255,.09);transform:translateY(-1px)}
+    .btn.primary{background:linear-gradient(110deg,#8273e9,#4abdaE);border:0;color:#091323;font-weight:800}
+    .btn.danger{color:#ffb1b1}
+    .saved{font-size:11px;color:var(--soft);margin-top:8px}
+    .note{border:1px solid rgba(244,198,107,.22);background:rgba(244,198,107,.07);border-radius:16px;padding:13px 16px;color:#e5d7b2;font-size:12px;margin:18px 0 24px}
+    .note strong{color:#ffe1a0}
+    .phase-list{display:grid;gap:13px}
+    details.phase{border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(20,29,51,.96),rgba(16,24,43,.96));overflow:hidden;box-shadow:0 12px 34px rgba(0,0,0,.12)}
+    details.phase[open]{border-color:rgba(155,140,255,.34)}
+    summary{list-style:none;cursor:pointer;padding:17px 19px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;user-select:none}
+    summary::-webkit-details-marker{display:none}
+    .phase-num{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:rgba(155,140,255,.13);border:1px solid rgba(155,140,255,.20);color:#c7beff;font-weight:800;font-size:14px}
+    .phase-title{font-weight:800;font-size:15px;line-height:1.6}
+    .phase-desc{font-size:11px;color:var(--muted);margin-top:2px;font-weight:400}
+    .phase-right{display:flex;align-items:center;gap:10px}
+    .status{font-size:10px;padding:5px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;background:rgba(255,255,255,.025)}
+    .status.done{color:#8ce9c5;border-color:rgba(82,214,162,.28);background:rgba(82,214,162,.08)}
+    .status.progress{color:#ffe0a0;border-color:rgba(244,198,107,.26);background:rgba(244,198,107,.07)}
+    .chev{color:#93a0bd;transition:transform .2s;font-size:17px}
+    details[open] .chev{transform:rotate(180deg)}
+    .phase-body{padding:0 19px 18px 19px;border-top:1px solid rgba(185,202,255,.08)}
+    .phase-intro{font-size:12px;color:#b5c0d8;padding:13px 0 9px}
+    .tasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .task{display:flex;align-items:flex-start;gap:10px;padding:10px 11px;border:1px solid rgba(185,202,255,.09);border-radius:13px;background:rgba(255,255,255,.022);font-size:12px;color:#dce4f7;min-height:48px;transition:.18s}
+    .task:hover{background:rgba(255,255,255,.045);border-color:rgba(155,140,255,.24)}
+    .task input{appearance:none;flex:0 0 17px;width:17px;height:17px;margin:3px 0 0;cursor:pointer;border:1.5px solid #7180a3;border-radius:5px;background:#111a30;position:relative}
+    .task input:checked{border-color:var(--good);background:var(--good)}
+    .task input:checked:after{content:"";position:absolute;left:4px;top:1px;width:5px;height:9px;border:solid #092019;border-width:0 2px 2px 0;transform:rotate(45deg)}
+    .task:has(input:checked){color:#91a4b2;background:rgba(82,214,162,.035)}
+    .task:has(input:checked) .task-text{text-decoration:line-through;text-decoration-color:rgba(145,164,178,.5)}
+    .task small{display:block;color:var(--soft);font-size:10px;margin-top:2px;text-decoration:none}
+    .phase-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:13px;color:var(--soft);font-size:10px}
+    .phase-mini{height:4px;width:100px;background:#28334f;border-radius:20px;overflow:hidden}
+    .phase-mini span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0}
+    .principles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:28px}
+    .principle{border:1px solid var(--line);background:rgba(19,27,48,.7);border-radius:17px;padding:16px}
+    .principle .icon{font-size:22px;margin-bottom:5px}
+    .principle strong{font-size:13px}
+    .principle p{font-size:11px;color:var(--muted);margin:5px 0 0}
+    .footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:11px;color:var(--soft)}
+    .empty{display:none;text-align:center;color:var(--muted);padding:28px;border:1px dashed var(--line);border-radius:18px}
+    .hidden{display:none!important}
+    @media(max-width:760px){.summary-grid{grid-template-columns:repeat(2,1fr)}.tasks{grid-template-columns:1fr}.hero{padding:26px 22px}.principles{grid-template-columns:1fr}.phase-right .status{display:none}summary{grid-template-columns:auto 1fr auto;padding:14px}.phase-body{padding:0 14px 15px}.topline{align-items:flex-start}.topline .tag{font-size:10px}}
+    @media(max-width:420px){.wrap{width:min(100% - 22px,1160px);padding-top:20px}.summary-grid{gap:8px}.metric{padding:12px}.metric .value{font-size:23px}.hero-meta span{font-size:10px}.toolbar{align-items:flex-start}.actions{width:100%}.btn{flex:1}.phase-desc{max-width:220px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="topline">
+      <div class="brand"><span class="brand-mark">A</span><span>AGENT <span style="color:var(--soft);font-weight:400">/ ROADMAP V2</span></span></div>
+      <span class="tag">Public Open-Source Project · Apache 2.0</span>
+    </div>
+
+    <section class="hero">
+      <div class="hero-inner">
+        <div class="eyebrow">VERSION 2 MASTER PLAN · DESKTOP TO ANDROID</div>
+        <h1>نقشه راه نسخه ۲ <span style="color:#b6adff">Agent</span></h1>
+        <p>تبدیل هسته v1.0.0 به یک دستیار شخصی و همگانی کاملاً گرافیکی (بدون نیاز به ترمینال) که روی ویندوز کارهای واقعی انجام دهد — پروژه‌ها و فایل‌ها، کنترل سیستم، فتوشاپ و تلگرام — و در نهایت با اپلیکیشن اندروید متصل به همین API مرکزی تکمیل شود.</p>
+        <div class="hero-meta">
+          <span>GitHub: bagheri135/Agent</span><span>Base: v1.0.0 (5f21b5c)</span><span>Workspace: C:\Projects\Agent</span><span>نسخه نقشه: 2.0</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="summary-grid" aria-label="آمار پیشرفت">
+      <div class="metric"><div class="label">کارهای تکمیل‌شده</div><div class="value" id="doneCount">—</div><div class="sub">بر اساس تیک‌های ثبت‌شده</div></div>
+      <div class="metric"><div class="label">کل کارهای نقشه</div><div class="value" id="totalCount">—</div><div class="sub">تمام مراحل و خروجی‌ها</div></div>
+      <div class="metric"><div class="label">فازهای بسته‌شده</div><div class="value" id="phaseDoneCount">—</div><div class="sub">فقط با تکمیل همه موارد هر فاز</div></div>
+      <div class="metric"><div class="label">درصد پیشرفت</div><div class="value" id="percentCount">—</div><div class="sub">پیشرفت کل نقشه راه نسخه ۲</div></div>
+    </section>
+
+    <section class="progress-panel">
+      <div class="progress-head"><strong>پیشرفت کلی نسخه ۲</strong><span id="progressLabel">۰٪</span></div>
+      <div class="track"><div class="bar" id="progressBar"></div></div>
+      <div class="saved" id="saveStatus" aria-live="polite">وضعیت به‌صورت خودکار در همین مرورگر ذخیره می‌شود؛ کلید ذخیره‌سازی نسخه ۲ مستقل از نسخه ۱ است و خروجی پشتیبان JSON موجود است.</div>
+    </section>
+
+    <div class="note"><strong>قاعده وضعیت نسخه ۲:</strong> فاز ۰ (زیرساخت اتصال گرافیکی Provider و چت زنده) بر اساس کامیت‌های <b dir="ltr">831af86</b> و <b dir="ltr">addc970</b> تکمیل و بسته شده است. از فاز ۱ به بعد بدون عجله، با تست و بازبینی کامل هر مرحله به سمت محصول نهایی دسکتاپ و اپلیکیشن اندروید پیش می‌رویم.</div>
+
+    <div class="toolbar">
+      <h2>فازها و خروجی‌های قابل پیگیری</h2>
+      <div class="actions">
+        <button class="btn primary" id="exportBtn" type="button">خروجی پشتیبان پیشرفت</button>
+        <button class="btn" id="importBtn" type="button">بازیابی پشتیبان</button>
+        <button class="btn danger" id="resetBtn" type="button">بازنشانی تیک‌ها</button>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </div>
+    </div>
+
+    <section class="phase-list" id="phaseList">
+      <details class="phase" data-phase="0" open>
+        <summary>
+          <span class="phase-num">۰۰</span>
+          <span><span class="phase-title">Live Provider & First Chat — زیرساخت شروع نسخه ۲</span><span class="phase-desc">اتصال واقعی API ارائه‌دهندگان، پایداری دیتابیس، توکن مدیر و چت زنده در داشبورد</span></span>
+          <span class="phase-right"><span class="status done">تکمیل‌شده</span><span class="chev">⌄</span></span>
+        </summary>
+        <div class="phase-body">
+          <div class="phase-intro">این فاز بر پایه <b dir="ltr">v1.0.0</b> انجام شده و در کامیت‌های <b dir="ltr">831af86</b> و <b dir="ltr">addc970</b> روی شاخه <b dir="ltr">main</b> ثبت شده است. کلید واقعی <b dir="ltr">hima (claude-haiku-5.5)</b> با موفقیت متصل و تست شد.</div>
+          <div class="tasks">
+            <label class="task"><input type="checkbox" data-task="v2-p0-provider-api" checked><span class="task-text">پیاده‌سازی API امن مدیریت ارائه‌دهندگان (/api/v1/providers)</span><small>بدون افشای کلید خام و با ذخیره فقط در SecretStore</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p0-db-persist" checked><span class="task-text">افزودن جدول model_providers و مایگریشن 0009_model_providers</span><small>پایداری متادیتا پس از ریستارت سرور در agent.db</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p0-provider-ui" checked><span class="task-text">افزودن فرم گرافیکی Model Providers در داشبورد</span><small>شامل ذخیره، ویرایش، تست اتصال و حذف (دو زبانه)</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p0-admin-token" checked><span class="task-text">پشتیبانی از AGENT_ADMIN_TOKEN از طریق .env در main.py</span><small>اتصال زنده داشبورد بدون قرار دادن توکن در Git</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p0-chat-api" checked><span class="task-text">پیاده‌سازی POST /api/v1/providers/{name}/chat</span><small>فراخوانی واقعی OpenAICompatibleProvider.generate()</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p0-chat-ui" checked><span class="task-text">افزودن کارت گرافیکی چت زنده و دریافت اولین پاسخ واقعی مدل</span><small>تأیید‌شده با مدل claude-haiku-5.5 از طریق hima</small></label>
+          </div>
+          <div class="phase-foot"><span>خروجی: اتصال واقعی و پایدار مدل‌ها از داخل داشبورد</span><span class="phase-mini"><span></span></span></div>
+        </div>
+      </details>
+
+      <details class="phase" data-phase="1" open>
+        <summary>
+          <span class="phase-num">۰۱</span>
+          <span><span class="phase-title">Real Execution Engine & Full GUI — مغز اجرایی و پنل کامل</span><span class="phase-desc">حذف کامل نیاز به ترمینال؛ اجرای واقعی Agent و Task از طریق داشبورد</span></span>
+          <span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span>
+        </summary>
+        <div class="phase-body">
+          <div class="phase-intro">هدف: هر کاربر عادی بتواند فقط با رابط گرافیکی، اولین راه‌اندازی را انجام دهد، ایجنت بسازد، مدلش را انتخاب کند، تسک بدهد و خروجی واقعی را ببیند.</div>
+          <div class="tasks">
+            <label class="task"><input type="checkbox" data-task="v2-p1-worker" checked><span class="task-text">راه‌اندازی Worker پس‌زمینه واقعی در src/agent/main.py</span><small>برداشتن خودکار تسک‌های queued و ثبت نتیجه در دیتابیس</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p1-agents-ui" checked><span class="task-text">اتصال کامل تب Agents به API واقعی (/api/v1/agents)</span><small>ساخت، ویرایش، فعال/غیرفعال‌سازی و بایگانی گرافیکی</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p1-agent-model" checked><span class="task-text">انتخاب Provider، Model و System Prompt مستقل برای هر ایجنت</span><small>خوانده‌شده از جدول model_providers</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p1-tasks-ui" checked><span class="task-text">اتصال کامل تب Tasks به POST/GET /api/v1/tasks</span><small>ثبت تسک، نمایش زنده queued → running → succeeded/failed</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p1-output-view" checked><span class="task-text">نمایش کامل خروجی، تاریخچه اجرا، خطا و زمان اجرای هر تسک</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p1-setup-wizard" checked><span class="task-text">طراحی ویزارد راه‌اندازی اولیه گرافیکی (First-Run Setup)</span><small>تنظیم خودکار توکن مدیر و اولین Provider بدون ویرایش دستی .env</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p1-open-models" checked><span class="task-text">پروفایل آماده برای مدل‌های اپن‌سورس (Ollama، LM Studio، OpenRouter، Groq)</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p1-tests" checked><span class="task-text">تست‌های یکپارچه چرخه کامل Agent → Task → Worker → UI</span></label>
+          </div>
+          <div class="phase-foot"><span>خروجی: پنل کاملاً گرافیکی با اجرای واقعی ایجنت‌ها و تسک‌ها</span><span class="phase-mini"><span></span></span></div>
+        </div>
+      </details>
+
+      <details class="phase" data-phase="2">
+        <summary>
+          <span class="phase-num">۰۲</span>
+          <span><span class="phase-title">Workspaces & File Tools — دسترسی امن به پروژه‌ها و فایل‌ها</span><span class="phase-desc">معرفی پوشه پروژه در پنل، خواندن/جست‌وجو/ویرایش واقعی با تأیید کاربر</span></span>
+          <span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span>
+        </summary>
+        <div class="phase-body">
+          <div class="phase-intro">هدف: کاربر مسیر پروژه (مثلاً <b dir="ltr">C:\Projects\MyApp</b>) را در پنل معرفی کند و ایجنت واقعاً فایل‌های همان پوشه را بررسی و ویرایش کند — با قفل امنیتی و تأیید قبل از تغییر.</div>
+          <div class="tasks">
+            <label class="task"><input type="checkbox" data-task="v2-p2-workspace-mgr"><span class="task-text">مدیریت پوشه‌های مجاز (Workspaces) در دیتابیس و پنل گرافیکی</span><small>محدودسازی مطلق دسترسی به داخل پوشه تأیید‌شده</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p2-list-read"><span class="task-text">پیاده‌سازی ابزارهای واقعی list_files و read_file</span><small>با محدودیت حجم و بلاک خودکار فایل‌های حساس مثل .env</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p2-search"><span class="task-text">پیاده‌سازی ابزار search_files برای جست‌وجو در کد و متن پروژه</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p2-write-patch"><span class="task-text">پیاده‌سازی write_file و patch_file با تهیه نسخه پشتیبان خودکار</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p2-tool-loop"><span class="task-text">اتصال حلقه Tool-Calling به OpenAICompatibleProvider</span><small>اجرای چندمرحله‌ای ابزارها تا رسیدن به نتیجه نهایی</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p2-diff-approval"><span class="task-text">نمایش پیش‌نمایش تغییر (Diff) و صف تأیید گرافیکی (Approvals)</span><small>اعمال ویرایش یا حذف فقط پس از کلیک تأیید کاربر</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p2-audit"><span class="task-text">ثبت تمام دسترسی‌ها و تغییرات فایل در Audit Log</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p2-tests"><span class="task-text">تست امنیتی Path Traversal، مسدودسازی فایل حساس و حلقه ابزارها</span></label>
+          </div>
+          <div class="phase-foot"><span>خروجی: ایجنت کدنویسی و مدیریت فایل روی سیستم کاربر</span><span class="phase-mini"><span></span></span></div>
+        </div>
+      </details>
+
+      <details class="phase" data-phase="3">
+        <summary>
+          <span class="phase-num">۰۳</span>
+          <span><span class="phase-title">Windows System Control — پلاگین کنترل ویندوز</span><span class="phase-desc">تنظیم صدا، مدیریت انرژی، باز کردن برنامه‌های مجاز و امنیت سطح سیستم</span></span>
+          <span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span>
+        </summary>
+        <div class="phase-body">
+          <div class="phase-intro">هدف: کنترل ایمن امکانات روزمره ویندوز از طریق پلاگین رسمی و با مجوزهای جداگانه در Permission Broker.</div>
+          <div class="tasks">
+            <label class="task"><input type="checkbox" data-task="v2-p3-plugin-base"><span class="task-text">ساخت ساختار پلاگین رسمی windows-control با Manifest و مجوزها</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p3-volume"><span class="task-text">ابزار کنترل صدا (افزایش، کاهش، درصد دقیق و Mute/Unmute)</span><small>بر پایه API صوتی ویندوز (pycaw / WinAPI)</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p3-power"><span class="task-text">ابزار مدیریت انرژی (Lock، Sleep، Restart، Shutdown)</span><small>همراه با تأیید اجباری کاربر قبل از اجرا</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p3-launcher"><span class="task-text">ابزار باز کردن برنامه‌های مجاز از لیست سفید (App Allowlist)</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p3-ui-perms"><span class="task-text">مدیریت روشن/خاموش کردن هر مجوز سیستم در تب Plugins پنل</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p3-tests"><span class="task-text">تست Mock برای عملیات حساس و بررسی ثبت Audit Log</span></label>
+          </div>
+          <div class="phase-foot"><span>خروجی: کنترل صوتی و سیستمی امن ویندوز</span><span class="phase-mini"><span></span></span></div>
+        </div>
+      </details>
+
+      <details class="phase" data-phase="4">
+        <summary>
+          <span class="phase-num">۰۴</span>
+          <span><span class="phase-title">Desktop & Media Automation — پردازش تصویر و فتوشاپ</span><span class="phase-desc">ویرایش دسته‌ای سریع عکس و اتوماسیون اسکریپتی فتوشاپ روی ویندوز</span></span>
+          <span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span>
+        </summary>
+        <div class="phase-body">
+          <div class="phase-intro">هدف: باز کردن فتوشاپ یا پردازش مستقیم تصاویر از پوشه مجاز، اجرای ادیت‌های مشخص و ذخیره خروجی جدید بدون خراب کردن فایل اصلی.</div>
+          <div class="tasks">
+            <label class="task"><input type="checkbox" data-task="v2-p4-pillow"><span class="task-text">ابزار پردازش سریع تصویر (Pillow) برای کارهای بدون فتوشاپ</span><small>تغییر سایز، کراپ، واترمارک، تغییر فرمت و تنظیم نور دسته‌ای</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p4-ps-bridge"><span class="task-text">ساخت رابط اتصال به فتوشاپ (ExtendScript .jsx / COM Automation)</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p4-ps-actions"><span class="task-text">اجرای Actionهای آماده فتوشاپ و ویرایش متن/لایه/رنگ</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p4-safe-export"><span class="task-text">ذخیره خودکار خروجی در فایل جدید (جلوگیری از بازنویسی مخرب)</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p4-ui"><span class="task-text">نمایش پیش‌نمایش و انتخاب پوشه ورودی/خروجی در پنل</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p4-tests"><span class="task-text">تست پردازش دسته‌ای عکس و تولید اسکریپت فتوشاپ</span></label>
+          </div>
+          <div class="phase-foot"><span>خروجی: اتوماسیون واقعی طراحی و ویرایش تصویر</span><span class="phase-mini"><span></span></span></div>
+        </div>
+      </details>
+
+      <details class="phase" data-phase="5">
+        <summary>
+          <span class="phase-num">۰۵</span>
+          <span><span class="phase-title">Telegram Connector — یکپارچه‌سازی با تلگرام</span><span class="phase-desc">خواندن پیام‌ها، گزارش‌دهی زمان‌بندی‌شده و پاسخ کنترل‌شده به مخاطبان</span></span>
+          <span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span>
+        </summary>
+        <div class="phase-body">
+          <div class="phase-intro">هدف: اتصال امن به تلگرام (هم Bot API رسمی و هم اکانت شخصی اختیاری MTProto) با ذخیره کلیدها فقط در SecretStore و تأیید قبل از ارسال پیام.</div>
+          <div class="tasks">
+            <label class="task"><input type="checkbox" data-task="v2-p5-bot-api"><span class="task-text">پلاگین رسمی Telegram Bot API برای دستور از گوشی و گزارش‌ها</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p5-mtproto"><span class="task-text">کانکتور اختیاری اکانت کاربری (MTProto / Telethon)</span><small>خواندن پیام‌های شخصی و چت‌های مخاطبان</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p5-secrets"><span class="task-text">ذخیره امن توکن ربات، api_id/api_hash و session در SecretStore</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p5-digest"><span class="task-text">ساخت گزارش خلاصه روزانه/ساعتی پیام‌ها با schedules.py</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p5-reply-approval"><span class="task-text">تولید پیش‌نویس پاسخ و ارسال فقط پس از تأیید در Approvals</span><small>با محدودیت نرخ ارسال برای جلوگیری از محدودیت اکانت</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p5-ui"><span class="task-text">فرم گرافیکی تنظیمات تلگرام و انتخاب چت‌های مجاز در پنل</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p5-tests"><span class="task-text">تست Mock برای دریافت پیام، خلاصه‌سازی و صف تأیید ارسال</span></label>
+          </div>
+          <div class="phase-foot"><span>خروجی: گزارش‌دهی و مدیریت امن پیام‌های تلگرام</span><span class="phase-mini"><span></span></span></div>
+        </div>
+      </details>
+
+      <details class="phase" data-phase="6">
+        <summary>
+          <span class="phase-num">۰۶</span>
+          <span><span class="phase-title">Remote Gateway & Voice — دسترسی امن از راه دور و صوت</span><span class="phase-desc">آماده‌سازی سرور برای اتصال گوشی و گفت‌وگوی صوتی فارسی</span></span>
+          <span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span>
+        </summary>
+        <div class="phase-body">
+          <div class="phase-intro">هدف: اتصال امن موبایل به کامپیوتر بدون باز کردن ناامن پورت روی اینترنت عمومی و افزودن تعامل صوتی دوطرفه.</div>
+          <div class="tasks">
+            <label class="task"><input type="checkbox" data-task="v2-p6-remote-net"><span class="task-text">پشتیبانی از اتصال امن (Tailscale / WireGuard / HTTPS Reverse Proxy)</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p6-device-tokens"><span class="task-text">مدیریت توکن‌های مجزا و قابل لغو برای هر دستگاه (گوشی/لپ‌تاپ)</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p6-stt"><span class="task-text">لایه تبدیل گفتار به متن (STT) با پشتیبانی زبان فارسی</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p6-tts"><span class="task-text">لایه تبدیل متن به گفتار (TTS) برای پاسخ صوتی ایجنت</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p6-selfhost-guide"><span class="task-text">مستند و قالب آماده اتصال به سرور GPU اپن‌سورس (vLLM / Ollama)</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p6-tests"><span class="task-text">تست احراز هویت چنددستگاهی، لغو توکن و جریان صوتی</span></label>
+          </div>
+          <div class="phase-foot"><span>خروجی: Gateway امن برای موبایل و تعامل صوتی</span><span class="phase-mini"><span></span></span></div>
+        </div>
+      </details>
+
+      <details class="phase" data-phase="7">
+        <summary>
+          <span class="phase-num">۰۷</span>
+          <span><span class="phase-title">Android App & Packaging — اپلیکیشن اندروید و انتشار</span><span class="phase-desc">کلاینت اندروید متصل به هسته مرکزی، ابزارهای گوشی و نصب ساده</span></span>
+          <span class="phase-right"><span class="status">برنامه‌ریزی‌شده</span><span class="chev">⌄</span></span>
+        </summary>
+        <div class="phase-body">
+          <div class="phase-intro">هدف: کنترل همه‌چیز از روی گوشی (ایجنت‌ها، تأییدها، کامپیوتر و امکانات مجاز موبایل) و آماده‌سازی فایل نصبی ساده برای کاربران عادی بدون ترمینال.</div>
+          <div class="tasks">
+            <label class="task"><input type="checkbox" data-task="v2-p7-mobile-arch"><span class="task-text">انتخاب و راه‌اندازی پروژه اندروید (Flutter یا Kotlin)</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p7-api-client"><span class="task-text">اتصال اپ اندروید به API مرکزی (ایجنت‌ها، تسک‌ها، تأییدها و چت)</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p7-mobile-voice"><span class="task-text">رابط گفت‌وگوی صوتی دوطرفه داخل اپلیکیشن اندروید</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p7-sms-call"><span class="task-text">ابزارهای SMS و شماره‌گیری (SEND_SMS / CALL_PHONE) با تأیید کاربر</span><small>مناسب نسخه نصب مستقیم APK</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p7-notif-ctrl"><span class="task-text">خواندن اعلان‌ها، مدیریت آلارم/تایمر و کنترل صدای گوشی</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p7-accessibility"><span class="task-text">کنترل محدود اپ‌های مجاز از طریق AccessibilityService</span><small>با مستثنی‌کردن اپ‌های بانکی و امنیتی</small></label>
+            <label class="task"><input type="checkbox" data-task="v2-p7-win-installer"><span class="task-text">بسته‌بندی ساده ویندوز (اجرای یک‌کلیکی بدون نصب دستی پایتون)</span></label>
+            <label class="task"><input type="checkbox" data-task="v2-p7-apk-release"><span class="task-text">ساخت فایل APK نسخه‌بندی‌شده و تست پذیرش نهایی v2.0</span></label>
+          </div>
+          <div class="phase-foot"><span>خروجی: نسخه کامل v2.0 شامل دسکتاپ یک‌کلیکی و اپلیکیشن اندروید</span><span class="phase-mini"><span></span></span></div>
+        </div>
+      </details>
+    </section>
+
+    <div class="empty" id="emptyState">موردی برای نمایش در این فیلتر وجود ندارد.</div>
+
+    <section class="principles">
+      <div class="principle"><div class="icon">🖱️</div><strong>کاملاً گرافیکی برای کاربر عادی</strong><p>هیچ کاربر نهایی نباید مجبور به باز کردن ترمینال، ویرایش دستی .env یا اجرای دستورات CLI شود.</p></div>
+      <div class="principle"><div class="icon">🔐</div><strong>حداقل دسترسی و تأیید انسانی</strong><p>تغییر فایل، خاموش‌کردن سیستم، ارسال پیام تلگرام و SMS فقط در محدوده مجاز و با تأیید صریح کاربر انجام می‌شوند.</p></div>
+      <div class="principle"><div class="icon">📱</div><strong>هسته مرکزی واحد</strong><p>داشبورد وب، دسکتاپ و اپلیکیشن اندروید همگی از یک API امن، یک دیتابیس و یک SecretStore مشترک استفاده می‌کنند.</p></div>
+    </section>
+
+    <div class="footer">
+      <span>Agent · نقشه راه زنده نسخه ۲ · Apache 2.0</span>
+      <span>تیک‌ها در مرورگر ذخیره می‌شوند؛ برای انتقال، فایل پشتیبان JSON بگیر.</span>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'agent-roadmap-v2-progress-v1';
+      const boxes = [...document.querySelectorAll('input[data-task]')];
+      const sourceDefaults = Object.fromEntries(boxes.map(box => [box.dataset.task, box.defaultChecked]));
+      const saveStatus = document.getElementById('saveStatus');
+      const toFa = value => new Intl.NumberFormat('fa-IR').format(value);
+
+      function isPlainObject(value) {
+        return value !== null && typeof value === 'object' && !Array.isArray(value);
+      }
+
+      function hasOwn(object, key) {
+        return Object.prototype.hasOwnProperty.call(object, key);
+      }
+
+      function isValidPayload(payload) {
+        return (
+          isPlainObject(payload) &&
+          payload.version === 1 &&
+          payload.roadmap === 'v2' &&
+          payload.project === 'Agent' &&
+          isPlainObject(payload.checks) &&
+          isPlainObject(payload.sourceChecks)
+        );
+      }
+
+      function reconcile(saved) {
+        const effective = {};
+        for (const id of Object.keys(sourceDefaults)) {
+          const sourceState = sourceDefaults[id];
+          if (!isValidPayload(saved) || !hasOwn(saved.sourceChecks, id) || saved.sourceChecks[id] !== sourceState) {
+            effective[id] = Boolean(sourceState);
+          } else {
+            const savedState = hasOwn(saved.checks, id) ? saved.checks[id] : undefined;
+            effective[id] = typeof savedState === 'boolean' ? savedState : Boolean(sourceState);
+          }
+        }
+        return effective;
+      }
+
+      function applyChecks(effective) {
+        boxes.forEach(box => {
+          const id = box.dataset.task;
+          if (hasOwn(effective, id)) box.checked = effective[id];
+        });
+      }
+
+      function loadSaved() {
+        let raw = null;
+        try {
+          raw = localStorage.getItem(STORAGE_KEY);
+        } catch (error) {
+          saveStatus.textContent = 'ذخیره‌سازی در این مرورگر در دسترس نیست؛ وضعیت فعلی از تیک‌های پیش‌فرض نقشه راه بارگذاری شد.';
+          return;
+        }
+        if (!raw) return;
+        let saved = null;
+        try {
+          const parsed = JSON.parse(raw);
+          if (isValidPayload(parsed)) saved = parsed;
+        } catch (error) {
+          saved = null;
+        }
+        const effective = reconcile(saved);
+        applyChecks(effective);
+        if (saved && saved.updatedAt) {
+          saveStatus.textContent = `آخرین وضعیت ذخیره‌شده: ${new Date(saved.updatedAt).toLocaleString('fa-IR')}`;
+        }
+      }
+
+      function persist() {
+        const checks = Object.fromEntries(boxes.map(box => [box.dataset.task, box.checked]));
+        const payload = {
+          version: 1,
+          roadmap: 'v2',
+          project: 'Agent',
+          updatedAt: new Date().toISOString(),
+          checks,
+          sourceChecks: sourceDefaults
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          saveStatus.textContent = `ذخیره شد · ${new Date(payload.updatedAt).toLocaleTimeString('fa-IR')}`;
+        } catch (error) {
+          saveStatus.textContent = 'ذخیره خودکار در این مرورگر در دسترس نیست؛ از «خروجی پشتیبان پیشرفت» استفاده کن.';
+        }
+        updateStats();
+      }
+
+      function updateStats() {
+        const done = boxes.filter(box => box.checked).length;
+        const total = boxes.length;
+        const pct = total ? Math.round(done / total * 100) : 0;
+        const phases = [...document.querySelectorAll('details.phase')];
+        const closed = phases.filter(phase => {
+          const phaseBoxes = [...phase.querySelectorAll('input[data-task]')];
+          return phaseBoxes.length > 0 && phaseBoxes.every(box => box.checked);
+        }).length;
+        document.getElementById('doneCount').textContent = toFa(done);
+        document.getElementById('totalCount').textContent = toFa(total);
+        document.getElementById('phaseDoneCount').textContent = `${toFa(closed)} / ${toFa(phases.length)}`;
+        document.getElementById('percentCount').textContent = `${toFa(pct)}٪`;
+        document.getElementById('progressLabel').textContent = `${toFa(pct)}٪`;
+        document.getElementById('progressBar').style.width = `${pct}%`;
+
+        phases.forEach(phase => {
+          const phaseBoxes = [...phase.querySelectorAll('input[data-task]')];
+          const phaseDone = phaseBoxes.filter(box => box.checked).length;
+          const phasePct = phaseBoxes.length ? phaseDone / phaseBoxes.length * 100 : 0;
+          const status = phase.querySelector('.status');
+          const mini = phase.querySelector('.phase-mini span');
+          if (mini) mini.style.width = `${phasePct}%`;
+          if (phaseDone === phaseBoxes.length && phaseBoxes.length) {
+            status.textContent = 'تکمیل‌شده'; status.className = 'status done';
+          } else if (phaseDone > 0) {
+            status.textContent = `در حال انجام · ${toFa(phaseDone)}/${toFa(phaseBoxes.length)}`;
+            status.className = 'status progress';
+          } else {
+            status.textContent = 'برنامه‌ریزی‌شده'; status.className = 'status';
+          }
+        });
+      }
+
+      boxes.forEach(box => box.addEventListener('change', persist));
+      document.getElementById('exportBtn').addEventListener('click', () => {
+        const checks = Object.fromEntries(boxes.map(box => [box.dataset.task, box.checked]));
+        const payload = {
+          version: 1,
+          roadmap: 'v2',
+          project: 'Agent',
+          exportedAt: new Date().toISOString(),
+          checks,
+          sourceChecks: sourceDefaults
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `Agent_Roadmap_V2_Progress_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        URL.revokeObjectURL(url);
+        saveStatus.textContent = 'فایل پشتیبان پیشرفت (نسخه ۲) دانلود شد.';
+      });
+      document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+      document.getElementById('importFile').addEventListener('change', async event => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        let parsed = null;
+        try {
+          parsed = JSON.parse(await file.text());
+        } catch (error) {
+          parsed = null;
+        }
+        if (!isValidPayload(parsed)) {
+          saveStatus.textContent = 'فایل پشتیبان نامعتبر است؛ فقط خروجی نقشه راه نسخه ۲ پذیرفته می‌شود.';
+          event.target.value = '';
+          return;
+        }
+        const effective = reconcile(parsed);
+        applyChecks(effective);
+        persist();
+        saveStatus.textContent = 'پیشرفت از فایل پشتیبان بازیابی شد.';
+        event.target.value = '';
+      });
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        if (!confirm('همه تیک‌ها به وضعیت اولیه نقشه راه نسخه ۲ برگردند؟')) return;
+        boxes.forEach(box => { box.checked = Boolean(sourceDefaults[box.dataset.task]); });
+        persist();
+        saveStatus.textContent = 'تیک‌ها به وضعیت اولیه نقشه راه نسخه ۲ بازگشتند.';
+      });
+
+      loadSaved();
+      updateStats();
+    })();
+  </script>
+</body>
+</html>
