@@ -1,14 +1,29 @@
 """Application entry point."""
 
+from __future__ import annotations
+
 import uvicorn
 from fastapi import FastAPI
 
 from agent import __version__
+from agent.api.agents import router as agents_router
+from agent.api.auth import TokenRegistry
+from agent.api.errors import register_error_handlers
+from agent.api.executions import router as executions_router
 from agent.api.health import router as health_router
+from agent.api.meta import router as meta_router
+from agent.api.tasks import router as tasks_router
+from agent.audit import AuditLog
 from agent.core.config import get_settings
+from agent.db.session import Database
 
 
-def create_app() -> FastAPI:
+def create_app(
+    *,
+    database: Database | None = None,
+    token_registry: TokenRegistry | None = None,
+    audit_log: AuditLog | None = None,
+) -> FastAPI:
     """Build the FastAPI application."""
     settings = get_settings()
     app = FastAPI(
@@ -16,7 +31,15 @@ def create_app() -> FastAPI:
         description="Local-first, extensible Agent Management Platform.",
         version=__version__,
     )
+    app.state.database = database
+    app.state.token_registry = token_registry if token_registry is not None else TokenRegistry()
+    app.state.audit_log = audit_log if audit_log is not None else AuditLog()
+    register_error_handlers(app)
     app.include_router(health_router)
+    app.include_router(meta_router)
+    app.include_router(agents_router)
+    app.include_router(tasks_router)
+    app.include_router(executions_router)
     return app
 
 
