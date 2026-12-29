@@ -13,12 +13,14 @@ from agent.api.executions import router as executions_router
 from agent.api.health import router as health_router
 from agent.api.meta import router as meta_router
 from agent.api.metrics import router as metrics_router
+from agent.api.observability import router as observability_router
 from agent.api.tasks import router as tasks_router
 from agent.audit import AuditLog
 from agent.core.config import get_settings
 from agent.db.session import Database
 from agent.logging_config import CorrelationIdMiddleware
 from agent.metrics import MetricsRegistry
+from agent.observability import AlertManager, ModelUsageTracker
 from agent.worker import WorkerManager
 
 
@@ -29,6 +31,8 @@ def create_app(
     audit_log: AuditLog | None = None,
     metrics_registry: MetricsRegistry | None = None,
     worker_manager: WorkerManager | None = None,
+    alert_manager: AlertManager | None = None,
+    model_usage_tracker: ModelUsageTracker | None = None,
 ) -> FastAPI:
     """Build the FastAPI application."""
     settings = get_settings()
@@ -44,11 +48,16 @@ def create_app(
         metrics_registry if metrics_registry is not None else MetricsRegistry()
     )
     app.state.worker_manager = worker_manager
+    app.state.alert_manager = alert_manager if alert_manager is not None else AlertManager()
+    app.state.model_usage_tracker = (
+        model_usage_tracker if model_usage_tracker is not None else ModelUsageTracker()
+    )
     register_error_handlers(app)
     app.add_middleware(CorrelationIdMiddleware)
     app.include_router(health_router)
     app.include_router(meta_router)
     app.include_router(metrics_router)
+    app.include_router(observability_router)
     app.include_router(agents_router)
     app.include_router(tasks_router)
     app.include_router(executions_router)
