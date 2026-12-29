@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import threading
 import time
+import urllib.parse
+import urllib.request
 from collections import Counter, deque
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
 from uuid import uuid4
-
-import httpx
 
 from agent.audit import AuditEventType, AuditLog, AuditOutcome
 from agent.plugin_sdk import create_manifest
@@ -77,11 +78,11 @@ class TelegramBotHttpTransport:
         self._timeout = timeout_seconds
 
     def fetch_updates(self, bot_token: str, *, limit: int = 50) -> list[TelegramMessage]:
-        url = f"https://api.telegram.org/bot{bot_token}/getUpdates"
-        with httpx.Client(timeout=self._timeout) as client:
-            resp = client.get(url, params={"limit": max(1, min(limit, 100))})
-            resp.raise_for_status()
-            data = resp.json()
+        query = urllib.parse.urlencode({"limit": max(1, min(limit, 100))})
+        url = f"https://api.telegram.org/bot{bot_token}/getUpdates?{query}"
+        req = urllib.request.Request(url, method="GET")
+        with urllib.request.urlopen(req, timeout=self._timeout) as resp:  # noqa: S310
+            data = json.loads(resp.read().decode("utf-8"))
         messages: list[TelegramMessage] = []
         for item in data.get("result") or []:
             msg = item.get("message") or item.get("edited_message")
@@ -112,10 +113,15 @@ class TelegramBotHttpTransport:
 
     def send_message(self, bot_token: str, chat_id: str, text: str) -> dict[str, Any]:
         url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
-        with httpx.Client(timeout=self._timeout) as client:
-            resp = client.post(url, json={"chat_id": chat_id, "text": text})
-            resp.raise_for_status()
-            data = resp.json()
+        body = json.dumps({"chat_id": chat_id, "text": text}).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=self._timeout) as resp:  # noqa: S310
+            data = json.loads(resp.read().decode("utf-8"))
         return {
             "ok": bool(data.get("ok", False)),
             "message_id": (data.get("result") or {}).get("message_id"),
