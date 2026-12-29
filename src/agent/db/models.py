@@ -5,6 +5,7 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKeyConstraint,
@@ -358,5 +359,34 @@ class Schedule(Base):
     trigger_document: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
     timezone: Mapped[str] = mapped_column(String(100), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+
+
+class ModelProvider(Base):
+    """Non-secret metadata for a configured OpenAI-compatible model provider."""
+
+    __tablename__ = "model_providers"
+    __table_args__ = (
+        CheckConstraint("length(name) BETWEEN 1 AND 64", name="ck_model_providers_name_length"),
+        CheckConstraint(
+            "length(base_url) BETWEEN 1 AND 500",
+            name="ck_model_providers_base_url_length",
+        ),
+        CheckConstraint(
+            "length(model) BETWEEN 1 AND 200",
+            name="ck_model_providers_model_length",
+        ),
+        CheckConstraint(
+            "length(secret_ref_name) BETWEEN 1 AND 128",
+            name="ck_model_providers_secret_ref_length",
+        ),
+    )
+
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    base_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    model: Mapped[str] = mapped_column(String(200), nullable=False)
+    is_local: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    secret_ref_name: Mapped[str] = mapped_column(String(128), nullable=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)

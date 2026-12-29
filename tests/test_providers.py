@@ -27,6 +27,7 @@ from agent.providers import (
     ModelTimeoutError,
     ModelUnavailableError,
     OllamaProvider,
+    OpenAICompatibleProvider,
     ProviderRegistry,
 )
 
@@ -131,6 +132,120 @@ def test_ollama_provider_chat_and_error_mapping() -> None:
 
     with pytest.raises(ModelProviderError) as exc_info:
         OllamaProvider(transport=_bad_req_transport).generate(req)
+    assert SECRET_TOKEN not in str(exc_info.value)
+
+
+def test_openai_compatible_provider_chat_env_key_and_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, object] = {}
+    monkeypatch.setenv("FREEMODEL_IN_API_KEY", "fm_test_secret_key_12345")
+
+    def _ok_transport(
+        method: str,
+        url: str,
+        body: bytes | None,
+        headers: dict[str, str],
+        timeout: float,
+    ) -> tuple[int, bytes]:
+        captured["method"] = method
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["timeout"] = timeout
+        captured["payload"] = json.loads(body.decode("utf-8")) if body else None
+        if method == "GET" and url.endswith("/models"):
+            return 200, b'{"data":[{"id":"deepseek-v4.1-flash-1017"}]}'
+        return (
+            200,
+            json.dumps(
+                {
+                    "id": "chatcmpl-1",
+                    "model": "deepseek-v4.1-flash-1017",
+                    "choices": [
+                        {
+                            "message": {"role": "assistant", "content": "remote reply"},
+                            "finish_reason": "stop",
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 4},
+                }
+            ).encode("utf-8"),
+        )
+
+    provider = OpenAICompatibleProvider(
+        base_url="https://freemodel.in/v1/",
+        api_key_env="FREEMODEL_IN_API_KEY",
+        provider_name="freemodel",
+        transport=_ok_transport,
+    )
+    assert isinstance(provider, ModelProvider)
+    assert provider.capabilities().is_local is False
+    assert provider.health_check() is True
+    assert captured["url"] == "https://freemodel.in/v1/models"
+    assert captured["headers"]["Authorization"] == "Bearer fm_test_secret_key_12345"  # type: ignore[index]
+
+    req = ModelRequest(
+        messages=(
+            ChatMessage(role="system", content="Be brief."),
+            ChatMessage(role="user", content="Hi"),
+        ),
+        config=ModelConfig(
+            provider="freemodel",
+            model="deepseek-v4.1-flash-1017",
+            timeout_seconds=15.0,
+        ),
+        correlation_id="corr-fm",
+    )
+    resp = provider.generate(req)
+    assert resp.text == "remote reply"
+    assert resp.provider == "freemodel"
+    assert resp.model == "deepseek-v4.1-flash-1017"
+    assert resp.usage.prompt_tokens == 10
+    assert resp.usage.completion_tokens == 4
+    assert resp.usage.total_tokens == 14
+    assert captured["url"] == "https://freemodel.in/v1/chat/completions"
+    assert captured["timeout"] == 15.0
+    assert captured["headers"]["X-Correlation-ID"] == "corr-fm"  # type: ignore[index]
+    assert captured["payload"]["model"] == "deepseek-v4.1-flash-1017"  # type: ignore[index]
+
+    with pytest.raises(ValueError):
+        OpenAICompatibleProvider(base_url="ftp://invalid")
+
+    def _timeout_transport(*_: object) -> tuple[int, bytes]:
+        raise TimeoutError("timed out")
+
+    with pytest.raises(ModelTimeoutError):
+        OpenAICompatibleProvider(
+            base_url="https://freemodel.in/v1",
+            transport=_timeout_transport,
+        ).generate(req)
+
+    def _rate_limit_transport(*_: object) -> tuple[int, bytes]:
+        return 429, b"rate limit exceeded"
+
+    with pytest.raises(ModelRateLimitError):
+        OpenAICompatibleProvider(
+            base_url="https://freemodel.in/v1",
+            transport=_rate_limit_transport,
+        ).generate(req)
+
+    def _server_err_transport(*_: object) -> tuple[int, bytes]:
+        return 502, b"bad gateway"
+
+    with pytest.raises(ModelUnavailableError):
+        OpenAICompatibleProvider(
+            base_url="https://freemodel.in/v1",
+            transport=_server_err_transport,
+        ).generate(req)
+
+    def _bad_req_transport(*_: object) -> tuple[int, bytes]:
+        return 401, f"invalid api_key={SECRET_TOKEN}".encode()
+
+    with pytest.raises(ModelProviderError) as exc_info:
+        OpenAICompatibleProvider(
+            base_url="https://freemodel.in/v1",
+            transport=_bad_req_transport,
+        ).generate(req)
     assert SECRET_TOKEN not in str(exc_info.value)
 
 

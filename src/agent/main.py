@@ -15,6 +15,8 @@ from agent.api.health import router as health_router
 from agent.api.meta import router as meta_router
 from agent.api.metrics import router as metrics_router
 from agent.api.observability import router as observability_router
+from agent.api.providers import OpenAICompatibleProviderManager
+from agent.api.providers import router as providers_router
 from agent.api.tasks import router as tasks_router
 from agent.audit import AuditLog
 from agent.core.config import get_settings
@@ -22,6 +24,8 @@ from agent.db.session import Database
 from agent.logging_config import CorrelationIdMiddleware
 from agent.metrics import MetricsRegistry
 from agent.observability import AlertManager, ModelUsageTracker
+from agent.providers import ProviderRegistry
+from agent.secrets import SecretStore
 from agent.worker import WorkerManager
 
 
@@ -34,6 +38,9 @@ def create_app(
     worker_manager: WorkerManager | None = None,
     alert_manager: AlertManager | None = None,
     model_usage_tracker: ModelUsageTracker | None = None,
+    secret_store: SecretStore | None = None,
+    provider_registry: ProviderRegistry | None = None,
+    provider_manager: OpenAICompatibleProviderManager | None = None,
 ) -> FastAPI:
     """Build the FastAPI application."""
     settings = get_settings()
@@ -53,6 +60,19 @@ def create_app(
     app.state.model_usage_tracker = (
         model_usage_tracker if model_usage_tracker is not None else ModelUsageTracker()
     )
+    app.state.secret_store = secret_store
+    resolved_registry = (
+        provider_registry if provider_registry is not None else ProviderRegistry()
+    )
+    app.state.provider_registry = resolved_registry
+    app.state.provider_manager = (
+        provider_manager
+        if provider_manager is not None
+        else OpenAICompatibleProviderManager(
+            provider_registry=resolved_registry,
+            database=database,
+        )
+    )
     register_error_handlers(app)
     app.add_middleware(CorrelationIdMiddleware)
     app.include_router(health_router)
@@ -60,6 +80,7 @@ def create_app(
     app.include_router(dashboard_router)
     app.include_router(metrics_router)
     app.include_router(observability_router)
+    app.include_router(providers_router)
     app.include_router(agents_router)
     app.include_router(tasks_router)
     app.include_router(executions_router)

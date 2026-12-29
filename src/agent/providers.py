@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import threading
 import time
 import urllib.error
@@ -329,6 +330,171 @@ class OllamaProvider:
                 f"{self._base_url}/api/tags",
                 None,
                 {},
+                5.0,
+            )
+            return 200 <= status_code < 300
+        except Exception:
+            return False
+
+
+# ---------------------------------------------------------------------------
+# Generic OpenAI-compatible remote/local provider (e.g., FreeModel, OpenRouter, Groq)
+# ---------------------------------------------------------------------------
+
+
+class OpenAICompatibleProvider:
+    """OpenAI-compatible /chat/completions provider using stdlib HTTP and env-based keys."""
+
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        api_key: str | None = None,
+        api_key_env: str | None = None,
+        provider_name: str = "openai-compatible",
+        extra_headers: dict[str, str] | None = None,
+        is_local: bool = False,
+        transport: HttpTransport | None = None,
+    ) -> None:
+        parsed = urllib.parse.urlparse(base_url)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError(f"Invalid OpenAI-compatible base_url: {base_url}")
+        self._base_url = base_url.rstrip("/")
+        self._api_key = api_key
+        self._api_key_env = api_key_env
+        self._name = provider_name
+        self._extra_headers = dict(extra_headers) if extra_headers else {}
+        self._is_local = is_local
+        self._transport = transport if transport is not None else _default_http_transport
+
+    @property
+    def name(self) -> str:
+        return self._name
+
+    def capabilities(self) -> ModelCapabilities:
+        return ModelCapabilities(
+            supports_system_prompt=True,
+            supports_streaming=False,
+            supports_json_mode=True,
+            is_local=self._is_local,
+        )
+
+    def _resolve_api_key(self) -> str | None:
+        if self._api_key:
+            return self._api_key
+        if self._api_key_env:
+            value = os.environ.get(self._api_key_env)
+            if value:
+                return value.strip()
+        return None
+
+    def _build_headers(self, *, correlation_id: str | None = None) -> dict[str, str]:
+        headers: dict[str, str] = {"Content-Type": "application/json"}
+        headers.update(self._extra_headers)
+        token = self._resolve_api_key()
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        if correlation_id:
+            headers["X-Correlation-ID"] = correlation_id
+        return headers
+
+    def _build_chat_payload(self, request: ModelRequest) -> dict[str, Any]:
+        messages: list[dict[str, Any]] = []
+        for msg in request.messages:
+            entry: dict[str, Any] = {"role": msg.role, "content": msg.content}
+            if msg.name:
+                entry["name"] = msg.name
+            messages.append(entry)
+        payload: dict[str, Any] = {
+            "model": request.config.model,
+            "stream": False,
+            "messages": messages,
+            "temperature": request.config.temperature,
+            "max_tokens": request.config.max_output_tokens,
+        }
+        if request.config.top_p is not None:
+            payload["top_p"] = request.config.top_p
+        if request.config.stop:
+            payload["stop"] = list(request.config.stop)
+        if request.config.extra:
+            payload.update(request.config.extra)
+        return payload
+
+    def generate(self, request: ModelRequest) -> ModelResponse:
+        url = f"{self._base_url}/chat/completions"
+        payload_bytes = json.dumps(self._build_chat_payload(request)).encode("utf-8")
+        headers = self._build_headers(correlation_id=request.correlation_id)
+
+        start = time.perf_counter()
+        try:
+            status_code, body = self._transport(
+                "POST",
+                url,
+                payload_bytes,
+                headers,
+                request.config.timeout_seconds,
+            )
+        except TimeoutError as exc:
+            raise ModelTimeoutError(f"{self._name} request timed out: {exc}") from exc
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                raise ModelTimeoutError(f"{self._name} request timed out: {exc.reason}") from exc
+            raise ModelUnavailableError(f"{self._name} unreachable: {redact(str(exc))}") from exc
+        except OSError as exc:
+            raise ModelUnavailableError(f"{self._name} I/O error: {redact(str(exc))}") from exc
+
+        latency_ms = round((time.perf_counter() - start) * 1000.0, 3)
+
+        if status_code == 429:
+            raise ModelRateLimitError(f"{self._name} returned HTTP 429 (rate limited).")
+        if status_code >= 500:
+            raise ModelUnavailableError(f"{self._name} returned HTTP {status_code}.")
+        if status_code >= 400:
+            detail = body.decode("utf-8", errors="replace")[:300]
+            raise ModelProviderError(f"{self._name} returned HTTP {status_code}: {redact(detail)}")
+
+        try:
+            data = json.loads(body.decode("utf-8"))
+        except Exception as exc:
+            raise ModelProviderError(f"Invalid JSON from {self._name}: {exc}") from exc
+
+        text = ""
+        finish_reason = "stop"
+        if isinstance(data, dict):
+            choices = data.get("choices")
+            if isinstance(choices, list) and choices and isinstance(choices[0], dict):
+                first = choices[0]
+                msg = first.get("message")
+                if isinstance(msg, dict):
+                    text = str(msg.get("content") or "")
+                finish_reason = str(first.get("finish_reason") or "stop")
+            usage_raw = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+        else:
+            usage_raw = {}
+
+        prompt_tokens = int(usage_raw.get("prompt_tokens") or 0)
+        completion_tokens = int(usage_raw.get("completion_tokens") or 0)
+
+        return ModelResponse(
+            text=text,
+            provider=self._name,
+            model=request.config.model,
+            usage=TokenUsage(prompt_tokens=prompt_tokens, completion_tokens=completion_tokens),
+            finish_reason=finish_reason,
+            latency_ms=latency_ms,
+            raw={
+                "id": data.get("id") if isinstance(data, dict) else None,
+                "model": data.get("model") if isinstance(data, dict) else None,
+            },
+        )
+
+    def health_check(self) -> bool:
+        try:
+            status_code, _ = self._transport(
+                "GET",
+                f"{self._base_url}/models",
+                None,
+                self._build_headers(),
                 5.0,
             )
             return 200 <= status_code < 300

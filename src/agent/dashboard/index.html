@@ -725,9 +725,35 @@
               <div class="card-header">
                 <div>
                   <h2 class="card-title" data-i18n="providersTitle">ارائه‌دهندگان مدل (Model Providers)</h2>
-                  <div class="card-sub" data-i18n="providersSub">Ollama محلی و زنجیره Fallback</div>
+                  <div class="card-sub" data-i18n="providersSub">Ollama محلی، OpenAI-compatible و زنجیره Fallback</div>
                 </div>
               </div>
+              <form id="providerForm" autocomplete="off" style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid var(--border)">
+                <div class="grid-2" style="grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px">
+                  <div class="field">
+                    <label for="providerNameInput" data-i18n="providerNameLabel">نام Provider</label>
+                    <input class="input mono" id="providerNameInput" type="text" style="min-width:0" placeholder="openrouter" required>
+                  </div>
+                  <div class="field">
+                    <label for="providerModelInput" data-i18n="providerModelLabel">مدل (Model)</label>
+                    <input class="input mono" id="providerModelInput" type="text" style="min-width:0" placeholder="gpt-4o-mini" required>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="providerBaseUrlInput" data-i18n="providerBaseUrlLabel">آدرس پایه (Base URL)</label>
+                  <input class="input mono" id="providerBaseUrlInput" type="url" style="min-width:0" placeholder="http://localhost:8000/v1" required>
+                </div>
+                <div class="field">
+                  <label for="providerApiKeyInput" data-i18n="providerApiKeyLabel">کلید API (ذخیره در OS Secret Store)</label>
+                  <input class="input mono" id="providerApiKeyInput" type="password" autocomplete="new-password" style="min-width:0" placeholder="sk-...">
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center">
+                  <button class="btn btn-primary" id="saveProviderBtn" type="submit" data-i18n="providerSave">ذخیره Provider</button>
+                  <button class="btn" id="testProviderBtn" type="button" data-i18n="providerTest">تست اتصال</button>
+                  <span id="providerFormStatus" class="card-sub"></span>
+                </div>
+              </form>
+              <div class="list" id="configuredProvidersList" style="margin-bottom:10px"></div>
               <div class="list" id="providersList"></div>
             </div>
             <div class="card">
@@ -877,7 +903,21 @@
           alertsTitle: "مدیریت هشدارها",
           alertsSub: "تأیید و پیگیری Notification Eventها",
           providersTitle: "ارائه‌دهندگان مدل (Model Providers)",
-          providersSub: "Ollama محلی و زنجیره Fallback",
+          providersSub: "Ollama محلی، OpenAI-compatible و زنجیره Fallback",
+          providerNameLabel: "نام Provider",
+          providerBaseUrlLabel: "آدرس پایه (Base URL)",
+          providerModelLabel: "مدل (Model)",
+          providerApiKeyLabel: "کلید API (ذخیره در OS Secret Store)",
+          providerSave: "ذخیره Provider",
+          providerTest: "تست اتصال",
+          providerDelete: "حذف",
+          providerEdit: "ویرایش",
+          providerSaved: "Provider ذخیره شد.",
+          providerDeleted: "Provider حذف شد.",
+          providerHealthy: "اتصال برقرار است.",
+          providerUnreachable: "اتصال برقرار نشد.",
+          providerKeyStored: "کلید ذخیره شده",
+          providerNoKey: "بدون کلید",
           settingsTitle: "تنظیمات اتصال و ظاهر",
           settingsSub: "به‌صورت محلی در مرورگر ذخیره می‌شود",
           apiBaseLabel: "آدرس پایه API",
@@ -952,7 +992,21 @@
           alertsTitle: "Alerts Manager",
           alertsSub: "Acknowledge and track notification events",
           providersTitle: "Model Providers",
-          providersSub: "Local Ollama and fallback chain",
+          providersSub: "Local Ollama, OpenAI-compatible, and fallback chain",
+          providerNameLabel: "Provider Name",
+          providerBaseUrlLabel: "Base URL",
+          providerModelLabel: "Model",
+          providerApiKeyLabel: "API Key (stored in OS Secret Store)",
+          providerSave: "Save Provider",
+          providerTest: "Test Connection",
+          providerDelete: "Delete",
+          providerEdit: "Edit",
+          providerSaved: "Provider saved.",
+          providerDeleted: "Provider deleted.",
+          providerHealthy: "Connection healthy.",
+          providerUnreachable: "Connection unreachable.",
+          providerKeyStored: "Key stored",
+          providerNoKey: "No key",
           settingsTitle: "Connection & Appearance",
           settingsSub: "Stored locally in your browser",
           apiBaseLabel: "API Base URL",
@@ -1021,6 +1075,7 @@
           { plugin_id: "agent.ollama-local", name: "Ollama Local Provider", version: "1.2.0", types: ["ai_provider"], state: "enabled", perms: { "network.local": true } },
           { plugin_id: "agent.web-connector", name: "Webhook Connector", version: "0.9.0", types: ["connector", "ui_extension"], state: "disabled", perms: { "network.outbound": false } },
         ],
+        providers: [],
       };
 
       const state = {
@@ -1117,12 +1172,13 @@
           return;
         }
         try {
-          const [metrics, agentsSnap, failures, alerts, resources] = await Promise.all([
+          const [metrics, agentsSnap, failures, alerts, resources, providersResp] = await Promise.all([
             apiFetch("/api/v1/metrics"),
             apiFetch("/api/v1/observability/agents"),
             apiFetch("/api/v1/observability/failures"),
             apiFetch("/api/v1/observability/alerts"),
             apiFetch("/api/v1/observability/resources"),
+            apiFetch("/api/v1/providers").catch(() => ({ items: [] })),
           ]);
           state.data.metrics = metrics;
           state.data.agents = agentsSnap.agents || [];
@@ -1130,6 +1186,7 @@
           state.data.failures = failures;
           state.data.alerts = alerts.events || [];
           state.data.resources = resources;
+          state.data.providers = providersResp.items || [];
           state.live = true;
         } catch (err) {
           state.live = false;
@@ -1269,6 +1326,22 @@
       }
 
       function renderModels() {
+        const configured = state.data.providers || [];
+        const configuredEl = $("configuredProvidersList");
+        if (configuredEl) {
+          configuredEl.innerHTML = configured.map((p) => `
+              <div class="list-item" style="flex-wrap:wrap">
+                <div>
+                  <strong>${p.name} <span class="mono" style="color:var(--muted)">${p.model}</span></strong>
+                  <small class="mono">${p.base_url} · ${p.has_api_key ? t("providerKeyStored") : t("providerNoKey")}</small>
+                </div>
+                <div class="chips">
+                  <button class="btn btn-sm" type="button" data-edit-provider="${p.name}">${t("providerEdit")}</button>
+                  <button class="btn btn-sm" type="button" data-test-provider="${p.name}">${t("providerTest")}</button>
+                  <button class="btn btn-sm btn-danger" type="button" data-delete-provider="${p.name}">${t("providerDelete")}</button>
+                </div>
+              </div>`).join("");
+        }
         const models = state.data.resources?.models?.by_model || [];
         $("providersList").innerHTML = models.length
           ? models.map((m) => `
@@ -1361,6 +1434,61 @@
         toast(t("saved"));
       });
 
+      $("providerForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = $("providerNameInput").value.trim().toLowerCase();
+        const baseUrl = $("providerBaseUrlInput").value.trim();
+        const model = $("providerModelInput").value.trim();
+        const apiKey = $("providerApiKeyInput").value.trim();
+        const statusEl = $("providerFormStatus");
+        if (!name || !baseUrl || !model) return;
+        const payload = { base_url: baseUrl, model, is_local: false };
+        if (apiKey) payload.api_key = apiKey;
+        if (!state.live) {
+          const existing = state.data.providers.find((x) => x.name === name);
+          const record = { name, base_url: baseUrl, model, is_local: false, has_api_key: Boolean(apiKey || (existing && existing.has_api_key)) };
+          state.data.providers = state.data.providers.filter((x) => x.name !== name).concat(record).sort((a, b) => a.name.localeCompare(b.name));
+          $("providerApiKeyInput").value = "";
+          statusEl.textContent = t("providerSaved");
+          renderModels();
+          toast(t("providerSaved"));
+          return;
+        }
+        try {
+          const saved = await apiFetch(`/api/v1/providers/${encodeURIComponent(name)}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+          });
+          state.data.providers = state.data.providers.filter((x) => x.name !== saved.name).concat(saved).sort((a, b) => a.name.localeCompare(b.name));
+          $("providerApiKeyInput").value = "";
+          statusEl.textContent = t("providerSaved");
+          renderModels();
+          toast(t("providerSaved"));
+        } catch (err) {
+          statusEl.textContent = err.message;
+          toast(`Provider: ${err.message}`);
+        }
+      });
+
+      $("testProviderBtn").addEventListener("click", async () => {
+        const name = $("providerNameInput").value.trim().toLowerCase();
+        const statusEl = $("providerFormStatus");
+        if (!name) return;
+        if (!state.live) {
+          statusEl.textContent = t("providerUnreachable");
+          return;
+        }
+        try {
+          const res = await apiFetch(`/api/v1/providers/${encodeURIComponent(name)}/test`, { method: "POST" });
+          const msg = res.healthy ? t("providerHealthy") : t("providerUnreachable");
+          statusEl.textContent = msg;
+          toast(`${name}: ${msg}`);
+        } catch (err) {
+          statusEl.textContent = err.message;
+          toast(`Test: ${err.message}`);
+        }
+      });
+
       $("openNewAgentBtn").addEventListener("click", () => openModal("newAgentModal"));
       $("cancelAgentBtn").addEventListener("click", () => closeModal("newAgentModal"));
       $("createAgentBtn").addEventListener("click", () => {
@@ -1414,6 +1542,46 @@
           const al = state.data.alerts.find((x) => x.event_id === btn.dataset.ack);
           if (al) al.acknowledged = true;
           renderAll();
+        }
+        if (btn.dataset.editProvider) {
+          const p = (state.data.providers || []).find((x) => x.name === btn.dataset.editProvider);
+          if (p) {
+            $("providerNameInput").value = p.name;
+            $("providerBaseUrlInput").value = p.base_url;
+            $("providerModelInput").value = p.model;
+            $("providerApiKeyInput").value = "";
+          }
+        }
+        if (btn.dataset.testProvider) {
+          const name = btn.dataset.testProvider;
+          const statusEl = $("providerFormStatus");
+          if (state.live) {
+            try {
+              const res = await apiFetch(`/api/v1/providers/${encodeURIComponent(name)}/test`, { method: "POST" });
+              const msg = res.healthy ? t("providerHealthy") : t("providerUnreachable");
+              statusEl.textContent = `${name}: ${msg}`;
+              toast(`${name}: ${msg}`);
+            } catch (err) {
+              statusEl.textContent = err.message;
+              toast(`Test: ${err.message}`);
+            }
+          } else {
+            statusEl.textContent = `${name}: ${t("providerUnreachable")}`;
+          }
+        }
+        if (btn.dataset.deleteProvider) {
+          const name = btn.dataset.deleteProvider;
+          if (state.live) {
+            try {
+              await apiFetch(`/api/v1/providers/${encodeURIComponent(name)}`, { method: "DELETE" });
+            } catch (err) {
+              toast(`Delete: ${err.message}`);
+              return;
+            }
+          }
+          state.data.providers = (state.data.providers || []).filter((x) => x.name !== name);
+          renderModels();
+          toast(t("providerDeleted"));
         }
         if (btn.dataset.plugin && btn.dataset.perm) {
           const p = state.data.plugins.find((x) => x.plugin_id === btn.dataset.plugin);
