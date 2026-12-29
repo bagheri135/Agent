@@ -12,10 +12,14 @@ from agent.api.errors import register_error_handlers
 from agent.api.executions import router as executions_router
 from agent.api.health import router as health_router
 from agent.api.meta import router as meta_router
+from agent.api.metrics import router as metrics_router
 from agent.api.tasks import router as tasks_router
 from agent.audit import AuditLog
 from agent.core.config import get_settings
 from agent.db.session import Database
+from agent.logging_config import CorrelationIdMiddleware
+from agent.metrics import MetricsRegistry
+from agent.worker import WorkerManager
 
 
 def create_app(
@@ -23,6 +27,8 @@ def create_app(
     database: Database | None = None,
     token_registry: TokenRegistry | None = None,
     audit_log: AuditLog | None = None,
+    metrics_registry: MetricsRegistry | None = None,
+    worker_manager: WorkerManager | None = None,
 ) -> FastAPI:
     """Build the FastAPI application."""
     settings = get_settings()
@@ -34,9 +40,15 @@ def create_app(
     app.state.database = database
     app.state.token_registry = token_registry if token_registry is not None else TokenRegistry()
     app.state.audit_log = audit_log if audit_log is not None else AuditLog()
+    app.state.metrics_registry = (
+        metrics_registry if metrics_registry is not None else MetricsRegistry()
+    )
+    app.state.worker_manager = worker_manager
     register_error_handlers(app)
+    app.add_middleware(CorrelationIdMiddleware)
     app.include_router(health_router)
     app.include_router(meta_router)
+    app.include_router(metrics_router)
     app.include_router(agents_router)
     app.include_router(tasks_router)
     app.include_router(executions_router)
