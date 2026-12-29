@@ -102,8 +102,8 @@ def _audit(
             actor_id=actor_id,
             action=action,
             outcome=outcome,
-            target=target,
-            reason=reason,
+            resource=target,
+            reason=reason or action,
         )
     except Exception:
         return
