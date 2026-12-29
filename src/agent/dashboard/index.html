@@ -913,6 +913,46 @@
             </div>
             <div class="list" id="wsApprovalsList"></div>
           </div>
+
+          <!-- Phase 03: Windows System Control -->
+          <div class="card" style="margin-top:16px">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">کنترل سیستم ویندوز (windows-control)</h2>
+                <div class="card-sub">مدیریت مجوزهای سیستم، صدا، برنامه‌های مجاز و تأیید اجباری برای عملیات انرژی</div>
+              </div>
+              <button class="btn btn-sm" id="sysRefreshBtn" type="button">تازه‌سازی</button>
+            </div>
+            <div class="chips" id="sysPermsBar" style="margin-bottom:12px"></div>
+            <div class="grid-2" style="grid-template-columns:1fr 1fr; gap:12px">
+              <div style="border:1px solid var(--border); border-radius:10px; padding:12px">
+                <strong style="font-size:13px">کنترل صدا (Volume)</strong>
+                <div style="display:flex; gap:8px; align-items:center; margin-top:8px">
+                  <input id="sysVolRange" type="range" min="0" max="100" value="50" style="flex:1">
+                  <span class="mono" id="sysVolVal" style="min-width:36px">50%</span>
+                </div>
+                <div class="chips" style="margin-top:8px">
+                  <button class="btn btn-sm btn-primary" id="sysVolSetBtn" type="button">اعمال درصد</button>
+                  <button class="btn btn-sm" id="sysMuteBtn" type="button">Mute</button>
+                  <button class="btn btn-sm" id="sysUnmuteBtn" type="button">Unmute</button>
+                </div>
+              </div>
+              <div style="border:1px solid var(--border); border-radius:10px; padding:12px">
+                <strong style="font-size:13px">برنامه‌های مجاز (Allowlist)</strong>
+                <div class="chips" id="sysAppsList" style="margin-top:8px"></div>
+              </div>
+            </div>
+            <div style="border:1px solid var(--border); border-radius:10px; padding:12px; margin-top:12px">
+              <strong style="font-size:13px">مدیریت انرژی (نیازمند تأیید صریح)</strong>
+              <div class="chips" style="margin-top:8px">
+                <button class="btn btn-sm" data-sys-power="lock" type="button">Lock</button>
+                <button class="btn btn-sm" data-sys-power="sleep" type="button">Sleep</button>
+                <button class="btn btn-sm btn-danger" data-sys-power="restart" type="button">Restart</button>
+                <button class="btn btn-sm btn-danger" data-sys-power="shutdown" type="button">Shutdown</button>
+              </div>
+              <div class="list" id="sysPowerApprovalsList" style="margin-top:10px"></div>
+            </div>
+          </div>
         </section>
       </main>
     </div>
@@ -1388,7 +1428,7 @@
           return;
         }
         try {
-          const [metrics, agentsSnap, failures, alerts, resources, providersResp, tasksResp, wsResp, approvalsResp] = await Promise.all([
+          const [metrics, agentsSnap, failures, alerts, resources, providersResp, tasksResp, wsResp, approvalsResp, sysResp] = await Promise.all([
             apiFetch("/api/v1/metrics"),
             apiFetch("/api/v1/observability/agents"),
             apiFetch("/api/v1/observability/failures"),
@@ -1398,6 +1438,7 @@
             apiFetch("/api/v1/tasks?limit=50").catch(() => ({ items: [] })),
             apiFetch("/api/v1/workspaces").catch(() => ({ items: [] })),
             apiFetch("/api/v1/workspaces/approvals").catch(() => ({ items: [] })),
+            apiFetch("/api/v1/system/status").catch(() => null),
           ]);
           state.data.metrics = metrics;
           state.data.agents = agentsSnap.agents || [];
@@ -1409,6 +1450,7 @@
           state.data.tasks = tasksResp.items || [];
           state.data.workspaces = wsResp.items || [];
           state.data.wsApprovals = approvalsResp.items || [];
+          state.data.windowsControl = sysResp;
           state.live = true;
           if (state.data.tasks.some((tk) => tk.status === "queued" || tk.status === "running")) {
             clearTimeout(window.__taskPollTimer);
@@ -1691,6 +1733,43 @@
         }).join("");
       }
 
+      function renderWindowsControl() {
+        const permsEl = $("sysPermsBar");
+        const appsEl = $("sysAppsList");
+        const powerEl = $("sysPowerApprovalsList");
+        if (!permsEl || !appsEl || !powerEl) return;
+        const wc = state.data.windowsControl;
+        if (!wc) {
+          permsEl.innerHTML = `<span style="font-size:12px;color:var(--muted)">برای کنترل سیستم به API متصل شوید.</span>`;
+          appsEl.innerHTML = "";
+          powerEl.innerHTML = "";
+          return;
+        }
+        const perms = wc.permissions || {};
+        permsEl.innerHTML = Object.entries(perms).map(([perm, ok]) =>
+          `<button class="btn btn-sm ${ok ? "btn-success" : "btn-danger"}" data-sys-perm="${escapeHtml(perm)}" data-sys-perm-next="${ok ? "0" : "1"}">${escapeHtml(perm)}: ${ok ? "✓" : "✕"}</button>`
+        ).join("");
+        const apps = wc.apps || [];
+        appsEl.innerHTML = apps.map((a) =>
+          `<button class="btn btn-sm" data-sys-launch="${escapeHtml(a.app_id)}">${escapeHtml(a.label)}</button>`
+        ).join("");
+        const approvals = wc.power_approvals || [];
+        if (!approvals.length) {
+          powerEl.innerHTML = `<div style="font-size:12px;color:var(--muted)">درخواست انرژی در صف نیست.</div>`;
+        } else {
+          powerEl.innerHTML = approvals.map((ap) => {
+            const btns = ap.status === "pending"
+              ? `<button class="btn btn-sm btn-danger" data-sys-power-approve="${escapeHtml(ap.approval_id)}">تأیید و اجرا</button>
+                 <button class="btn btn-sm" data-sys-power-reject="${escapeHtml(ap.approval_id)}">لغو</button>`
+              : `${statusBadge(ap.status === "approved" ? "succeeded" : "failed")}`;
+            return `<div class="list-item">
+              <strong class="mono">${escapeHtml(ap.action)}</strong>
+              <div class="chips">${btns}</div>
+            </div>`;
+          }).join("");
+        }
+      }
+
       function renderAll() {
         renderOverview();
         renderAgents();
@@ -1700,6 +1779,7 @@
         renderPlugins();
         renderWorkspaces();
         renderWsApprovals();
+        renderWindowsControl();
       }
 
       // Events
@@ -2379,6 +2459,110 @@
           } catch (err) {
             toast(`Reject: ${err.message}`);
           }
+        }
+      });
+
+      // Phase 03: Windows System Control handlers
+      async function refreshWindowsControl() {
+        if (!state.live) return;
+        state.data.windowsControl = await apiFetch("/api/v1/system/status").catch(() => null);
+        renderWindowsControl();
+      }
+      const sysVolRange = $("sysVolRange");
+      if (sysVolRange) {
+        sysVolRange.addEventListener("input", () => {
+          const v = $("sysVolVal");
+          if (v) v.textContent = `${sysVolRange.value}%`;
+        });
+      }
+      const sysRefreshBtn = $("sysRefreshBtn");
+      if (sysRefreshBtn) sysRefreshBtn.addEventListener("click", refreshWindowsControl);
+      const sysVolSetBtn = $("sysVolSetBtn");
+      if (sysVolSetBtn) {
+        sysVolSetBtn.addEventListener("click", async () => {
+          try {
+            const level = Number(($("sysVolRange")?.value) ?? 50);
+            await apiFetch("/api/v1/system/volume", {
+              method: "POST",
+              body: JSON.stringify({ action: "set", value: level }),
+            });
+            toast(`صدا روی ${level}% تنظیم شد`);
+          } catch (err) {
+            toast(`Volume: ${err.message}`);
+          }
+        });
+      }
+      const sysMuteBtn = $("sysMuteBtn");
+      if (sysMuteBtn) {
+        sysMuteBtn.addEventListener("click", async () => {
+          try {
+            await apiFetch("/api/v1/system/volume", { method: "POST", body: JSON.stringify({ action: "mute" }) });
+            toast("صدا قطع شد (Mute)");
+          } catch (err) { toast(`Mute: ${err.message}`); }
+        });
+      }
+      const sysUnmuteBtn = $("sysUnmuteBtn");
+      if (sysUnmuteBtn) {
+        sysUnmuteBtn.addEventListener("click", async () => {
+          try {
+            await apiFetch("/api/v1/system/volume", { method: "POST", body: JSON.stringify({ action: "unmute" }) });
+            toast("صدا وصل شد (Unmute)");
+          } catch (err) { toast(`Unmute: ${err.message}`); }
+        });
+      }
+      document.addEventListener("click", async (ev) => {
+        const permBtn = ev.target.closest("[data-sys-perm]");
+        if (permBtn) {
+          const perm = permBtn.dataset.sysPerm;
+          const enabled = permBtn.dataset.sysPermNext === "1";
+          try {
+            await apiFetch(`/api/v1/system/permissions/${encodeURIComponent(perm)}`, {
+              method: "PUT",
+              body: JSON.stringify({ enabled }),
+            });
+            await refreshWindowsControl();
+          } catch (err) { toast(`Permission: ${err.message}`); }
+          return;
+        }
+        const launchBtn = ev.target.closest("[data-sys-launch]");
+        if (launchBtn) {
+          try {
+            await apiFetch("/api/v1/system/apps/launch", {
+              method: "POST",
+              body: JSON.stringify({ app_id: launchBtn.dataset.sysLaunch }),
+            });
+            toast(`اجرا شد: ${launchBtn.dataset.sysLaunch}`);
+          } catch (err) { toast(`Launch: ${err.message}`); }
+          return;
+        }
+        const powerBtn = ev.target.closest("[data-sys-power]");
+        if (powerBtn) {
+          try {
+            await apiFetch("/api/v1/system/power/propose", {
+              method: "POST",
+              body: JSON.stringify({ action: powerBtn.dataset.sysPower }),
+            });
+            toast("درخواست انرژی برای تأیید ثبت شد");
+            await refreshWindowsControl();
+          } catch (err) { toast(`Power: ${err.message}`); }
+          return;
+        }
+        const pApprove = ev.target.closest("[data-sys-power-approve]");
+        if (pApprove) {
+          try {
+            await apiFetch(`/api/v1/system/power/approvals/${pApprove.dataset.sysPowerApprove}/approve`, { method: "POST" });
+            toast("عملیات انرژی تأیید و اجرا شد");
+            await refreshWindowsControl();
+          } catch (err) { toast(`Approve: ${err.message}`); }
+          return;
+        }
+        const pReject = ev.target.closest("[data-sys-power-reject]");
+        if (pReject) {
+          try {
+            await apiFetch(`/api/v1/system/power/approvals/${pReject.dataset.sysPowerReject}/reject`, { method: "POST" });
+            toast("عملیات انرژی لغو شد");
+            await refreshWindowsControl();
+          } catch (err) { toast(`Reject: ${err.message}`); }
         }
       });
 
