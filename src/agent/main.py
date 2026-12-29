@@ -15,6 +15,7 @@ from agent.api.auth import SCOPE_ADMIN, ApiToken, TokenRegistry, hash_token
 from agent.api.dashboard import router as dashboard_router
 from agent.api.errors import register_error_handlers
 from agent.api.executions import router as executions_router
+from agent.api.gateway import router as gateway_router
 from agent.api.health import router as health_router
 from agent.api.media import router as media_router
 from agent.api.meta import router as meta_router
@@ -137,6 +138,7 @@ def create_app(
     app.include_router(system_control_router)
     app.include_router(media_router)
     app.include_router(telegram_router)
+    app.include_router(gateway_router)
     return app
 
 
