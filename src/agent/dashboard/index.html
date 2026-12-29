@@ -1,0 +1,1432 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Control Center</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-soft: #11182c;
+      --panel: #151e36;
+      --panel-hover: #1b2644;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --primary-soft: rgba(99, 102, 241, 0.16);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.15);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.15);
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.15);
+      --info: #38bdf8;
+      --info-soft: rgba(56, 189, 248, 0.15);
+      --shadow: 0 10px 30px rgba(2, 6, 23, 0.38);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --sidebar-w: 256px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f4f6fb;
+      --bg-soft: #ffffff;
+      --panel: #ffffff;
+      --panel-hover: #f8fafc;
+      --border: rgba(15, 23, 42, 0.1);
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: rgba(79, 70, 229, 0.1);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: "Vazirmatn", "IRANSans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.12), transparent 36%),
+        radial-gradient(circle at 85% 90%, rgba(16, 185, 129, 0.08), transparent 36%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .skip-link {
+      position: absolute;
+      inset-inline-start: 16px;
+      top: -60px;
+      z-index: 1000;
+      background: var(--primary);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .skip-link:focus { top: 12px; }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg-soft);
+      border-inline-end: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      z-index: 40;
+      transition: transform 0.25s ease;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 8px;
+    }
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #10b981);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
+      flex-shrink: 0;
+    }
+    .brand-text strong { display: block; font-size: 15px; letter-spacing: -0.01em; }
+    .brand-text span { display: block; font-size: 11px; color: var(--muted); }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+    .nav button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: start;
+      transition: all 0.16s ease;
+    }
+    .nav button:hover {
+      background: var(--panel-hover);
+      color: var(--text);
+    }
+    .nav button[aria-current="page"] {
+      background: var(--primary-soft);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .nav button[aria-current="page"] .nav-ico { color: var(--primary); }
+    .nav-ico { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .conn-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--warning);
+      flex-shrink: 0;
+    }
+    .dot.live { background: var(--success); box-shadow: 0 0 0 4px var(--success-soft); }
+    .dot.err { background: var(--danger); box-shadow: 0 0 0 4px var(--danger-soft); }
+
+    /* Main */
+    .main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 16, 32, 0.55);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    [data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.78); }
+
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .topbar h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-sub { font-size: 12px; color: var(--muted); }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .menu-btn {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+    .btn:hover { background: var(--panel-hover); transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; }
+    .btn-danger { color: var(--danger); border-color: rgba(244, 63, 94, 0.35); }
+    .btn-danger:hover { background: var(--danger-soft); }
+    .btn-success { color: var(--success); border-color: rgba(16, 185, 129, 0.35); }
+    .btn-success:hover { background: var(--success-soft); }
+
+    .content {
+      padding: 22px 24px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-width: 1360px;
+      width: 100%;
+    }
+
+    .banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-soft);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      font-size: 12.5px;
+    }
+
+    /* Grids & Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title { margin: 0; font-size: 14.5px; font-weight: 700; }
+    .card-sub { font-size: 12px; color: var(--muted); }
+
+    .kpi-label { font-size: 12px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; }
+    .kpi-value { font-size: 28px; font-weight: 800; margin: 6px 0 4px; letter-spacing: -0.02em; }
+    .kpi-meta { font-size: 11.5px; color: var(--muted); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .b-success { background: var(--success-soft); color: var(--success); }
+    .b-warning { background: var(--warning-soft); color: var(--warning); }
+    .b-danger { background: var(--danger-soft); color: var(--danger); }
+    .b-info { background: var(--info-soft); color: var(--info); }
+    .b-muted { background: rgba(148, 163, 184, 0.14); color: var(--muted); }
+
+    /* Bars */
+    .meter { margin-bottom: 12px; }
+    .meter:last-child { margin-bottom: 0; }
+    .meter-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 5px;
+    }
+    .bar {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+    }
+    .bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary), #38bdf8);
+      transition: width 0.35s ease;
+    }
+    .bar > span.warn { background: linear-gradient(90deg, #f59e0b, #f97316); }
+    .bar > span.crit { background: linear-gradient(90deg, #f43f5e, #e11d48); }
+
+    /* Toolbar & Inputs */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .input, .select, .textarea {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-size: 13px;
+    }
+    .input { min-width: 220px; }
+    .textarea { width: 100%; min-height: 76px; resize: vertical; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: start;
+      vertical-align: middle;
+    }
+    th { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: var(--panel-hover); }
+
+    /* Lists */
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+    }
+    .list-item strong { display: block; font-size: 13.5px; }
+    .list-item small { color: var(--muted); font-size: 11.5px; }
+
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .view { display: none; flex-direction: column; gap: 16px; }
+    .view.active { display: flex; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.62);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal h2 { margin: 0; font-size: 16px; }
+    .field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      inset-inline-end: 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      font-size: 12.5px;
+      display: none;
+      z-index: 120;
+    }
+    .toast.show { display: block; }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 20px; }
+
+    /* Mobile */
+    .backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.5);
+      z-index: 35;
+    }
+    @media (max-width: 900px) {
+      .sidebar {
+        position: fixed;
+        inset-inline-start: 0;
+        transform: translateX(100%);
+      }
+      html[dir="ltr"] .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0) !important; }
+      .backdrop.open { display: block; }
+      .menu-btn { display: inline-grid; place-items: center; }
+      .content { padding: 16px; }
+      .topbar { padding: 12px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link" data-i18n="skip">پرش به محتوای اصلی</a>
+
+  <div class="app">
+    <div class="backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="منوی اصلی">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">A</div>
+        <div class="brand-text">
+          <strong>Agent Control</strong>
+          <span data-i18n="brandSub">پلتفرم مدیریت ایجنت‌ها</span>
+        </div>
+      </div>
+
+      <nav class="nav" role="navigation" aria-label="بخش‌های داشبورد">
+        <button data-view="overview" aria-current="page">
+          <span class="nav-ico" aria-hidden="true">◉</span>
+          <span data-i18n="navOverview">نمای کلی</span>
+        </button>
+        <button data-view="agents">
+          <span class="nav-ico" aria-hidden="true">◈</span>
+          <span data-i18n="navAgents">ایجنت‌ها</span>
+        </button>
+        <button data-view="tasks">
+          <span class="nav-ico" aria-hidden="true">▤</span>
+          <span data-i18n="navTasks">تسک‌ها و اجراها</span>
+        </button>
+        <button data-view="logs">
+          <span class="nav-ico" aria-hidden="true">⚑</span>
+          <span data-i18n="navLogs">لاگ‌ها و هشدارها</span>
+        </button>
+        <button data-view="models">
+          <span class="nav-ico" aria-hidden="true">⬡</span>
+          <span data-i18n="navModels">مدل‌ها و تنظیمات</span>
+        </button>
+        <button data-view="plugins">
+          <span class="nav-ico" aria-hidden="true">⊞</span>
+          <span data-i18n="navPlugins">افزونه‌ها و مجوزها</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="conn-pill" role="status" aria-live="polite">
+          <span class="dot" id="connDot"></span>
+          <span id="connLabel" data-i18n="modeDemo">حالت پیش‌نمایش</span>
+        </div>
+        <button class="btn" id="openTokenBtn" type="button" style="justify-content:center">
+          <span aria-hidden="true">🔑</span>
+          <span data-i18n="connectApi">اتصال با توکن API</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" id="menuBtn" type="button" aria-label="بازکردن منو">☰</button>
+          <div>
+            <h1 id="pageTitle" data-i18n="navOverview">نمای کلی</h1>
+            <div class="topbar-sub" id="lastRefresh">—</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn" id="refreshBtn" type="button" aria-label="به‌روزرسانی داده‌ها">
+            <span aria-hidden="true">↻</span>
+            <span data-i18n="refresh">به‌روزرسانی</span>
+          </button>
+          <button class="btn" id="langBtn" type="button" aria-label="تغییر زبان">EN</button>
+          <button class="btn" id="themeBtn" type="button" aria-label="تغییر پوسته">☀</button>
+        </div>
+      </header>
+
+      <main class="content" id="main-content" role="main" tabindex="-1">
+        <div class="banner" id="demoBanner">
+          <span data-i18n="demoHint">در حال نمایش داده‌های پیش‌نمایش هستید. برای اتصال زنده به API، توکن Bearer خود را ثبت کنید.</span>
+          <button class="btn btn-primary btn-sm" id="bannerConnectBtn" type="button" data-i18n="connectNow">اتصال زنده</button>
+        </div>
+
+        <!-- 1. Overview -->
+        <section class="view active" id="view-overview" aria-label="نمای کلی">
+          <div class="kpi-grid">
+            <div class="card">
+              <div class="kpi-label"><span data-i18n="kpiHealth">سلامت سیستم</span><span class="badge b-success" id="kpiHealthBadge">OK</span></div>
+              <div class="kpi-value" id="kpiHealthVal">99.9%</div>
+              <div class="kpi-meta" id="kpiDbMeta">Database: ok</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label"><span data-i18n="kpiAgents">ایجنت‌های فعال</span><span aria-hidden="true">◈</span></div>
+              <div class="kpi-value" id="kpiAgentsVal">0</div>
+              <div class="kpi-meta" id="kpiAgentsMeta">—</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label"><span data-i18n="kpiQueue">عمق صف</span><span aria-hidden="true">▤</span></div>
+              <div class="kpi-value" id="kpiQueueVal">0</div>
+              <div class="kpi-meta" id="kpiQueueMeta">—</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label"><span data-i18n="kpiLatency">میانگین زمان اجرا</span><span aria-hidden="true">⚡</span></div>
+              <div class="kpi-value" id="kpiLatencyVal">0 ms</div>
+              <div class="kpi-meta" id="kpiExecMeta">—</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="resTitle">مصرف منابع سیستم</h2>
+                  <div class="card-sub" data-i18n="resSub">CPU، حافظه، دیسک و توکن مدل‌ها</div>
+                </div>
+                <span class="badge b-info" id="cpuCoresBadge">—</span>
+              </div>
+              <div class="meter">
+                <div class="meter-top"><span data-i18n="ramLabel">حافظه RAM</span><span id="ramPctText">—</span></div>
+                <div class="bar"><span id="ramBar" style="width:0%"></span></div>
+              </div>
+              <div class="meter">
+                <div class="meter-top"><span data-i18n="diskLabel">فضای دیسک</span><span id="diskPctText">—</span></div>
+                <div class="bar"><span id="diskBar" style="width:0%"></span></div>
+              </div>
+              <div class="meter">
+                <div class="meter-top"><span data-i18n="tokensLabel">مصرف مدل (توکن)</span><span id="modelTokensText">0</span></div>
+                <div class="bar"><span id="modelBar" style="width:12%"></span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="recentAlertsTitle">هشدارهای اخیر</h2>
+                  <div class="card-sub" data-i18n="recentAlertsSub">وضعیت رخدادهای نیازمند توجه</div>
+                </div>
+                <span class="badge b-warning" id="alertCountBadge">0</span>
+              </div>
+              <div class="list" id="overviewAlertsList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Agents -->
+        <section class="view" id="view-agents" aria-label="مدیریت ایجنت‌ها">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" data-i18n="agentsTitle">فهرست و کنترل ایجنت‌ها</h2>
+                <div class="card-sub" data-i18n="agentsSub">ساخت، جست‌وجو و فعال/غیرفعال‌سازی ایجنت‌ها</div>
+              </div>
+              <button class="btn btn-primary" id="openNewAgentBtn" type="button">＋ <span data-i18n="newAgent">ایجنت جدید</span></button>
+            </div>
+            <div class="toolbar">
+              <input class="input" id="agentSearch" type="search" placeholder="جست‌وجوی ایجنت..." data-i18n-ph="searchAgent">
+              <select class="select" id="agentStatusFilter" aria-label="فیلتر وضعیت">
+                <option value="all" data-i18n="filterAll">همه وضعیت‌ها</option>
+                <option value="enabled" data-i18n="stEnabled">فعال</option>
+                <option value="disabled" data-i18n="stDisabled">غیرفعال</option>
+                <option value="archived" data-i18n="stArchived">بایگانی</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="colName">نام</th>
+                    <th data-i18n="colStatus">وضعیت</th>
+                    <th data-i18n="colActiveExec">اجرای فعال</th>
+                    <th data-i18n="colTasks">تسک‌ها</th>
+                    <th data-i18n="colActions">عملیات</th>
+                  </tr>
+                </thead>
+                <tbody id="agentsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Tasks & Live Executions -->
+        <section class="view" id="view-tasks" aria-label="مدیریت تسک‌ها و اجراهای زنده">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" data-i18n="runningExecTitle">اجراهای زنده (Live Executions)</h2>
+                <div class="card-sub" data-i18n="runningExecSub">پایش لحظه‌ای Taskهای در حال اجرا</div>
+              </div>
+              <button class="btn btn-primary" id="openNewTaskBtn" type="button">＋ <span data-i18n="newTask">تسک جدید</span></button>
+            </div>
+            <div class="list" id="runningExecsList"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" data-i18n="retriesTitle">تسک‌های Retry شده و زمان‌بندی‌شده</h2>
+                <div class="card-sub" data-i18n="retriesSub">پیگیری تلاش‌های مجدد و وضعیت صف</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="colTaskId">شناسه تسک</th>
+                    <th data-i18n="colStatus">وضعیت</th>
+                    <th data-i18n="colAttempts">تعداد تلاش</th>
+                    <th data-i18n="colNextAttempt">تلاش بعدی</th>
+                  </tr>
+                </thead>
+                <tbody id="retriedTasksBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Logs, Failures & Alerts -->
+        <section class="view" id="view-logs" aria-label="لاگ‌ها، خطاها و هشدارها">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="failuresTitle">گزارش خطاها و اجراهای ناموفق</h2>
+                  <div class="card-sub" data-i18n="failuresSub">اطلاعات حساس به‌صورت خودکار سانسور می‌شوند</div>
+                </div>
+              </div>
+              <div class="list" id="failuresList"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="alertsTitle">مدیریت هشدارها</h2>
+                  <div class="card-sub" data-i18n="alertsSub">تأیید و پیگیری Notification Eventها</div>
+                </div>
+              </div>
+              <div class="list" id="alertsManageList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Models & Settings -->
+        <section class="view" id="view-models" aria-label="مدل‌ها و تنظیمات">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="providersTitle">ارائه‌دهندگان مدل (Model Providers)</h2>
+                  <div class="card-sub" data-i18n="providersSub">Ollama محلی و زنجیره Fallback</div>
+                </div>
+              </div>
+              <div class="list" id="providersList"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="settingsTitle">تنظیمات اتصال و ظاهر</h2>
+                  <div class="card-sub" data-i18n="settingsSub">به‌صورت محلی در مرورگر ذخیره می‌شود</div>
+                </div>
+              </div>
+              <div class="field">
+                <label for="apiBaseInput" data-i18n="apiBaseLabel">آدرس پایه API</label>
+                <input class="input mono" id="apiBaseInput" type="text" placeholder="Current origin">
+              </div>
+              <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap">
+                <button class="btn btn-primary" id="saveSettingsBtn" type="button" data-i18n="save">ذخیره تنظیمات</button>
+                <button class="btn btn-danger" id="disconnectBtn" type="button" data-i18n="disconnect">قطع اتصال توکن</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. Plugins & Permissions -->
+        <section class="view" id="view-plugins" aria-label="افزونه‌ها و مجوزها">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" data-i18n="pluginsTitle">افزونه‌های نصب‌شده و Permission Broker</h2>
+                <div class="card-sub" data-i18n="pluginsSub">کنترل صریح دسترسی برای Tool، Connector، Trigger و Provider</div>
+              </div>
+            </div>
+            <div class="list" id="pluginsList"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Token Modal -->
+  <div class="modal-backdrop" id="tokenModal" role="dialog" aria-modal="true" aria-labelledby="tokenModalTitle">
+    <div class="modal">
+      <h2 id="tokenModalTitle" data-i18n="connectApi">اتصال با توکن API</h2>
+      <div class="field">
+        <label for="tokenInput" data-i18n="tokenLabel">توکن Bearer (فقط در session مرورگر ذخیره می‌شود)</label>
+        <input class="input mono" id="tokenInput" type="password" placeholder="Paste bearer token...">
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="cancelTokenBtn" type="button" data-i18n="cancel">انصراف</button>
+        <button class="btn btn-primary" id="saveTokenBtn" type="button" data-i18n="connect">اتصال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Agent Modal -->
+  <div class="modal-backdrop" id="newAgentModal" role="dialog" aria-modal="true" aria-labelledby="newAgentTitle">
+    <div class="modal">
+      <h2 id="newAgentTitle" data-i18n="newAgent">ایجنت جدید</h2>
+      <div class="field">
+        <label for="newAgentName" data-i18n="colName">نام</label>
+        <input class="input" id="newAgentName" type="text" placeholder="research-assistant">
+      </div>
+      <div class="field">
+        <label for="newAgentDesc" data-i18n="colDesc">توضیحات</label>
+        <textarea class="textarea" id="newAgentDesc" placeholder="..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="cancelAgentBtn" type="button" data-i18n="cancel">انصراف</button>
+        <button class="btn btn-primary" id="createAgentBtn" type="button" data-i18n="create">ساخت</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Task Modal -->
+  <div class="modal-backdrop" id="newTaskModal" role="dialog" aria-modal="true" aria-labelledby="newTaskTitle">
+    <div class="modal">
+      <h2 id="newTaskTitle" data-i18n="newTask">تسک جدید</h2>
+      <div class="field">
+        <label for="newTaskAgent" data-i18n="selectAgent">انتخاب ایجنت</label>
+        <select class="select" id="newTaskAgent"></select>
+      </div>
+      <div class="field">
+        <label for="newTaskType" data-i18n="taskTypeLabel">نوع تسک</label>
+        <input class="input" id="newTaskType" type="text" value="default">
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="cancelTaskBtn" type="button" data-i18n="cancel">انصراف</button>
+        <button class="btn btn-primary" id="createTaskBtn" type="button" data-i18n="create">ساخت</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const I18N = {
+        fa: {
+          skip: "پرش به محتوای اصلی",
+          brandSub: "پلتفرم مدیریت ایجنت‌ها",
+          navOverview: "نمای کلی",
+          navAgents: "ایجنت‌ها",
+          navTasks: "تسک‌ها و اجراها",
+          navLogs: "لاگ‌ها و هشدارها",
+          navModels: "مدل‌ها و تنظیمات",
+          navPlugins: "افزونه‌ها و مجوزها",
+          modeDemo: "حالت پیش‌نمایش",
+          modeLive: "متصل به API",
+          modeErr: "خطا در اتصال",
+          connectApi: "اتصال با توکن API",
+          connectNow: "اتصال زنده",
+          refresh: "به‌روزرسانی",
+          demoHint: "در حال نمایش داده‌های پیش‌نمایش هستید. برای اتصال زنده به API، توکن Bearer خود را ثبت کنید.",
+          kpiHealth: "سلامت سیستم",
+          kpiAgents: "ایجنت‌های فعال",
+          kpiQueue: "عمق صف",
+          kpiLatency: "میانگین زمان اجرا",
+          resTitle: "مصرف منابع سیستم",
+          resSub: "CPU، حافظه، دیسک و توکن مدل‌ها",
+          ramLabel: "حافظه RAM",
+          diskLabel: "فضای دیسک",
+          tokensLabel: "مصرف مدل (توکن)",
+          recentAlertsTitle: "هشدارهای اخیر",
+          recentAlertsSub: "وضعیت رخدادهای نیازمند توجه",
+          agentsTitle: "فهرست و کنترل ایجنت‌ها",
+          agentsSub: "ساخت، جست‌وجو و فعال/غیرفعال‌سازی ایجنت‌ها",
+          newAgent: "ایجنت جدید",
+          searchAgent: "جست‌وجوی ایجنت...",
+          filterAll: "همه وضعیت‌ها",
+          stEnabled: "فعال",
+          stDisabled: "غیرفعال",
+          stArchived: "بایگانی",
+          colName: "نام",
+          colDesc: "توضیحات",
+          colStatus: "وضعیت",
+          colActiveExec: "اجرای فعال",
+          colTasks: "تسک‌ها",
+          colActions: "عملیات",
+          runningExecTitle: "اجراهای زنده (Live Executions)",
+          runningExecSub: "پایش لحظه‌ای Taskهای در حال اجرا",
+          newTask: "تسک جدید",
+          retriesTitle: "تسک‌های Retry شده و زمان‌بندی‌شده",
+          retriesSub: "پیگیری تلاش‌های مجدد و وضعیت صف",
+          colTaskId: "شناسه تسک",
+          colAttempts: "تعداد تلاش",
+          colNextAttempt: "تلاش بعدی",
+          failuresTitle: "گزارش خطاها و اجراهای ناموفق",
+          failuresSub: "اطلاعات حساس به‌صورت خودکار سانسور می‌شوند",
+          alertsTitle: "مدیریت هشدارها",
+          alertsSub: "تأیید و پیگیری Notification Eventها",
+          providersTitle: "ارائه‌دهندگان مدل (Model Providers)",
+          providersSub: "Ollama محلی و زنجیره Fallback",
+          settingsTitle: "تنظیمات اتصال و ظاهر",
+          settingsSub: "به‌صورت محلی در مرورگر ذخیره می‌شود",
+          apiBaseLabel: "آدرس پایه API",
+          tokenLabel: "توکن Bearer (فقط در session مرورگر ذخیره می‌شود)",
+          save: "ذخیره تنظیمات",
+          disconnect: "قطع اتصال توکن",
+          pluginsTitle: "افزونه‌های نصب‌شده و Permission Broker",
+          pluginsSub: "کنترل صریح دسترسی برای Tool، Connector، Trigger و Provider",
+          cancel: "انصراف",
+          connect: "اتصال",
+          create: "ساخت",
+          selectAgent: "انتخاب ایجنت",
+          taskTypeLabel: "نوع تسک",
+          ack: "تأیید",
+          acked: "تأییدشده",
+          enable: "فعال‌سازی",
+          disable: "غیرفعال‌سازی",
+          empty: "موردی یافت نشد.",
+          saved: "تنظیمات ذخیره شد.",
+        },
+        en: {
+          skip: "Skip to main content",
+          brandSub: "Agent Management Platform",
+          navOverview: "Overview",
+          navAgents: "Agents",
+          navTasks: "Tasks & Executions",
+          navLogs: "Logs & Alerts",
+          navModels: "Models & Settings",
+          navPlugins: "Plugins & Permissions",
+          modeDemo: "Preview mode",
+          modeLive: "Connected to API",
+          modeErr: "Connection error",
+          connectApi: "Connect API Token",
+          connectNow: "Connect Live",
+          refresh: "Refresh",
+          demoHint: "Showing preview data. Add your Bearer token to connect live to the API.",
+          kpiHealth: "System Health",
+          kpiAgents: "Active Agents",
+          kpiQueue: "Queue Depth",
+          kpiLatency: "Avg Execution Time",
+          resTitle: "System Resources",
+          resSub: "CPU, RAM, disk, and model tokens",
+          ramLabel: "Memory (RAM)",
+          diskLabel: "Disk Usage",
+          tokensLabel: "Model Usage (Tokens)",
+          recentAlertsTitle: "Recent Alerts",
+          recentAlertsSub: "Events needing attention",
+          agentsTitle: "Agents List & Control",
+          agentsSub: "Create, filter, enable, and disable agents",
+          newAgent: "New Agent",
+          searchAgent: "Search agents...",
+          filterAll: "All statuses",
+          stEnabled: "Enabled",
+          stDisabled: "Disabled",
+          stArchived: "Archived",
+          colName: "Name",
+          colDesc: "Description",
+          colStatus: "Status",
+          colActiveExec: "Active Exec",
+          colTasks: "Tasks",
+          colActions: "Actions",
+          runningExecTitle: "Live Executions",
+          runningExecSub: "Real-time monitor for active tasks",
+          newTask: "New Task",
+          retriesTitle: "Retried & Scheduled Tasks",
+          retriesSub: "Track retries and queue status",
+          colTaskId: "Task ID",
+          colAttempts: "Attempts",
+          colNextAttempt: "Next Attempt",
+          failuresTitle: "Failures & Error Report",
+          failuresSub: "Sensitive values are automatically redacted",
+          alertsTitle: "Alerts Manager",
+          alertsSub: "Acknowledge and track notification events",
+          providersTitle: "Model Providers",
+          providersSub: "Local Ollama and fallback chain",
+          settingsTitle: "Connection & Appearance",
+          settingsSub: "Stored locally in your browser",
+          apiBaseLabel: "API Base URL",
+          tokenLabel: "Bearer Token (stored in sessionStorage only)",
+          save: "Save Settings",
+          disconnect: "Disconnect Token",
+          pluginsTitle: "Installed Plugins & Permission Broker",
+          pluginsSub: "Explicit consent for Tool, Connector, Trigger, and Provider extensions",
+          cancel: "Cancel",
+          connect: "Connect",
+          create: "Create",
+          selectAgent: "Select Agent",
+          taskTypeLabel: "Task Type",
+          ack: "Acknowledge",
+          acked: "Acknowledged",
+          enable: "Enable",
+          disable: "Disable",
+          empty: "No items found.",
+          saved: "Settings saved.",
+        }
+      };
+
+      const DEMO_DATA = {
+        metrics: {
+          health: { status: "ok", database: "ok" },
+          agents: { total: 3, by_status: { enabled: 2, disabled: 1, archived: 0 } },
+          queue: { depth: 4, total_tasks: 28 },
+          executions: { by_state: { running: 2, succeeded: 23, failed: 3, cancelled: 0 }, avg_duration_ms: 412, max_duration_ms: 2150 },
+        },
+        resources: {
+          cpu: { logical_cores: 8 },
+          memory: { used_percent: 48.2 },
+          disk: { used_percent: 61.5 },
+          models: {
+            total_calls: 142,
+            total_tokens: 48200,
+            by_model: [
+              { provider: "ollama", model: "llama3.2", calls: 118, total_tokens: 39100, errors: 1 },
+              { provider: "fallback", model: "mock-backup", calls: 24, total_tokens: 9100, errors: 0 },
+            ],
+          },
+        },
+        agents: [
+          { agent_id: "ag-research", name: "research-agent", status: "enabled", active_executions: 1, tasks: { queued: 2, running: 1, succeeded: 12, failed: 1 } },
+          { agent_id: "ag-coder", name: "code-reviewer", status: "enabled", active_executions: 1, tasks: { queued: 1, running: 1, succeeded: 9, failed: 1 } },
+          { agent_id: "ag-report", name: "weekly-reporter", status: "disabled", active_executions: 0, tasks: { queued: 1, running: 0, succeeded: 2, failed: 1 } },
+        ],
+        running_executions: [
+          { execution_id: "exec-901a", task_id: "task-210", agent_id: "ag-research", worker_id: "worker-1", elapsed_ms: 4200 },
+          { execution_id: "exec-902b", task_id: "task-211", agent_id: "ag-coder", worker_id: "worker-2", elapsed_ms: 11800 },
+        ],
+        failures: {
+          failed_executions: [
+            { execution_id: "exec-844", task_id: "task-198", attempt_number: 3, duration_ms: 5120, error: { message: "Upstream timeout (api_key=[REDACTED])" } },
+          ],
+          retried_tasks: [
+            { task_id: "task-204", status: "queued", attempts_used: 2, next_attempt_at: "in 15s" },
+          ],
+        },
+        alerts: [
+          { event_id: "al-1", rule_name: "queue_depth_high", severity: "warning", message: "Queue depth reached soft threshold.", acknowledged: false },
+          { event_id: "al-2", rule_name: "execution_failures_high", severity: "critical", message: "Repeated failure detected on task-198.", acknowledged: false },
+        ],
+        plugins: [
+          { plugin_id: "agent.sample-echo", name: "Sample Echo Tool", version: "1.0.0", types: ["tool", "trigger"], state: "enabled", perms: { "tool.echo": true } },
+          { plugin_id: "agent.ollama-local", name: "Ollama Local Provider", version: "1.2.0", types: ["ai_provider"], state: "enabled", perms: { "network.local": true } },
+          { plugin_id: "agent.web-connector", name: "Webhook Connector", version: "0.9.0", types: ["connector", "ui_extension"], state: "disabled", perms: { "network.outbound": false } },
+        ],
+      };
+
+      const state = {
+        lang: localStorage.getItem("agent_ui_lang") || "fa",
+        theme: localStorage.getItem("agent_ui_theme") || "dark",
+        apiBase: localStorage.getItem("agent_ui_api_base") || "",
+        token: sessionStorage.getItem("agent_ui_token") || "",
+        view: "overview",
+        live: false,
+        data: structuredClone(DEMO_DATA),
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const t = (key) => (I18N[state.lang] && I18N[state.lang][key]) || key;
+
+      function toast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        setTimeout(() => el.classList.remove("show"), 2600);
+      }
+
+      function applyLocaleAndTheme() {
+        document.documentElement.lang = state.lang;
+        document.documentElement.dir = state.lang === "fa" ? "rtl" : "ltr";
+        document.documentElement.setAttribute("data-theme", state.theme);
+        $("langBtn").textContent = state.lang === "fa" ? "EN" : "FA";
+        $("themeBtn").textContent = state.theme === "dark" ? "☀" : "☾";
+
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          el.textContent = t(el.dataset.i18n);
+        });
+        document.querySelectorAll("[data-i18n-ph]").forEach((el) => {
+          el.placeholder = t(el.dataset.i18nPh);
+        });
+        setView(state.view);
+        updateConnectionBadge();
+      }
+
+      function updateConnectionBadge() {
+        const dot = $("connDot");
+        const label = $("connLabel");
+        dot.classList.remove("live", "err");
+        if (state.live) {
+          dot.classList.add("live");
+          label.textContent = t("modeLive");
+          $("demoBanner").style.display = "none";
+        } else {
+          label.textContent = state.token ? t("modeErr") : t("modeDemo");
+          if (state.token) dot.classList.add("err");
+          $("demoBanner").style.display = "flex";
+        }
+      }
+
+      function setView(view) {
+        state.view = view;
+        document.querySelectorAll(".view").forEach((s) => s.classList.remove("active"));
+        const target = $(`view-${view}`);
+        if (target) target.classList.add("active");
+        document.querySelectorAll(".nav button").forEach((b) => {
+          if (b.dataset.view === view) b.setAttribute("aria-current", "page");
+          else b.removeAttribute("aria-current");
+        });
+        const titleMap = {
+          overview: "navOverview",
+          agents: "navAgents",
+          tasks: "navTasks",
+          logs: "navLogs",
+          models: "navModels",
+          plugins: "navPlugins",
+        };
+        $("pageTitle").textContent = t(titleMap[view] || "navOverview");
+        $("sidebar").classList.remove("open");
+        $("sidebarBackdrop").classList.remove("open");
+      }
+
+      async function apiFetch(path, options = {}) {
+        const base = state.apiBase ? state.apiBase.replace(/\/$/, "") : "";
+        const headers = {
+          "Content-Type": "application/json",
+          ...(options.headers || {}),
+        };
+        if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+        const res = await fetch(`${base}${path}`, { ...options, headers });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      }
+
+      async function loadData() {
+        if (!state.token) {
+          state.live = false;
+          renderAll();
+          $("lastRefresh").textContent = new Date().toLocaleTimeString();
+          return;
+        }
+        try {
+          const [metrics, agentsSnap, failures, alerts, resources] = await Promise.all([
+            apiFetch("/api/v1/metrics"),
+            apiFetch("/api/v1/observability/agents"),
+            apiFetch("/api/v1/observability/failures"),
+            apiFetch("/api/v1/observability/alerts"),
+            apiFetch("/api/v1/observability/resources"),
+          ]);
+          state.data.metrics = metrics;
+          state.data.agents = agentsSnap.agents || [];
+          state.data.running_executions = agentsSnap.running_executions || [];
+          state.data.failures = failures;
+          state.data.alerts = alerts.events || [];
+          state.data.resources = resources;
+          state.live = true;
+        } catch (err) {
+          state.live = false;
+          toast(`API: ${err.message}`);
+        }
+        updateConnectionBadge();
+        $("lastRefresh").textContent = new Date().toLocaleTimeString();
+        renderAll();
+      }
+
+      function statusBadge(status) {
+        const cls =
+          status === "enabled" || status === "ok" || status === "succeeded" ? "b-success" :
+          status === "warning" || status === "queued" || status === "running" ? "b-warning" :
+          status === "failed" || status === "critical" ? "b-danger" : "b-muted";
+        return `<span class="badge ${cls}">${status}</span>`;
+      }
+
+      function renderOverview() {
+        const m = state.data.metrics;
+        const r = state.data.resources;
+        $("kpiHealthBadge").textContent = (m.health?.status || "ok").toUpperCase();
+        $("kpiHealthVal").textContent = m.health?.status === "ok" ? "Healthy" : "Degraded";
+        $("kpiDbMeta").textContent = `Database: ${m.health?.database || "unknown"}`;
+        $("kpiAgentsVal").textContent = m.agents?.by_status?.enabled ?? 0;
+        $("kpiAgentsMeta").textContent = `Total: ${m.agents?.total ?? 0}`;
+        $("kpiQueueVal").textContent = m.queue?.depth ?? 0;
+        $("kpiQueueMeta").textContent = `Tasks: ${m.queue?.total_tasks ?? 0}`;
+        $("kpiLatencyVal").textContent = `${Math.round(m.executions?.avg_duration_ms ?? 0)} ms`;
+        $("kpiExecMeta").textContent = `Max: ${Math.round(m.executions?.max_duration_ms ?? 0)} ms`;
+
+        const ramPct = r.memory?.used_percent ?? 0;
+        const diskPct = r.disk?.used_percent ?? 0;
+        $("cpuCoresBadge").textContent = `${r.cpu?.logical_cores ?? "?"} cores`;
+        $("ramPctText").textContent = r.memory?.used_percent != null ? `${ramPct}%` : "N/A";
+        $("diskPctText").textContent = r.disk?.used_percent != null ? `${diskPct}%` : "N/A";
+        $("ramBar").style.width = `${Math.min(100, ramPct)}%`;
+        $("ramBar").className = ramPct > 85 ? "crit" : ramPct > 70 ? "warn" : "";
+        $("diskBar").style.width = `${Math.min(100, diskPct)}%`;
+        $("diskBar").className = diskPct > 85 ? "crit" : diskPct > 70 ? "warn" : "";
+        $("modelTokensText").textContent = (r.models?.total_tokens ?? 0).toLocaleString();
+
+        const unacked = (state.data.alerts || []).filter((a) => !a.acknowledged);
+        $("alertCountBadge").textContent = unacked.length;
+        $("overviewAlertsList").innerHTML = unacked.length
+          ? unacked.slice(0, 4).map((a) => `
+              <div class="list-item">
+                <div>
+                  <strong>${a.rule_name}</strong>
+                  <small>${a.message}</small>
+                </div>
+                ${statusBadge(a.severity)}
+              </div>`).join("")
+          : `<div class="empty">${t("empty")}</div>`;
+      }
+
+      function renderAgents() {
+        const q = $("agentSearch").value.trim().toLowerCase();
+        const sf = $("agentStatusFilter").value;
+        const rows = (state.data.agents || []).filter((a) => {
+          if (sf !== "all" && a.status !== sf) return false;
+          if (q && !a.name.toLowerCase().includes(q) && !a.agent_id.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        $("agentsTableBody").innerHTML = rows.length
+          ? rows.map((a) => {
+              const totalTasks = Object.values(a.tasks || {}).reduce((acc, v) => acc + v, 0);
+              const nextStatus = a.status === "enabled" ? "disabled" : "enabled";
+              const actionLabel = a.status === "enabled" ? t("disable") : t("enable");
+              return `<tr>
+                <td><strong>${a.name}</strong><div class="mono" style="color:var(--muted)">${a.agent_id}</div></td>
+                <td>${statusBadge(a.status)}</td>
+                <td>${a.active_executions ?? 0}</td>
+                <td>${totalTasks}</td>
+                <td>
+                  <button class="btn btn-sm" data-toggle-agent="${a.agent_id}" data-next="${nextStatus}">${actionLabel}</button>
+                </td>
+              </tr>`;
+            }).join("")
+          : `<tr><td colspan="5" class="empty">${t("empty")}</td></tr>`;
+
+        $("newTaskAgent").innerHTML = (state.data.agents || [])
+          .map((a) => `<option value="${a.agent_id}">${a.name}</option>`).join("");
+      }
+
+      function renderTasks() {
+        const running = state.data.running_executions || [];
+        $("runningExecsList").innerHTML = running.length
+          ? running.map((ex) => `
+              <div class="list-item">
+                <div>
+                  <strong class="mono">${ex.execution_id}</strong>
+                  <small>Task: ${ex.task_id} · Agent: ${ex.agent_id} · Worker: ${ex.worker_id || "—"}</small>
+                </div>
+                <span class="badge b-info">${Math.round((ex.elapsed_ms || 0) / 1000)}s</span>
+              </div>`).join("")
+          : `<div class="empty">${t("empty")}</div>`;
+
+        const retried = state.data.failures?.retried_tasks || [];
+        $("retriedTasksBody").innerHTML = retried.length
+          ? retried.map((rt) => `
+              <tr>
+                <td class="mono">${rt.task_id}</td>
+                <td>${statusBadge(rt.status)}</td>
+                <td>${rt.attempts_used}</td>
+                <td>${rt.next_attempt_at || "—"}</td>
+              </tr>`).join("")
+          : `<tr><td colspan="4" class="empty">${t("empty")}</td></tr>`;
+      }
+
+      function renderLogs() {
+        const fails = state.data.failures?.failed_executions || [];
+        $("failuresList").innerHTML = fails.length
+          ? fails.map((f) => `
+              <div class="list-item">
+                <div>
+                  <strong class="mono">${f.execution_id}</strong>
+                  <small>${(f.error && f.error.message) || JSON.stringify(f.error || {})}</small>
+                </div>
+                <span class="badge b-danger">#${f.attempt_number}</span>
+              </div>`).join("")
+          : `<div class="empty">${t("empty")}</div>`;
+
+        const alerts = state.data.alerts || [];
+        $("alertsManageList").innerHTML = alerts.length
+          ? alerts.map((a) => `
+              <div class="list-item">
+                <div>
+                  <strong>${a.rule_name} ${statusBadge(a.severity)}</strong>
+                  <small>${a.message}</small>
+                </div>
+                ${a.acknowledged
+                  ? `<span class="badge b-success">${t("acked")}</span>`
+                  : `<button class="btn btn-sm btn-success" data-ack="${a.event_id}">${t("ack")}</button>`}
+              </div>`).join("")
+          : `<div class="empty">${t("empty")}</div>`;
+      }
+
+      function renderModels() {
+        const models = state.data.resources?.models?.by_model || [];
+        $("providersList").innerHTML = models.length
+          ? models.map((m) => `
+              <div class="list-item">
+                <div>
+                  <strong>${m.provider} / ${m.model}</strong>
+                  <small>Calls: ${m.calls} · Tokens: ${m.total_tokens.toLocaleString()} · Errors: ${m.errors}</small>
+                </div>
+                ${statusBadge(m.errors > 2 ? "warning" : "ok")}
+              </div>`).join("")
+          : `<div class="empty">${t("empty")}</div>`;
+        $("apiBaseInput").value = state.apiBase;
+      }
+
+      function renderPlugins() {
+        const plugins = state.data.plugins || [];
+        $("pluginsList").innerHTML = plugins.map((p) => {
+          const typeChips = p.types.map((tp) => `<span class="badge b-info">${tp}</span>`).join("");
+          const permBtns = Object.entries(p.perms).map(([perm, ok]) =>
+            `<button class="btn btn-sm ${ok ? "btn-success" : "btn-danger"}" data-plugin="${p.plugin_id}" data-perm="${perm}">${perm}: ${ok ? "✓" : "✕"}</button>`
+          ).join(" ");
+          return `<div class="list-item" style="flex-wrap:wrap">
+            <div>
+              <strong>${p.name} <span class="mono" style="color:var(--muted)">v${p.version}</span></strong>
+              <div class="chips" style="margin-top:6px">${typeChips} ${statusBadge(p.state)}</div>
+            </div>
+            <div class="chips">${permBtns}</div>
+          </div>`;
+        }).join("");
+      }
+
+      function renderAll() {
+        renderOverview();
+        renderAgents();
+        renderTasks();
+        renderLogs();
+        renderModels();
+        renderPlugins();
+      }
+
+      // Events
+      document.querySelectorAll(".nav button").forEach((b) => {
+        b.addEventListener("click", () => setView(b.dataset.view));
+      });
+      $("menuBtn").addEventListener("click", () => {
+        $("sidebar").classList.toggle("open");
+        $("sidebarBackdrop").classList.toggle("open");
+      });
+      $("sidebarBackdrop").addEventListener("click", () => {
+        $("sidebar").classList.remove("open");
+        $("sidebarBackdrop").classList.remove("open");
+      });
+      $("langBtn").addEventListener("click", () => {
+        state.lang = state.lang === "fa" ? "en" : "fa";
+        localStorage.setItem("agent_ui_lang", state.lang);
+        applyLocaleAndTheme();
+      });
+      $("themeBtn").addEventListener("click", () => {
+        state.theme = state.theme === "dark" ? "light" : "dark";
+        localStorage.setItem("agent_ui_theme", state.theme);
+        applyLocaleAndTheme();
+      });
+      $("refreshBtn").addEventListener("click", loadData);
+      $("agentSearch").addEventListener("input", renderAgents);
+      $("agentStatusFilter").addEventListener("change", renderAgents);
+
+      // Modals
+      const openModal = (id) => $(id).classList.add("open");
+      const closeModal = (id) => $(id).classList.remove("open");
+      $("openTokenBtn").addEventListener("click", () => openModal("tokenModal"));
+      $("bannerConnectBtn").addEventListener("click", () => openModal("tokenModal"));
+      $("cancelTokenBtn").addEventListener("click", () => closeModal("tokenModal"));
+      $("saveTokenBtn").addEventListener("click", () => {
+        state.token = $("tokenInput").value.trim();
+        sessionStorage.setItem("agent_ui_token", state.token);
+        closeModal("tokenModal");
+        loadData();
+      });
+      $("disconnectBtn").addEventListener("click", () => {
+        state.token = "";
+        state.live = false;
+        sessionStorage.removeItem("agent_ui_token");
+        state.data = structuredClone(DEMO_DATA);
+        updateConnectionBadge();
+        renderAll();
+      });
+      $("saveSettingsBtn").addEventListener("click", () => {
+        state.apiBase = $("apiBaseInput").value.trim();
+        localStorage.setItem("agent_ui_api_base", state.apiBase);
+        toast(t("saved"));
+      });
+
+      $("openNewAgentBtn").addEventListener("click", () => openModal("newAgentModal"));
+      $("cancelAgentBtn").addEventListener("click", () => closeModal("newAgentModal"));
+      $("createAgentBtn").addEventListener("click", () => {
+        const name = $("newAgentName").value.trim();
+        if (!name) return;
+        state.data.agents.unshift({
+          agent_id: `ag-${Math.random().toString(36).slice(2, 7)}`,
+          name,
+          status: "enabled",
+          active_executions: 0,
+          tasks: { queued: 0, running: 0, succeeded: 0, failed: 0 },
+        });
+        $("newAgentName").value = "";
+        $("newAgentDesc").value = "";
+        closeModal("newAgentModal");
+        renderAll();
+        toast(name);
+      });
+
+      $("openNewTaskBtn").addEventListener("click", () => openModal("newTaskModal"));
+      $("cancelTaskBtn").addEventListener("click", () => closeModal("newTaskModal"));
+      $("createTaskBtn").addEventListener("click", () => {
+        const agentId = $("newTaskAgent").value;
+        const tid = `task-${Math.floor(Math.random() * 900 + 100)}`;
+        state.data.running_executions.unshift({
+          execution_id: `exec-${Math.random().toString(36).slice(2, 6)}`,
+          task_id: tid,
+          agent_id: agentId,
+          worker_id: "worker-1",
+          elapsed_ms: 0,
+        });
+        closeModal("newTaskModal");
+        renderAll();
+        toast(tid);
+      });
+
+      document.body.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        if (btn.dataset.toggleAgent) {
+          const ag = state.data.agents.find((x) => x.agent_id === btn.dataset.toggleAgent);
+          if (ag) {
+            ag.status = btn.dataset.next;
+            renderAll();
+          }
+        }
+        if (btn.dataset.ack) {
+          if (state.live) {
+            try { await apiFetch(`/api/v1/observability/alerts/${btn.dataset.ack}/acknowledge`, { method: "POST" }); } catch {}
+          }
+          const al = state.data.alerts.find((x) => x.event_id === btn.dataset.ack);
+          if (al) al.acknowledged = true;
+          renderAll();
+        }
+        if (btn.dataset.plugin && btn.dataset.perm) {
+          const p = state.data.plugins.find((x) => x.plugin_id === btn.dataset.plugin);
+          if (p) {
+            p.perms[btn.dataset.perm] = !p.perms[btn.dataset.perm];
+            renderPlugins();
+          }
+        }
+      });
+
+      applyLocaleAndTheme();
+      loadData();
+    })();
+  </script>
+</body>
+</html>

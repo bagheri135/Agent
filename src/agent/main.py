@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from agent import __version__
 from agent.api.agents import router as agents_router
 from agent.api.auth import TokenRegistry
+from agent.api.dashboard import router as dashboard_router
 from agent.api.errors import register_error_handlers
 from agent.api.executions import router as executions_router
 from agent.api.health import router as health_router
@@ -56,6 +57,7 @@ def create_app(
     app.add_middleware(CorrelationIdMiddleware)
     app.include_router(health_router)
     app.include_router(meta_router)
+    app.include_router(dashboard_router)
     app.include_router(metrics_router)
     app.include_router(observability_router)
     app.include_router(agents_router)
