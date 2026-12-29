@@ -390,3 +390,22 @@ class ModelProvider(Base):
     secret_ref_name: Mapped[str] = mapped_column(String(128), nullable=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+
+
+class Workspace(Base):
+    """Approved local project directory that file tools are strictly confined to."""
+
+    __tablename__ = "workspaces"
+    __table_args__ = (
+        CheckConstraint("length(name) BETWEEN 1 AND 64", name="ck_workspaces_name_length"),
+        CheckConstraint(
+            "length(root_path) BETWEEN 1 AND 500",
+            name="ck_workspaces_root_path_length",
+        ),
+        UniqueConstraint("name", name="uq_workspaces_name"),
+    )
+
+    workspace_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), nullable=False)
+    root_path: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)

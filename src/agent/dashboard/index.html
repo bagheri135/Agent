@@ -849,6 +849,70 @@
             </div>
             <div class="list" id="pluginsList"></div>
           </div>
+
+          <!-- Phase 02: Workspaces & File Approvals -->
+          <div class="card" style="margin-top:16px">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">پوشه‌های مجاز پروژه (Workspaces)</h2>
+                <div class="card-sub">دسترسی محدود به پوشه‌های تأیید‌شده؛ فایل‌های حساس مثل .env به‌صورت خودکار مسدود می‌شوند</div>
+              </div>
+            </div>
+            <div class="grid-2" style="grid-template-columns:1fr 2fr auto; gap:10px; align-items:end; margin-bottom:12px">
+              <div class="field" style="margin:0">
+                <label for="wsNameInput">نام Workspace</label>
+                <input class="input mono" id="wsNameInput" type="text" placeholder="my-app">
+              </div>
+              <div class="field" style="margin:0">
+                <label for="wsPathInput">مسیر پوشه روی سیستم</label>
+                <input class="input mono" id="wsPathInput" type="text" placeholder="C:\Projects\MyApp">
+              </div>
+              <button class="btn btn-primary" id="wsAddBtn" type="button">افزودن پوشه</button>
+            </div>
+            <div id="wsStatus" style="font-size:12px;color:var(--muted);margin-bottom:8px"></div>
+            <div class="list" id="workspacesList"></div>
+          </div>
+
+          <div class="card" id="wsExplorerCard" style="margin-top:16px; display:none">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">مرور و ویرایش امن فایل‌ها — <span class="mono" id="wsActiveName"></span></h2>
+                <div class="card-sub">تغییرات فقط پس از مشاهده Diff و تأیید دستی شما اعمال می‌شوند</div>
+              </div>
+              <button class="btn btn-sm" id="wsCloseExplorerBtn" type="button">بستن</button>
+            </div>
+            <div class="grid-2" style="grid-template-columns:1fr 1fr; gap:12px">
+              <div>
+                <div style="display:flex; gap:6px; margin-bottom:8px">
+                  <input class="input mono" id="wsSearchInput" type="text" placeholder="جست‌وجو در محتوای فایل‌ها...">
+                  <button class="btn btn-sm" id="wsSearchBtn" type="button">جست‌وجو</button>
+                  <button class="btn btn-sm" id="wsListBtn" type="button">لیست فایل‌ها</button>
+                </div>
+                <div class="list" id="wsFilesList" style="max-height:240px; overflow:auto"></div>
+              </div>
+              <div>
+                <div style="display:flex; gap:6px; margin-bottom:8px">
+                  <input class="input mono" id="wsFilePathInput" type="text" placeholder="مسیر نسبی فایل، مثلاً README.md">
+                  <button class="btn btn-sm" id="wsReadBtn" type="button">خواندن</button>
+                </div>
+                <textarea class="textarea mono" id="wsFileContent" rows="8" placeholder="محتوای فایل اینجا نمایش داده می‌شود یا محتوای جدید برای پیشنهاد تغییر بنویسید..."></textarea>
+                <div style="display:flex; justify-content:flex-end; margin-top:8px">
+                  <button class="btn btn-primary btn-sm" id="wsProposeWriteBtn" type="button">پیشنهاد تغییر (Diff)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">صف تأیید تغییرات فایل (Approvals)</h2>
+                <div class="card-sub">قبل از بازنویسی، نسخه پشتیبان با پسوند .agent.bak ساخته می‌شود</div>
+              </div>
+              <button class="btn btn-sm" id="wsRefreshApprovalsBtn" type="button">تازه‌سازی</button>
+            </div>
+            <div class="list" id="wsApprovalsList"></div>
+          </div>
         </section>
       </main>
     </div>
@@ -1324,7 +1388,7 @@
           return;
         }
         try {
-          const [metrics, agentsSnap, failures, alerts, resources, providersResp, tasksResp] = await Promise.all([
+          const [metrics, agentsSnap, failures, alerts, resources, providersResp, tasksResp, wsResp, approvalsResp] = await Promise.all([
             apiFetch("/api/v1/metrics"),
             apiFetch("/api/v1/observability/agents"),
             apiFetch("/api/v1/observability/failures"),
@@ -1332,6 +1396,8 @@
             apiFetch("/api/v1/observability/resources"),
             apiFetch("/api/v1/providers").catch(() => ({ items: [] })),
             apiFetch("/api/v1/tasks?limit=50").catch(() => ({ items: [] })),
+            apiFetch("/api/v1/workspaces").catch(() => ({ items: [] })),
+            apiFetch("/api/v1/workspaces/approvals").catch(() => ({ items: [] })),
           ]);
           state.data.metrics = metrics;
           state.data.agents = agentsSnap.agents || [];
@@ -1341,6 +1407,8 @@
           state.data.resources = resources;
           state.data.providers = providersResp.items || [];
           state.data.tasks = tasksResp.items || [];
+          state.data.workspaces = wsResp.items || [];
+          state.data.wsApprovals = approvalsResp.items || [];
           state.live = true;
           if (state.data.tasks.some((tk) => tk.status === "queued" || tk.status === "running")) {
             clearTimeout(window.__taskPollTimer);
@@ -1562,6 +1630,67 @@
         }).join("");
       }
 
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function renderWorkspaces() {
+        const listEl = $("workspacesList");
+        if (!listEl) return;
+        const items = state.data.workspaces || [];
+        if (!items.length) {
+          listEl.innerHTML = `<div style="font-size:12px;color:var(--muted)">هنوز هیچ پوشه مجازی ثبت نشده است.</div>`;
+          return;
+        }
+        listEl.innerHTML = items.map((ws) => `
+          <div class="list-item" style="flex-wrap:wrap">
+            <div>
+              <strong class="mono">${escapeHtml(ws.name)}</strong>
+              <div class="mono" style="font-size:12px;color:var(--muted)">${escapeHtml(ws.root_path)}</div>
+            </div>
+            <div class="chips">
+              <button class="btn btn-sm btn-primary" data-ws-open="${escapeHtml(ws.workspace_id)}" data-ws-name="${escapeHtml(ws.name)}">مرور فایل‌ها</button>
+              <button class="btn btn-sm btn-danger" data-ws-delete="${escapeHtml(ws.workspace_id)}">حذف</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function renderWsApprovals() {
+        const listEl = $("wsApprovalsList");
+        if (!listEl) return;
+        const items = state.data.wsApprovals || [];
+        if (!items.length) {
+          listEl.innerHTML = `<div style="font-size:12px;color:var(--muted)">هیچ درخواست تغییری در صف نیست.</div>`;
+          return;
+        }
+        listEl.innerHTML = items.map((ap) => {
+          const actions = ap.status === "pending"
+            ? `<button class="btn btn-sm btn-success" data-ws-approve="${escapeHtml(ap.approval_id)}">تأیید و اعمال</button>
+               <button class="btn btn-sm btn-danger" data-ws-reject="${escapeHtml(ap.approval_id)}">رد</button>`
+            : `${statusBadge(ap.status === "approved" ? "succeeded" : "failed")}`;
+          const backupNote = ap.backup_path
+            ? `<div class="mono" style="font-size:11px;color:var(--muted);margin-top:4px">backup: ${escapeHtml(ap.backup_path)}</div>`
+            : "";
+          return `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <div>
+                <strong class="mono">${escapeHtml(ap.workspace_name)}/${escapeHtml(ap.path)}</strong>
+                <span class="badge b-muted">${ap.existed ? "edit" : "new"}</span>
+              </div>
+              <div class="chips">${actions}</div>
+            </div>
+            <pre class="mono" style="margin:0;padding:8px;border-radius:8px;background:rgba(0,0,0,0.28);font-size:11px;overflow:auto;max-height:180px;direction:ltr;text-align:left">${escapeHtml(ap.diff || "(no diff)")}</pre>
+            ${backupNote}
+          </div>`;
+        }).join("");
+      }
+
       function renderAll() {
         renderOverview();
         renderAgents();
@@ -1569,6 +1698,8 @@
         renderLogs();
         renderModels();
         renderPlugins();
+        renderWorkspaces();
+        renderWsApprovals();
       }
 
       // Events
@@ -2064,6 +2195,192 @@
       }
       const setupSkipBtn = $("setupSkipBtn");
       if (setupSkipBtn) setupSkipBtn.addEventListener("click", () => closeModal("setupWizardModal"));
+
+      // Phase 02: Workspaces & File Approvals handlers
+      let activeWorkspaceId = null;
+      const wsStatusEl = $("wsStatus");
+      function setWsStatus(msg) {
+        if (wsStatusEl) wsStatusEl.textContent = msg || "";
+      }
+      async function refreshWorkspaces() {
+        if (!state.live) return;
+        const [wsResp, apResp] = await Promise.all([
+          apiFetch("/api/v1/workspaces").catch(() => ({ items: [] })),
+          apiFetch("/api/v1/workspaces/approvals").catch(() => ({ items: [] })),
+        ]);
+        state.data.workspaces = wsResp.items || [];
+        state.data.wsApprovals = apResp.items || [];
+        renderWorkspaces();
+        renderWsApprovals();
+      }
+      async function loadWorkspaceFiles(queryText = "") {
+        if (!activeWorkspaceId) return;
+        const listEl = $("wsFilesList");
+        if (!listEl) return;
+        try {
+          if (queryText) {
+            const res = await apiFetch(`/api/v1/workspaces/${activeWorkspaceId}/search`, {
+              method: "POST",
+              body: JSON.stringify({ query: queryText }),
+            });
+            const matches = res.matches || [];
+            listEl.innerHTML = matches.length
+              ? matches.map((m) => `<div class="list-item" style="cursor:pointer" data-ws-pick="${escapeHtml(m.path)}">
+                  <div><strong class="mono">${escapeHtml(m.path)}:${m.line}</strong>
+                  <div class="mono" style="font-size:11px;color:var(--muted)">${escapeHtml(m.preview || "")}</div></div>
+                </div>`).join("")
+              : `<div style="font-size:12px;color:var(--muted)">موردی پیدا نشد.</div>`;
+          } else {
+            const res = await apiFetch(`/api/v1/workspaces/${activeWorkspaceId}/list`, {
+              method: "POST",
+              body: JSON.stringify({ path: "" }),
+            });
+            const items = res.items || [];
+            listEl.innerHTML = items.length
+              ? items.map((it) => `<div class="list-item" ${it.type === "file" ? `style="cursor:pointer" data-ws-pick="${escapeHtml(it.path)}"` : ""}>
+                  <span class="mono">${it.type === "dir" ? "📁 " : "📄 "}${escapeHtml(it.path)}</span>
+                  <span class="mono" style="font-size:11px;color:var(--muted)">${it.type === "file" ? `${it.size} B` : "dir"}</span>
+                </div>`).join("")
+              : `<div style="font-size:12px;color:var(--muted)">پوشه خالی است.</div>`;
+          }
+        } catch (err) {
+          listEl.innerHTML = `<div style="font-size:12px;color:#f87171">${escapeHtml(err.message)}</div>`;
+        }
+      }
+      const wsAddBtn = $("wsAddBtn");
+      if (wsAddBtn) {
+        wsAddBtn.addEventListener("click", async () => {
+          const name = ($("wsNameInput")?.value || "").trim();
+          const root_path = ($("wsPathInput")?.value || "").trim();
+          if (!name || !root_path) {
+            setWsStatus("نام و مسیر پوشه را وارد کنید.");
+            return;
+          }
+          try {
+            await apiFetch("/api/v1/workspaces", {
+              method: "POST",
+              body: JSON.stringify({ name, root_path }),
+            });
+            $("wsNameInput").value = "";
+            $("wsPathInput").value = "";
+            setWsStatus(`پوشه ${name} اضافه شد.`);
+            toast("Workspace اضافه شد");
+            await refreshWorkspaces();
+          } catch (err) {
+            setWsStatus(err.message);
+          }
+        });
+      }
+      const wsCloseExplorerBtn = $("wsCloseExplorerBtn");
+      if (wsCloseExplorerBtn) {
+        wsCloseExplorerBtn.addEventListener("click", () => {
+          activeWorkspaceId = null;
+          $("wsExplorerCard").style.display = "none";
+        });
+      }
+      const wsListBtn = $("wsListBtn");
+      if (wsListBtn) wsListBtn.addEventListener("click", () => loadWorkspaceFiles(""));
+      const wsSearchBtn = $("wsSearchBtn");
+      if (wsSearchBtn) {
+        wsSearchBtn.addEventListener("click", () => {
+          loadWorkspaceFiles(($("wsSearchInput")?.value || "").trim());
+        });
+      }
+      const wsReadBtn = $("wsReadBtn");
+      if (wsReadBtn) {
+        wsReadBtn.addEventListener("click", async () => {
+          if (!activeWorkspaceId) return;
+          const relPath = ($("wsFilePathInput")?.value || "").trim();
+          if (!relPath) return;
+          try {
+            const res = await apiFetch(`/api/v1/workspaces/${activeWorkspaceId}/read`, {
+              method: "POST",
+              body: JSON.stringify({ path: relPath }),
+            });
+            $("wsFileContent").value = res.content ?? "";
+            setWsStatus(`فایل ${res.path} خوانده شد.`);
+          } catch (err) {
+            toast(`Read: ${err.message}`);
+            setWsStatus(err.message);
+          }
+        });
+      }
+      const wsProposeWriteBtn = $("wsProposeWriteBtn");
+      if (wsProposeWriteBtn) {
+        wsProposeWriteBtn.addEventListener("click", async () => {
+          if (!activeWorkspaceId) return;
+          const relPath = ($("wsFilePathInput")?.value || "").trim();
+          const content = $("wsFileContent")?.value ?? "";
+          if (!relPath) {
+            toast("مسیر فایل را وارد کنید");
+            return;
+          }
+          try {
+            await apiFetch(`/api/v1/workspaces/${activeWorkspaceId}/propose-write`, {
+              method: "POST",
+              body: JSON.stringify({ path: relPath, content }),
+            });
+            toast("پیشنهاد تغییر در صف تأیید ثبت شد");
+            await refreshWorkspaces();
+          } catch (err) {
+            toast(`Propose: ${err.message}`);
+          }
+        });
+      }
+      const wsRefreshApprovalsBtn = $("wsRefreshApprovalsBtn");
+      if (wsRefreshApprovalsBtn) wsRefreshApprovalsBtn.addEventListener("click", refreshWorkspaces);
+      document.addEventListener("click", async (ev) => {
+        const pick = ev.target.closest("[data-ws-pick]");
+        if (pick) {
+          $("wsFilePathInput").value = pick.dataset.wsPick;
+          if ($("wsReadBtn")) $("wsReadBtn").click();
+          return;
+        }
+        const openBtn = ev.target.closest("[data-ws-open]");
+        if (openBtn) {
+          activeWorkspaceId = openBtn.dataset.wsOpen;
+          $("wsActiveName").textContent = openBtn.dataset.wsName || "";
+          $("wsExplorerCard").style.display = "block";
+          await loadWorkspaceFiles("");
+          return;
+        }
+        const delBtn = ev.target.closest("[data-ws-delete]");
+        if (delBtn) {
+          try {
+            await apiFetch(`/api/v1/workspaces/${delBtn.dataset.wsDelete}`, { method: "DELETE" });
+            if (activeWorkspaceId === delBtn.dataset.wsDelete) {
+              activeWorkspaceId = null;
+              $("wsExplorerCard").style.display = "none";
+            }
+            toast("Workspace حذف شد");
+            await refreshWorkspaces();
+          } catch (err) {
+            toast(`Delete: ${err.message}`);
+          }
+          return;
+        }
+        const approveBtn = ev.target.closest("[data-ws-approve]");
+        if (approveBtn) {
+          try {
+            await apiFetch(`/api/v1/workspaces/approvals/${approveBtn.dataset.wsApprove}/approve`, { method: "POST" });
+            toast("تغییر تأیید و اعمال شد (بکاپ ساخته شد)");
+            await refreshWorkspaces();
+          } catch (err) {
+            toast(`Approve: ${err.message}`);
+          }
+          return;
+        }
+        const rejectBtn = ev.target.closest("[data-ws-reject]");
+        if (rejectBtn) {
+          try {
+            await apiFetch(`/api/v1/workspaces/approvals/${rejectBtn.dataset.wsReject}/reject`, { method: "POST" });
+            toast("پیشنهاد تغییر رد شد");
+            await refreshWorkspaces();
+          } catch (err) {
+            toast(`Reject: ${err.message}`);
+          }
+        }
+      });
 
       loadData();
       checkFirstRunSetup();

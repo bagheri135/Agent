@@ -23,6 +23,7 @@ from agent.api.providers import OpenAICompatibleProviderManager
 from agent.api.providers import router as providers_router
 from agent.api.setup import router as setup_router
 from agent.api.tasks import router as tasks_router
+from agent.api.workspaces import router as workspaces_router
 from agent.audit import AuditLog
 from agent.core.config import get_settings
 from agent.db.session import Database, get_database
@@ -129,6 +130,7 @@ def create_app(
     app.include_router(agents_router)
     app.include_router(tasks_router)
     app.include_router(executions_router)
+    app.include_router(workspaces_router)
     return app
 
 
