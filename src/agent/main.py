@@ -7,7 +7,7 @@ from fastapi import FastAPI
 
 from agent import __version__
 from agent.api.agents import router as agents_router
-from agent.api.auth import TokenRegistry
+from agent.api.auth import SCOPE_ADMIN, ApiToken, TokenRegistry, hash_token
 from agent.api.dashboard import router as dashboard_router
 from agent.api.errors import register_error_handlers
 from agent.api.executions import router as executions_router
@@ -20,7 +20,7 @@ from agent.api.providers import router as providers_router
 from agent.api.tasks import router as tasks_router
 from agent.audit import AuditLog
 from agent.core.config import get_settings
-from agent.db.session import Database
+from agent.db.session import Database, get_database
 from agent.logging_config import CorrelationIdMiddleware
 from agent.metrics import MetricsRegistry
 from agent.observability import AlertManager, ModelUsageTracker
@@ -50,7 +50,21 @@ def create_app(
         version=__version__,
     )
     app.state.database = database
-    app.state.token_registry = token_registry if token_registry is not None else TokenRegistry()
+    if token_registry is not None:
+        resolved_tokens = token_registry
+    elif settings.admin_token and settings.admin_token.strip():
+        resolved_tokens = TokenRegistry(
+            [
+                ApiToken(
+                    actor_id="admin",
+                    token_sha256=hash_token(settings.admin_token.strip()),
+                    scopes=frozenset({SCOPE_ADMIN}),
+                )
+            ]
+        )
+    else:
+        resolved_tokens = TokenRegistry()
+    app.state.token_registry = resolved_tokens
     app.state.audit_log = audit_log if audit_log is not None else AuditLog()
     app.state.metrics_registry = (
         metrics_registry if metrics_registry is not None else MetricsRegistry()
@@ -87,7 +101,7 @@ def create_app(
     return app
 
 
-app = create_app()
+app = create_app(database=get_database())
 
 
 def run() -> None:

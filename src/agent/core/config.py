@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./agent.db"
     database_echo: bool = False
     secret_backend: Literal["auto", "windows", "macos", "linux"] = "auto"
+    admin_token: str | None = None
 
 
 @lru_cache

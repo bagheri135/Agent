@@ -773,6 +773,36 @@
               </div>
             </div>
           </div>
+          <div class="card" id="chatCard" style="margin-top:16px">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" data-i18n="chatTitle">گفت‌وگو و اجرای واقعی با مدل</h2>
+                <div class="card-sub" data-i18n="chatSub">مستقیماً پیام یا کار خود را به مدل ذخیره‌شده بفرستید و پاسخ واقعی را همین‌جا ببینید</div>
+              </div>
+              <span id="chatStatus" class="card-sub mono"></span>
+            </div>
+            <div class="list" id="chatMessages" style="max-height:360px; overflow-y:auto; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border)"></div>
+            <form id="chatForm" autocomplete="off" style="display:flex; flex-direction:column; gap:10px">
+              <div class="grid-2" style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px">
+                <div class="field">
+                  <label for="chatProviderSelect" data-i18n="chatProviderLabel">ارائه‌دهنده (Provider)</label>
+                  <select class="select mono" id="chatProviderSelect" style="width:100%"></select>
+                </div>
+                <div class="field">
+                  <label for="chatSystemInput" data-i18n="chatSystemLabel">دستور سیستمی (اختیاری)</label>
+                  <input class="input" id="chatSystemInput" type="text" style="min-width:0" placeholder="مثلاً: یک دستیار حرفه‌ای فارسی باش">
+                </div>
+              </div>
+              <div class="field">
+                <label for="chatPromptInput" data-i18n="chatPromptLabel">پیام یا کار شما</label>
+                <textarea class="input" id="chatPromptInput" rows="3" style="width:100%; resize:vertical" placeholder="هر سوال یا کاری که می‌خواهید مدل انجام دهد بنویسید..." required></textarea>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center">
+                <button class="btn btn-primary" id="chatSendBtn" type="submit" data-i18n="chatSend">ارسال پیام</button>
+                <button class="btn" id="chatClearBtn" type="button" data-i18n="chatClear">پاک‌کردن</button>
+              </div>
+            </form>
+          </div>
         </section>
 
         <!-- 6. Plugins & Permissions -->
@@ -918,6 +948,18 @@
           providerUnreachable: "اتصال برقرار نشد.",
           providerKeyStored: "کلید ذخیره شده",
           providerNoKey: "بدون کلید",
+          chatTitle: "گفت‌وگو و اجرای واقعی با مدل",
+          chatSub: "مستقیماً پیام یا کار خود را به مدل ذخیره‌شده بفرستید و پاسخ واقعی را همین‌جا ببینید",
+          chatProviderLabel: "ارائه‌دهنده (Provider)",
+          chatSystemLabel: "دستور سیستمی (اختیاری)",
+          chatPromptLabel: "پیام یا کار شما",
+          chatSend: "ارسال پیام",
+          chatClear: "پاک‌کردن",
+          chatSending: "در حال ارسال...",
+          chatEmpty: "هنوز پیامی ارسال نشده است. کار خود را بالا بنویسید و ارسال را بزنید.",
+          chatYou: "شما",
+          chatNoProvider: "ابتدا یک Provider ذخیره کنید",
+          chatConnectFirst: "ابتدا با توکن Admin متصل شوید",
           settingsTitle: "تنظیمات اتصال و ظاهر",
           settingsSub: "به‌صورت محلی در مرورگر ذخیره می‌شود",
           apiBaseLabel: "آدرس پایه API",
@@ -1007,6 +1049,18 @@
           providerUnreachable: "Connection unreachable.",
           providerKeyStored: "Key stored",
           providerNoKey: "No key",
+          chatTitle: "Live Model Chat",
+          chatSub: "Send a real prompt to your saved provider and see the reply right here",
+          chatProviderLabel: "Provider",
+          chatSystemLabel: "System instruction (optional)",
+          chatPromptLabel: "Your message or task",
+          chatSend: "Send",
+          chatClear: "Clear",
+          chatSending: "Sending...",
+          chatEmpty: "No messages yet. Write a task above and click Send.",
+          chatYou: "You",
+          chatNoProvider: "Save a provider first",
+          chatConnectFirst: "Connect with your Admin token first",
           settingsTitle: "Connection & Appearance",
           settingsSub: "Stored locally in your browser",
           apiBaseLabel: "API Base URL",
@@ -1354,6 +1408,15 @@
               </div>`).join("")
           : `<div class="empty">${t("empty")}</div>`;
         $("apiBaseInput").value = state.apiBase;
+        const chatSel = $("chatProviderSelect");
+        if (chatSel) {
+          const prev = chatSel.value;
+          chatSel.innerHTML = configured.length
+            ? configured.map((p) => `<option value="${p.name}">${p.name} (${p.model})</option>`).join("")
+            : `<option value="">${t("chatNoProvider")}</option>`;
+          if (prev && configured.some((p) => p.name === prev)) chatSel.value = prev;
+        }
+        if (typeof renderChatMessages === "function") renderChatMessages();
       }
 
       function renderPlugins() {
@@ -1487,6 +1550,108 @@
           statusEl.textContent = err.message;
           toast(`Test: ${err.message}`);
         }
+      });
+
+      const chatMessages = [];
+      function renderChatMessages() {
+        const box = $("chatMessages");
+        if (!box) return;
+        box.innerHTML = "";
+        if (!chatMessages.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = t("chatEmpty");
+          box.appendChild(empty);
+          return;
+        }
+        chatMessages.forEach((msg) => {
+          const item = document.createElement("div");
+          item.className = "list-item";
+          item.style.flexDirection = "column";
+          item.style.alignItems = "stretch";
+          item.style.gap = "4px";
+          item.style.background = msg.role === "user" ? "var(--panel-2, rgba(127,127,127,0.08))" : "transparent";
+
+          const header = document.createElement("strong");
+          header.style.fontSize = "12px";
+          header.textContent = msg.role === "user" ? t("chatYou") : `${msg.provider || "AI"} (${msg.model || ""})`;
+          item.appendChild(header);
+
+          const body = document.createElement("div");
+          body.style.whiteSpace = "pre-wrap";
+          body.style.lineHeight = "1.65";
+          body.textContent = msg.text;
+          item.appendChild(body);
+
+          if (msg.meta) {
+            const meta = document.createElement("small");
+            meta.className = "mono";
+            meta.style.color = "var(--muted)";
+            meta.textContent = msg.meta;
+            item.appendChild(meta);
+          }
+          box.appendChild(item);
+        });
+        box.scrollTop = box.scrollHeight;
+      }
+
+      $("chatForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const provider = $("chatProviderSelect").value;
+        const prompt = $("chatPromptInput").value.trim();
+        const systemPrompt = $("chatSystemInput").value.trim();
+        const statusEl = $("chatStatus");
+        const sendBtn = $("chatSendBtn");
+        if (!prompt) return;
+        if (!provider) {
+          statusEl.textContent = t("chatNoProvider");
+          return;
+        }
+        if (!state.live) {
+          statusEl.textContent = t("chatConnectFirst");
+          return;
+        }
+        chatMessages.push({ role: "user", text: prompt });
+        renderChatMessages();
+        $("chatPromptInput").value = "";
+        sendBtn.disabled = true;
+        statusEl.textContent = t("chatSending");
+        try {
+          const res = await apiFetch(`/api/v1/providers/${encodeURIComponent(provider)}/chat`, {
+            method: "POST",
+            body: JSON.stringify({
+              prompt,
+              system_prompt: systemPrompt || null,
+            }),
+          });
+          chatMessages.push({
+            role: "assistant",
+            provider: res.provider,
+            model: res.model,
+            text: res.text || "",
+            meta: `${res.total_tokens} tokens · ${Math.round(res.latency_ms)} ms`,
+          });
+          renderChatMessages();
+          statusEl.textContent = `${res.model} · ${res.total_tokens} tokens · ${Math.round(res.latency_ms)} ms`;
+        } catch (err) {
+          chatMessages.push({
+            role: "assistant",
+            provider,
+            model: "error",
+            text: err.message,
+          });
+          renderChatMessages();
+          statusEl.textContent = err.message;
+          toast(`Chat: ${err.message}`);
+        } finally {
+          sendBtn.disabled = false;
+        }
+      });
+
+      $("chatClearBtn").addEventListener("click", () => {
+        chatMessages.length = 0;
+        renderChatMessages();
+        $("chatStatus").textContent = "";
       });
 
       $("openNewAgentBtn").addEventListener("click", () => openModal("newAgentModal"));

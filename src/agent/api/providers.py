@@ -18,7 +18,16 @@ from agent.api.deps import get_secret_store
 from agent.api.errors import ApiError
 from agent.db.models import ModelProvider
 from agent.db.session import Database
-from agent.providers import HttpTransport, OpenAICompatibleProvider, ProviderRegistry
+from agent.providers import (
+    ChatMessage,
+    HttpTransport,
+    ModelConfig,
+    ModelProviderError,
+    ModelRequest,
+    ModelResponse,
+    OpenAICompatibleProvider,
+    ProviderRegistry,
+)
 from agent.secrets import (
     SecretError,
     SecretNotFoundError,
@@ -241,6 +250,50 @@ class OpenAICompatibleProviderManager:
         )
         return provider.health_check()
 
+    def generate_chat(
+        self,
+        *,
+        name: str,
+        secret_store: SecretStore,
+        prompt: str,
+        system_prompt: str | None = None,
+        model: str | None = None,
+        temperature: float = 0.7,
+        max_tokens: int = 1024,
+    ) -> ModelResponse:
+        record = self.get_record(name)
+        if record is None:
+            raise KeyError(name)
+        api_key: str | None = None
+        secret_ref = SecretRef(record.secret_ref_name)
+        try:
+            if secret_store.exists(secret_ref):
+                api_key = secret_store.get(secret_ref)
+        except SecretNotFoundError:
+            api_key = None
+        provider = OpenAICompatibleProvider(
+            base_url=record.base_url,
+            api_key=api_key,
+            provider_name=record.name,
+            is_local=record.is_local,
+            transport=self._transport,
+        )
+        messages: list[ChatMessage] = []
+        if system_prompt is not None and system_prompt.strip():
+            messages.append(ChatMessage(role="system", content=system_prompt.strip()))
+        messages.append(ChatMessage(role="user", content=prompt))
+        resolved_model = model.strip() if model and model.strip() else record.model
+        request = ModelRequest(
+            messages=tuple(messages),
+            config=ModelConfig(
+                provider=record.name,
+                model=resolved_model,
+                temperature=temperature,
+                max_output_tokens=max_tokens,
+            ),
+        )
+        return provider.generate(request)
+
 
 def _get_provider_manager(request: Request) -> OpenAICompatibleProviderManager:
     manager = getattr(request.app.state, "provider_manager", None)
@@ -447,4 +500,82 @@ def test_provider_connection(
         healthy=healthy,
         status="ok" if healthy else "unreachable",
         checked_at=datetime.now(UTC),
+    )
+
+
+class ProviderChatRequest(BaseModel):
+    """Payload for sending a real prompt to a configured OpenAI-compatible provider."""
+
+    prompt: str = Field(..., min_length=1, max_length=20000)
+    system_prompt: str | None = Field(default=None, max_length=4000)
+    model: str | None = Field(default=None, max_length=200)
+    temperature: float = Field(default=0.7, ge=0.0, le=2.0)
+    max_tokens: int = Field(default=1024, ge=1, le=8192)
+
+
+class ProviderChatResponse(BaseModel):
+    """Model response returned from a real generation call."""
+
+    provider: str
+    model: str
+    text: str
+    prompt_tokens: int
+    completion_tokens: int
+    total_tokens: int
+    latency_ms: float
+    finish_reason: str
+
+
+@router.post("/{name}/chat", response_model=ProviderChatResponse)
+def chat_with_provider(
+    name: str,
+    payload: ProviderChatRequest,
+    request: Request,
+    principal: Annotated[ApiPrincipal, Depends(require_scope(SCOPE_ADMIN))],
+    secret_store: Annotated[SecretStore, Depends(get_secret_store)],
+) -> ProviderChatResponse:
+    """Send a prompt directly to a configured provider and return the model reply."""
+    _ = principal
+    normalized_name = _normalize_provider_name(name)
+    cleaned_prompt = payload.prompt.strip()
+    if not cleaned_prompt:
+        raise ApiError(
+            status_code=422,
+            code="validation_error",
+            message="prompt must be a non-empty string.",
+        )
+    manager = _get_provider_manager(request)
+    try:
+        response = manager.generate_chat(
+            name=normalized_name,
+            secret_store=secret_store,
+            prompt=cleaned_prompt,
+            system_prompt=payload.system_prompt,
+            model=payload.model,
+            temperature=payload.temperature,
+            max_tokens=payload.max_tokens,
+        )
+    except KeyError:
+        raise ApiError(
+            status_code=404,
+            code="not_found",
+            message=f"Provider '{normalized_name}' was not found.",
+        ) from None
+    except SecretError as exc:
+        raise _handle_secret_error(exc) from None
+    except ModelProviderError as exc:
+        raise ApiError(
+            status_code=502,
+            code="provider_error",
+            message=str(exc),
+        ) from None
+    return ProviderChatResponse(
+        provider=response.provider,
+        model=response.model,
+        text=response.text,
+        prompt_tokens=response.usage.prompt_tokens,
+        completion_tokens=response.usage.completion_tokens,
+        total_tokens=response.usage.total_tokens,
+        latency_ms=response.latency_ms,
+        finish_reason=response.finish_reason,
     )

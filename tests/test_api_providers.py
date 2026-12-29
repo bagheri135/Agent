@@ -200,6 +200,85 @@ def test_dashboard_contains_provider_form() -> None:
     assert 'id="providerModelInput"' in html
     assert 'id="providerApiKeyInput" type="password"' in html
     assert 'id="testProviderBtn"' in html
+    assert 'id="chatForm"' in html
+    assert 'id="chatProviderSelect"' in html
+    assert 'id="chatPromptInput"' in html
+
+
+def test_provider_chat_endpoint_returns_real_response() -> None:
+    store = InMemorySecretStore()
+    registry = ProviderRegistry()
+    calls: list[tuple[str, str, dict[str, str], bytes | None]] = []
+
+    def _chat_transport(
+        method: str,
+        url: str,
+        body: bytes | None,
+        headers: dict[str, str],
+        timeout_seconds: float,
+    ) -> tuple[int, bytes]:
+        _ = timeout_seconds
+        calls.append((method, url, dict(headers), body))
+        return (
+            200,
+            (
+                b'{"id":"chatcmpl-1","model":"claude-haiku-5.5",'
+                b'"choices":[{"message":{"content":"Salam!"},"finish_reason":"stop"}],'
+                b'"usage":{"prompt_tokens":10,"completion_tokens":4}}'
+            ),
+        )
+
+    manager = OpenAICompatibleProviderManager(
+        provider_registry=registry,
+        transport=_chat_transport,
+    )
+    tokens = TokenRegistry(
+        [
+            ApiToken(
+                actor_id="admin",
+                token_sha256=hash_token("admin-token"),
+                scopes=frozenset({SCOPE_ADMIN}),
+            ),
+        ]
+    )
+    app = create_app(
+        token_registry=tokens,
+        secret_store=store,
+        provider_registry=registry,
+        provider_manager=manager,
+    )
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer admin-token"}
+    raw_secret = "sk-chat-secret-777"
+
+    assert (
+        client.put(
+            "/api/v1/providers/hima",
+            json={
+                "base_url": "https://freemodel.in/v1",
+                "model": "claude-haiku-5.5",
+                "api_key": raw_secret,
+            },
+            headers=headers,
+        ).status_code
+        == 200
+    )
+
+    resp = client.post(
+        "/api/v1/providers/hima/chat",
+        json={"prompt": "Hello", "system_prompt": "Be concise"},
+        headers=headers,
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["provider"] == "hima"
+    assert data["model"] == "claude-haiku-5.5"
+    assert data["text"] == "Salam!"
+    assert data["total_tokens"] == 14
+    assert raw_secret not in resp.text
+    assert calls[-1][0] == "POST"
+    assert calls[-1][1] == "https://freemodel.in/v1/chat/completions"
+    assert calls[-1][2]["Authorization"] == f"Bearer {raw_secret}"
 
 
 def test_provider_metadata_persists_across_restart(tmp_path) -> None:
