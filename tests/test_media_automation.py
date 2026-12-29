@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from agent.api.auth import SCOPE_ADMIN, ApiToken, TokenRegistry, hash_token
 from agent.audit import AuditLog, AuditOutcome
+from agent.db.models import Base
 from agent.db.session import Database
 from agent.main import create_app
 from agent.media_automation import (
@@ -34,7 +35,7 @@ class FakePhotoshopExecutor:
 def _build_client(tmp_path: Path) -> tuple[TestClient, AuditLog]:
     db_path = tmp_path / "media.db"
     database = Database(f"sqlite:///{db_path}")
-    database.create_schema()
+    Base.metadata.create_all(database.engine)
     audit_log = AuditLog()
     registry = TokenRegistry(
         [
